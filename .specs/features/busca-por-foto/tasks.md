@@ -14,7 +14,11 @@ Verifier, sensor de discriminação).
 **Spec**: `.specs/features/busca-por-foto/spec.md`
 **Design**: não há `design.md` — as decisões técnicas estão na seção "Técnico" da spec,
 seguindo a convenção das outras features deste projeto (`tratamento-foto-ia`).
-**Status**: 11 de 11 tarefas feitas. Publicada em **v38**, corrigida em **v39** depois de quatro defeitos achados no uso real. Pendente: confirmação do usuário sobre a v39 no celular.
+**Status**: 11 de 11 tarefas feitas. **Confirmado no celular (2026-09-28):** layout dos botões
+corrigido (compare as capturas de 11:35 e 02:08) e o "x" do campo de busca ficou legível com o
+aumento por CSS — não foi preciso fazer um botão próprio. **Falta confirmar:** foto de código de
+barras trazendo um item só, foto de item não cadastrado dizendo "não identifiquei", offline, e
+sair do modo foto ao digitar. Publicada em **v38**, corrigida em **v39** depois de quatro defeitos achados no uso real. Pendente: confirmação do usuário sobre a v39 no celular.
 
 ---
 
