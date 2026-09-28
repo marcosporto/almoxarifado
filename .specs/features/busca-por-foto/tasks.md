@@ -14,7 +14,7 @@ Verifier, sensor de discriminação).
 **Spec**: `.specs/features/busca-por-foto/spec.md`
 **Design**: não há `design.md` — as decisões técnicas estão na seção "Técnico" da spec,
 seguindo a convenção das outras features deste projeto (`tratamento-foto-ia`).
-**Status**: In Progress — Fases 0 a 3 concluídas (T1-T9). Falta o fechamento (T10 versão v38, T11 docs) e a verificação manual no celular, que depende de publicar.
+**Status**: 11 de 11 tarefas feitas. Publicada em **v38**, corrigida em **v39** depois de quatro defeitos achados no uso real. Pendente: confirmação do usuário sobre a v39 no celular.
 
 ---
 
@@ -551,16 +551,17 @@ reconhecível, o número acha o item. Por isso a condição de "não identifique
 - Skill: NONE
 
 **Done when**:
-- [ ] `STATE.md`: decisão datada (estratégia escolhida + por que a alternativa foi descartada)
-      e entrada em "Onde paramos"
-- [ ] `TESTING.md`: `tests/search.test.js` na matriz, com a contagem nova de testes
-- [ ] `STACK.md` e `INTEGRATIONS.md`: `js/search.js` e o uso de visão do Gemini
-- [ ] `ROADMAP.md`: feature em "Entregue"; a "dar baixa pelo card" registrada como próximo passo
-- [ ] `LEIA-ME.md`: como usar a busca por foto e o aviso de que exige internet
-- [ ] `spec.md`: requisitos de `Pending` para `Verified`
-- [ ] ⚠️ Registrar também a limpeza pendente: `node_modules/` tem 6 pacotes órfãos de uma
-      tentativa de instalar Vitest (`cac`, `nanoid`, `picocolors`, `siginfo`, `source-map-js`);
-      está no `.gitignore` e não é usado, mas o `TESTING.md` afirma que a pasta não existe
+- [x] `STATE.md`: 7 decisões datadas, 4 aprendizados novos e a entrada em "Onde paramos"
+- [x] `TESTING.md`: `tests/search.test.js` na matriz, 89 testes, e a ressalva de que teste de
+      função pura não pega erro de ligação entre camadas
+- [x] `STACK.md` e `INTEGRATIONS.md`: `js/search.js` e a seção nova do Gemini (dois usos,
+      custo medido, e por que o bug de cota não atinge este caminho)
+- [x] `ROADMAP.md`: feature em "Entregue"; a ideia da descrição no cadastro e o "dar baixa
+      pelo card" registrados em Ideias
+- [x] `LEIA-ME.md`: seção "Buscar um item pela foto" — o que esperar, o caso do código de
+      barras, o custo, a exigência de internet e como consertar quando errar
+- [x] `spec.md`: requisitos atualizados; 2 novos (BFOTO-24/25) nascidos do uso real
+- [x] ⚠️ Registrada a limpeza pendente do `node_modules/` órfão no `TESTING.md`
 
 **Tests**: none
 **Gate**: manual

@@ -19,6 +19,13 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
 | 2026-07-26 | **Fidelidade ao item vira requisito duro** no tratamento de foto | A foto existe para identificar a peça no almoxarifado; item alterado é pior que foto feia. Reverte a decisão de 2026-06-27 que permitia alteração leve |
 | 2026-07-26 | **Tratamento de foto por IA REMOVIDO** — vale só a foto original | Modelos de imagem são geradores, não editores: trocavam o produto por outro parecido. Dois ajustes de prompt não resolveram; a causa é da ferramenta, não do texto |
 | 2026-07-26 | Tratamento **volta como opcional**, desligado por padrão (`TRATAR_FOTO=sim`) | Usuário quis manter a possibilidade de usar, ciente do risco. Opt-in explícito preserva o padrão seguro (foto original) para quem não configurar nada |
+| 2026-09-27 | Nova feature **Busca de item por foto** (`features/busca-por-foto/`) | Item na mão, sem código de barras utilizável e sem saber o nome cadastrado — caso comum e sem solução até então |
+| 2026-09-27 | Estratégia: **a IA descreve a foto, o app procura as palavras** | Decisão do usuário, mantida depois de o agente recomendar duas vezes a alternativa (mandar o catálogo inteiro à IA). Menos código, resposta mais rápida, e os erros se consertam sem programador: basta acrescentar palavras na coluna `Palavras-chave` do item que errou |
+| 2026-09-27 | A foto da busca é **descartável** | Não vai para o Drive nem para a planilha; existe só durante a requisição. Foto de busca não é foto de cadastro |
+| 2026-09-27 | `buscarPorFoto` fica **fora do lock** do `doPost` | A chamada à IA leva 2–4 s e não grava nada; dentro do lock, cada busca travaria a sincronização de todos os usuários |
+| 2026-09-27 | Foto da busca a **768 px**, não 384 | A cobrança fatia a imagem em blocos de 768×768 a 258 tokens cada: 768 px custa o **mesmo** que 384 px e dá o dobro da resolução, o que importa para ler etiqueta |
+| 2026-09-27 | Identificador lido na etiqueta **manda sozinho** | Ao fotografar um código de barras, o usuário recebeu o item certo em 1º **e** 11 candidatos irrelevantes. Código e código de barras são únicos: não há o que ranquear ao lado. Só vale como identificador termo numérico com 6+ dígitos, senão um "500" de "500 ml" sequestraria o resultado |
+| 2026-09-27 | Candidato precisa casar **2 palavras** (quando a IA dá 3 ou mais) | A foto de um mouse trouxe `SACO PLASTICO P/LIXO PRETO` em 1º porque "preto" casou e mais nada. Palavra genérica sozinha é coincidência. Com 1 ou 2 palavras continua bastando uma — exigir todas seria a regra E de volta |
 
 > As linhas com "—" são decisões anteriores à adoção da metodologia; a data exata
 > não foi registrada. Daqui pra frente, sempre preencher a data.
@@ -27,6 +34,21 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
 - Nenhum bloqueador ativo no momento. (Pontos de atenção estão em `codebase/CONCERNS.md`.)
 
 ## 🧠 Aprendizados
+- **Quando o defeito é "a IA não faz o combinado", o prompt não é a garantia.** O prompt da
+  busca por foto trazia dois exemplos de JSON (o normal e o de "não reconheci"); o modelo
+  copiou o padrão e devolveu os dois objetos colados, estourando o `JSON.parse`. Arrumar o
+  prompt foi metade; a outra metade foi `primeiroObjetoJson_()`, que recorta o primeiro objeto
+  contando chaves. Mesma lição de 2026-07-26, aplicada antes de doer.
+- **Teste de função pura não pega erro de ligação entre camadas.** A pontuação estava correta
+  e coberta, provando que um termo igual ao código de barras vale 10000 — e mesmo assim o
+  número do OCR não chegava nela, porque o frontend guardava só as palavras da IA. Suíte
+  verde não é o mesmo que feature funcionando; o roteiro manual é que pegou.
+- **Medir antes de otimizar, inclusive para baixo.** Escolhi 384 px para a foto por medo do
+  custo; a primeira medição real mostrou que 768 px custa igual. Metade da resolução foi
+  jogada fora por uma suposição que levou dez segundos para verificar.
+- **Feature que depende de terceiro começa provando o terceiro.** A tarefa nº 1 da busca por
+  foto foi rodar um diagnóstico e ver HTTP 200, antes de escrever qualquer linha em cima da
+  suposição de que a chave aceitaria imagem.
 - O número de versão (`APP_VERSION` no `index.html` e `CACHE` no `sw.js`) precisa ser
   trocado junto, senão o Service Worker entrega a versão antiga em cache.
 - Para o `.gs` editado entrar no ar, é preciso publicar **nova versão** da implantação
@@ -201,3 +223,26 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
   logo oficial (transparente) usado no cabeçalho e no login; `icon.svg` = mesmo logo
   oficial em branco sobre azulejo verde-escuro (ícone instalável). **Lição/preferência:**
   para o logo, sempre usar o asset oficial da marca, não recriar a forma à mão.
+- **2026-09-27/28:** ✅ **Feature Busca de item por foto CONCLUÍDA** (`features/busca-por-foto/`),
+  publicada em **v38** e corrigida em **v39**. 11 tarefas em 5 fases, uma por commit.
+  - **Portão primeiro:** a tarefa nº 1 foi provar que a `GEMINI_API_KEY` aceita imagem na
+    entrada do modelo de TEXTO. HTTP 200 na conta real, 258 tokens de imagem. O bug de cota
+    de 26/07 atinge só os modelos que **geram** imagem.
+  - **Base testada antes de mexer:** `norm`/`escapeRe_` foram para `js/utils.js` e a busca
+    para `js/search.js` novo, com prova de equivalência (10.084 e 4.900 comparações contra
+    as originais do git, zero divergências) e testes que travam os pesos. 89 testes hoje.
+  - **Validado em dado real antes do frontend:** foto do item 14591011 (`RODO DE BORRACHA`)
+    → 1º lugar com 76 pontos contra 44 dos concorrentes; os mesmos termos na busca digitada
+    devolvem **nada**, que é o defeito corrigido.
+  - **Publicação em duas etapas, de propósito:** a `origin/main` estava 17 commits atrás (o
+    app no ar ainda era **v35**). Publicamos primeiro o v37 (extrações + testes), o usuário
+    conferiu no celular, e só depois o v38. Assim um problema teria 10 suspeitos, não 27.
+  - **v39 — quatro defeitos achados no uso real**, todos corrigidos: botões sobrepondo o
+    aviso (a barra estava dentro do `.search-wrap`, que é `relative`); ruído de item que casa
+    uma palavra genérica; foto de código de barras trazendo 11 candidatos junto; e o "x" de
+    limpar pequeno demais. Ver as decisões de 2026-09-27 acima.
+  - **Pendente:** confirmar no celular o resultado da v39, e conferir se o "x" aumentado foi
+    respeitado pelo navegador (se não, fazer um botão próprio).
+  - **Próximo passo sugerido pelo usuário:** guardar a descrição da IA no cadastro da foto
+    (ver `ROADMAP.md`, Ideias). Simulação com dado real: 3/6 → 6/6 termos casados.
+

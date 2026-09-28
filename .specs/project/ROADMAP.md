@@ -20,6 +20,8 @@ rígido — é um guia. Itens em "Ideias" só viram trabalho depois de passarem 
 | PWA | Instalável, ícone, tela cheia, Service Worker (funciona offline) |
 | UX | Diálogos próprios (confirm/alert/prompt) e suporte ao botão Voltar do Android |
 | Segurança | **Login com Google** (lista de autorizados), backend valida identidade, autoria por ação, URL fixa — entregue em v24 (`features/login-google/`) |
+| Qualidade | **Testes automatizados** do runner nativo do Node, sobre as funções puras extraídas para `js/` — 89 testes (v37/v39) |
+| Busca | **Busca de item por foto da câmera** — aponte a câmera para um item e o app mostra os candidatos do cadastro; foto de etiqueta com código de barras legível vira um segundo leitor de código. Entregue em v38, corrigida em v39 (`features/busca-por-foto/`) |
 
 ## 🟡 Próximos passos sugeridos (a especificar antes de fazer)
 
@@ -38,6 +40,19 @@ Prioridade do mais valioso/menos arriscado para o mais ambicioso:
    manutenção (decisão técnica → vai precisar de um `design.md`).
 
 ## 💡 Ideias (sem prioridade definida)
+- **Guardar a descrição da IA no cadastro da foto** (ideia do usuário, 2026-09-27). Ao enviar
+  a foto de um item, pedir à IA a descrição dela e gravar numa coluna própria. Na busca por
+  foto a IA descreve de novo e as palavras tendem a coincidir — os dois lados passam a falar
+  o mesmo idioma, em vez de a busca depender de a palavra da IA existir na descrição do SIPAC.
+  Simulado com o dado real do item 14591011: de 3/6 para 6/6 termos casados, nota 76 → 112,
+  margem sobre o 2º lugar de 32 → 68 pontos (aquele número é o **teto**: a foto da busca é
+  outra, então a coincidência real será parcial). É o "Estágio 4" que `busca-palavras-chave`
+  deixou registrado. **Provavelmente torna desnecessário** mandar o catálogo inteiro à IA.
+  Decisões a tomar antes: coluna separada (não misturar com `Palavras-chave` editada à mão);
+  menu para preencher os itens já fotografados; se esses termos valem também na busca digitada;
+  e onde chamar a IA sem segurar o lock do `doPost`.
+- **Botão "dar baixa" no card do item** — hoje a saída avulsa exige buscar o item de novo.
+  Melhora a busca digitada e a por foto ao mesmo tempo.
 - Exportar o inventário conferido (não só o consumo) em Excel/PDF.
 - Histórico de quem conferiu cada item.
 - Ordem de rota de separação configurável (hoje é alfanumérica natural).

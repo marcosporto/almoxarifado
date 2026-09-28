@@ -8,6 +8,10 @@
 - **HTML5 + CSS3 + JavaScript (ES2017+) puro** — tudo dentro de `index.html`.
 - **PWA** (Progressive Web App): `manifest.json` + Service Worker (`sw.js`).
 - **IndexedDB** — banco de dados local do navegador (snapshot + fila de sincronização).
+- **`js/utils.js` e `js/search.js`** — funções puras extraídas do `index.html` para poderem
+  ser testadas fora do navegador. Carregadas por `<script>` comum (sem módulo ES, porque não
+  há build) e expostas ao Node pelo bloco no fim de cada arquivo. `search.js` guarda a
+  pontuação da busca, inclusive a do modo foto.
 - **localStorage** — guarda só a URL do backend.
 - Sem framework (sem React/Vue/Angular), sem bundler, sem `npm install`.
 

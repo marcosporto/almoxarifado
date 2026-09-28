@@ -48,6 +48,33 @@ Arquivos: `index.html`, `sw.js`, `manifest.json`, `icon.svg`, `apps-script.gs`.
 - **Ler QR:** filtra os itens de uma prateleira/gaveta.
 - **Separação:** monta a lista de requisição e ordena a rota por localização; vá "dando check" ao coletar.
 
+### Buscar um item pela foto (a partir da v38)
+
+Ao lado do botão de ler código, na barra de busca, há um botão de **câmera**. Aponte para o
+item, tire a foto, e o app mostra os candidatos do cadastro — o mais provável primeiro.
+
+Serve para o caso em que o código de barras não ajuda: item sem código, embalagem rasgada,
+peça solta, ou simplesmente não saber como o item está escrito na planilha.
+
+**O que esperar:**
+
+- Não é uma certeza como o leitor de código de barras, é um **palpite ranqueado**. Duas
+  canetas azuis diferentes são a mesma foto. Você escolhe o item certo com um toque.
+- Uma barra abaixo da busca mostra **o que a IA viu** e quantos candidatos saíram. As palavras
+  ficam na barra de busca e podem ser editadas à mão.
+- **Foto de etiqueta com código de barras legível:** se a IA conseguir ler o número, o app
+  mostra **só aquele item** — funciona como um segundo leitor de código, útil quando o código
+  está amassado ou curvo demais para o leitor óptico.
+- **Precisa de internet.** Sem rede o botão fica apagado; a busca por nome e o leitor de
+  código de barras continuam funcionando normalmente, porque são locais.
+- **Custo:** cerca de US$ 0,00007 por busca (uns sete centavos de dólar a cada mil buscas),
+  na mesma `GEMINI_API_KEY` das palavras-chave.
+- A foto da busca **não é salva** em lugar nenhum — serve só para a consulta.
+
+**Quando errar, o conserto é seu e é permanente:** veja o que a IA disse ter visto e
+acrescente essas palavras na coluna **Palavras-chave** daquele item, direto na planilha.
+Daí em diante ele passa a ser encontrado — por foto **e** por busca digitada.
+
 ### Observação sobre a rota de separação
 A ordenação é alfanumérica natural: `Gaveta 1, Gaveta 2 … Prateleira 1, Prateleira 2, Prateleira 10`.
 Se quiser uma ordem física específica (ex.: prateleiras antes das gavetas), nomeie a localização com um prefixo de ordem, ex.: `01 - Prateleira 1`, `02 - Gaveta 1`. Me avise se preferir uma ordem fixa configurável.

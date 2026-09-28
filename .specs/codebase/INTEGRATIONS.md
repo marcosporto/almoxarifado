@@ -23,6 +23,18 @@
 - Fotos compartilhadas como "qualquer um com o link pode ver" (quando a conta permite).
 - O app exibe miniaturas via `drive.google.com/thumbnail` e `lh3.googleusercontent.com`.
 
+## 3.1 Gemini (IA do Google) — palavras-chave e busca por foto
+- **Chave:** `GEMINI_API_KEY` nas *Script Properties* (nunca no `index.html`, que é público).
+- **Endpoint:** `POST generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent`.
+- **Dois usos, o mesmo modelo de TEXTO (`gemini-2.5-flash-lite`):**
+  - **Palavras-chave** (menu da planilha): manda descrições, recebe sinônimos.
+  - **Busca por foto** (ação `buscarPorFoto`): manda a foto em `inline_data`, recebe o que a
+    IA vê em palavras. Modelo trocável por `GEMINI_VISION_MODEL` sem reimplantar.
+- **Custo medido:** ~US$ 0,00007 por busca por foto (564 tokens de entrada + 39 de saída).
+- ⚠️ O bug de cota do Google (HTTP 429 `free_tier_requests, limit: 0`) atinge só os modelos
+  que **geram** imagem — não os que a **recebem**. Confirmado na conta real em 2026-09-26.
+  Por isso o tratamento de foto usa OpenRouter e a busca por foto não precisa.
+
 ## 4. CDNs (bibliotecas externas)
 - `cdn.jsdelivr.net` → `html5-qrcode@2.3.8` e `xlsx@0.18.5`.
 - Cacheadas pelo Service Worker, então funcionam offline depois da 1ª carga.
