@@ -1254,7 +1254,20 @@ async function buscarPorFoto(input){
     const json = await res.json();
     if(seq !== _fotoBuscaSeq) return;                 // chegou tarde: já há captura mais nova
     if(json._debugIA) console.log('[busca por foto]', json._debugIA);
-    if(!json.ok) throw new Error(json.error || 'falha no servidor');
+    if(!json.ok){
+      // O motivo técnico vai JUNTO da mensagem. Mandá-lo só para o console foi um erro: no
+      // celular ninguém abre o console, e a pessoa ficava sem saber se foi cota, chave, rede
+      // ou defeito nosso — nem tinha o que me contar. Falhar de forma útil é dizer o porquê.
+      const motivo = String(json._debugIA || '').trim();
+      // Cota estourada é o caso mais provável de dar errado no uso normal, e não é defeito
+      // nem do app nem da foto: é limite do Google. Merece uma frase que diga o que fazer,
+      // em vez de despejar o JSON de erro na cara de quem está conferindo estoque.
+      if(/\b429\b|quota/i.test(motivo)){
+        throw new Error('A cota da IA do Google se esgotou. Isso costuma liberar sozinho em alguns minutos; se insistir, é o limite diário. Enquanto isso, busque pelo nome ou leia o código de barras.');
+      }
+      throw new Error((json.error || 'falha no servidor') +
+        (motivo ? ' [' + (motivo.length > 160 ? motivo.slice(0,160) + '…' : motivo) + ']' : ''));
+    }
 
     // As palavras da IA e o texto lido na etiqueta entram JUNTOS na busca. O texto importa
     // muito: se a IA leu o código de barras impresso, ele vale 10000 pontos na pontuação e
@@ -1278,7 +1291,9 @@ async function buscarPorFoto(input){
     // Falha não pode estragar a tela: o modo foto é desligado, mas a lista e a busca que já
     // estavam ali continuam como estavam (não chamamos render()). Nada é gravado em lugar nenhum.
     fotoModo = null;
-    avisoFoto('📷 Não foi possível analisar a foto: ' + (e.message || e) + '. A busca por nome e o leitor de código continuam funcionando.', true);
+    // Sem prefixo próprio: a mensagem que vem do backend já diz o que houve, e repetir
+    // "Não foi possível analisar a foto" duas vezes na mesma frase não ajuda ninguém.
+    avisoFoto('📷 ' + (e.message || e) + ' — a busca por nome e o leitor de código continuam funcionando.', true);
   }finally{
     if(seq === _fotoBuscaSeq) _fotoOcupado(false);
   }

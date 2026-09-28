@@ -1205,7 +1205,10 @@ function descreverFotoIA_(base64, mime) {
 
     var code = resp.getResponseCode();
     if (code !== 200) {
-      IA_ULTIMO_ERRO_ = 'HTTP ' + code + ' (' + model + '): ' + resp.getContentText().substring(0, 200);
+      // 700 e não 200: num HTTP 429 o Google diz QUAL cota estourou (por minuto ou por dia)
+      // só lá no bloco "details", depois da mensagem genérica. Cortar antes disso deixa o
+      // diagnóstico inútil — foi o que aconteceu em 2026-09-28.
+      IA_ULTIMO_ERRO_ = 'HTTP ' + code + ' (' + model + '): ' + resp.getContentText().substring(0, 700);
       return null;
     }
 

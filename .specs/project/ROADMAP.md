@@ -44,9 +44,16 @@ Prioridade do mais valioso/menos arriscado para o mais ambicioso:
   a foto de um item, pedir à IA a descrição dela e gravar numa coluna própria. Na busca por
   foto a IA descreve de novo e as palavras tendem a coincidir — os dois lados passam a falar
   o mesmo idioma, em vez de a busca depender de a palavra da IA existir na descrição do SIPAC.
-  Simulado com o dado real do item 14591011: de 3/6 para 6/6 termos casados, nota 76 → 112,
-  margem sobre o 2º lugar de 32 → 68 pontos (aquele número é o **teto**: a foto da busca é
-  outra, então a coincidência real será parcial). É o "Estágio 4" que `busca-palavras-chave`
+  **Medido com a variação real da IA (2026-09-28).** A MESMA foto do item 14591011, descrita
+  duas vezes pelo mesmo modelo, deu palavras diferentes: em 26/09 "rodo limpador de vidros com
+  cabo" (3/6 termos, 76 pts, **1º lugar**) e em 28/09 "esfregão para limpeza de vidros azul"
+  (2/5 termos, 44 pts, **3º de 3**, empatado com limpa-vidro e vassoura). A palavra "rodo",
+  que casa exato com a descrição, virou "esfregão", que não casa com nada — e a busca perdeu
+  o primeiro lugar. Guardando a descrição do cadastro, a busca de 28/09 passaria a casar 4/5
+  (68 pts) e voltaria ao **1º lugar**. Ou seja: a ideia não só aumenta a margem no caso bom,
+  ela **conserta o caso ruim**, que é o que decide se a feature serve no dia a dia.
+  (Uma simulação anterior, assumindo descrições idênticas, dava 76 → 112; era o teto otimista
+  e está registrada aqui só para contexto.) É o "Estágio 4" que `busca-palavras-chave`
   deixou registrado. **Provavelmente torna desnecessário** mandar o catálogo inteiro à IA.
   Decisões a tomar antes: coluna separada (não misturar com `Palavras-chave` editada à mão);
   menu para preencher os itens já fotografados; se esses termos valem também na busca digitada;
