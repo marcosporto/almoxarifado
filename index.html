@@ -265,6 +265,7 @@
   <div class="sheet">
     <h2 class="titulo">Conta</h2>
     <div id="cfg-user" style="display:none"></div>
+    <div id="cfg-parados" style="display:none;margin-top:16px"></div>
     <details class="more" style="margin-top:16px">
       <summary>Configuração avançada</summary>
       <p class="hint" style="margin-top:10px">URL do Web App do Apps Script (termina em <b>/exec</b>). Já vem configurada — altere apenas se o endereço do backend mudar.</p>
@@ -427,14 +428,14 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js"></script>
-<script src="./js/search.js"></script>
-<script src="./js/sync.js"></script>
+<script src="./js/utils.js?v=42"></script>
+<script src="./js/search.js?v=42"></script>
+<script src="./js/sync.js?v=42"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v41';
+const APP_VERSION = 'v42';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -499,7 +500,7 @@ function openModalEx(id, pushHistory){
   if(pushHistory) history.pushState({ modal:id }, '');
   if(id==='pick') renderPick();
   if(id==='consumo') refreshConsumo();
-  if(id==='config') renderCfgUser();
+  if(id==='config'){ renderCfgUser(); renderParados_(); }
   updateNavActive();
 }
 // Fecha pelo histórico quando este é o modal do topo (mantém o Voltar coerente);
@@ -1104,8 +1105,14 @@ async function syncOnce_(){
   // Itens com uma operação que falhou nesta passada: as seguintes do mesmo código esperam.
   // Senão a mais nova (qtd 7) chegava antes da antiga (qtd 5), e no reenvio a antiga vencia.
   const travados=new Set();
+  let parados=0, novosParados=0;
   for(const op of queue){
     if(op.codigo!=null && travados.has(op.codigo)) continue;
+    // Operação que falhou MAX_FALHAS vezes seguidas por erro do servidor (ex.: "Código não
+    // encontrado" de um item que saiu da planilha) não é mais reenviada a cada sincronização,
+    // nem gera alerta toda vez: espera a pessoa decidir no ⚙️ (Tentar de novo / Descartar).
+    // As seguintes do mesmo item também esperam, para não passar na frente dela.
+    if((op.falhas||0)>=MAX_FALHAS){ parados++; if(op.codigo!=null) travados.add(op.codigo); continue; }
     try{
       const payload=buildPayload(op);
       payload.token = authToken();
@@ -1130,22 +1137,75 @@ async function syncOnce_(){
       if(/failed to fetch|networkerror|load failed/i.test(lastErr)){ netDown=true; break; } // rede caiu: para
       // erro de servidor num item: mantém na fila e SEGUE para os próximos (de outros itens)
       if(op.codigo!=null) travados.add(op.codigo);
+      op.falhas=(op.falhas||0)+1; op.ultimoErro=lastErr;
+      if(op.falhas>=MAX_FALHAS){ novosParados++; parados++; }
+      try{ await idbPut('queue', op); }catch(e2){}
     }
   }
-  return { lastErr, failed, netDown, authProblem };
+  return { lastErr, failed, netDown, authProblem, parados, novosParados };
 }
 
-async function afterSync_({ lastErr, failed, netDown, authProblem }){
+async function afterSync_({ lastErr, failed, netDown, authProblem, novosParados }){
   await refreshPending();
-  render();
+  renderSeguro_();
+  if(document.getElementById('modal-config').classList.contains('open')) renderParados_();
   if(document.getElementById('modal-consumo').classList.contains('open')) refreshConsumo();
   if(authProblem){ showLogin('Sua sessão expirou. Entre novamente para sincronizar.'); return; }
   if(failed){
     const m = netDown
       ? 'Conexão instável. O que faltou será sincronizado quando a rede estabilizar.'
-      : 'Não sincronizou '+failed+' item(ns).\nMotivo: '+lastErr;
+      : 'Não sincronizou '+failed+' item(ns).\nMotivo: '+lastErr
+        + (novosParados ? '\n\n'+novosParados+' operação(ões) falharam '+MAX_FALHAS+' vezes e pararam de ser reenviadas. Veja em ⚙️ Conta.' : '');
     alertDialog(m, {title:'Sincronização'});
   }
+}
+
+const MAX_FALHAS=3;
+
+// Redesenhar a lista apaga o que a pessoa está digitando num card (quantidade, observação)
+// e fecha os detalhes abertos. Depois de uma sincronização em segundo plano, se houver um
+// campo da lista em foco, o render espera a pessoa sair do campo (focusout em setupDelegation).
+let _renderAdiado=false;
+function digitandoNaLista_(){
+  const a=document.activeElement;
+  return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest && a.closest('#item-list'));
+}
+function renderSeguro_(){
+  if(digitandoNaLista_()){ _renderAdiado=true; return; }
+  _renderAdiado=false; render();
+}
+
+// Operações que pararam de ser reenviadas (ver MAX_FALHAS em syncOnce_): lista no ⚙️.
+function descreverOp_(op){
+  const nomes={ item:'Dados do item', images:'Envio de foto', deleteImage:'Exclusão de foto', consumo:'Saída de consumo', deleteConsumo:'Remoção de saída' };
+  const it=op.codigo!=null ? items.find(i=>i.codigo===op.codigo) : null;
+  return (nomes[op.type]||op.type) + (op.codigo!=null ? ' — '+op.codigo+(it?' '+it.descricao:'') : '');
+}
+async function renderParados_(){
+  const el=document.getElementById('cfg-parados'); if(!el) return;
+  const q=(await idbAll('queue')).filter(op=>(op.falhas||0)>=MAX_FALHAS);
+  if(!q.length){ el.style.display='none'; el.innerHTML=''; return; }
+  el.style.display='block';
+  el.innerHTML='<div class="imp-lbl">Não sincronizou ('+q.length+')</div>'
+    +q.map(op=>'<div style="font-size:13px;margin:8px 0"><b>'+esc(descreverOp_(op))+'</b><br>'+esc(op.ultimoErro||'')+'</div>'
+      +'<div class="row-btns"><button class="btn btn-grey" data-act="retomarOp" data-opid="'+op.id+'">Tentar de novo</button>'
+      +'<button class="btn btn-grey" data-act="descartarOp" data-opid="'+op.id+'">Descartar</button></div>').join('');
+}
+async function retomarOp_(id){
+  const op=(await idbAll('queue')).find(o=>o.id===id); if(!op) return;
+  op.falhas=0; await idbPut('queue', op);
+  await renderParados_();
+  if(navigator.onLine) syncNow();
+}
+async function descartarOp_(id){
+  const op=(await idbAll('queue')).find(o=>o.id===id); if(!op) return;
+  if(!await confirmDialog('Descartar esta alteração? Ela não vai para a planilha.\n'+descreverOp_(op), {title:'Descartar', okText:'Descartar', danger:true})) return;
+  await idbDel('queue', id);
+  if(op.type==='images'){
+    const it=items.find(i=>i.codigo===op.codigo);
+    if(it){ it.pendingImages=(it.pendingImages||[]).filter(p=>p.opId!==id); await saveSnapshot(); }
+  }
+  await refreshPending(); await renderParados_(); render();
 }
 
 /* ---------- Status de rede ---------- */
@@ -1264,11 +1324,20 @@ async function buscarPorFoto(input){
     if(!dataUrl) throw new Error('não consegui ler a imagem do arquivo');
     const b64 = dataUrl.split(',')[1] || '';
 
-    const res = await fetch(scriptUrl, { method:'POST', body: JSON.stringify({
-      action:'buscarPorFoto', token: authToken(), image:{ data:b64, mime:'image/jpeg' }
-    })});
-    const json = await res.json();
+    // Tempo limite: sem ele, numa rede ruim o botão ficava "Analisando…" por minutos.
+    const ctl = new AbortController(); const tmr = setTimeout(()=>ctl.abort(), 30000);
+    let json;
+    try{
+      const res = await fetch(scriptUrl, { method:'POST', signal: ctl.signal, body: JSON.stringify({
+        action:'buscarPorFoto', token: authToken(), image:{ data:b64, mime:'image/jpeg' }
+      })});
+      json = await res.json();
+    }catch(e){
+      if(e && e.name==='AbortError') throw new Error('A análise demorou demais (rede lenta?). Tente de novo');
+      throw e;
+    }finally{ clearTimeout(tmr); }
     if(seq !== _fotoBuscaSeq) return;                 // chegou tarde: já há captura mais nova
+    if(isAuthError(json)){ handleAuthError(json); return; }   // sessão expirou: tela de login
     if(json._debugIA) console.log('[busca por foto]', json._debugIA);
     if(!json.ok){
       // O motivo técnico vai JUNTO da mensagem. Mandá-lo só para o console foi um erro: no
@@ -1635,6 +1704,12 @@ function setupDelegation(){
   bindClick('pick-search-results', { addToPick:d=>addToPick(d.codigo) });
   bindClick('saida-res',           { selSaida:d=>selSaida(d.codigo) });
   bindClick('consumo-list',        { delConsumo:d=>delConsumo(d.id) });
+  bindClick('cfg-parados',         { retomarOp:d=>retomarOp_(Number(d.opid)), descartarOp:d=>descartarOp_(Number(d.opid)) });
+  // render adiado enquanto a pessoa digitava num card (ver renderSeguro_)
+  document.getElementById('item-list').addEventListener('focusout', ()=>{
+    if(!_renderAdiado) return;
+    setTimeout(()=>{ if(_renderAdiado && !digitandoNaLista_()){ _renderAdiado=false; render(); } }, 1500);
+  });
 }
 
 /* ---------- Init ---------- */

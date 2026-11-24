@@ -2,16 +2,19 @@
  * Cacheia o "app shell" para funcionamento offline.
  * Os dados do inventário NÃO passam por aqui: ficam no IndexedDB (ver index.html).
  */
-const CACHE = 'almox-udesc-v41';
+const CACHE = 'almox-udesc-v42';
+// Os js/ levam ?v= igual à versão: um HTML novo pede SEMPRE o js/ novo, em vez de receber
+// do cache (cache-first, abaixo) o js/ da versão anterior. tests/version.test.js confere
+// que CACHE, APP_VERSION e todos os ?v= batem.
 // A biblioteca do Google (accounts.google.com/gsi/client) NÃO entra aqui de propósito:
 // o Google a serve de forma que quebraria o addAll(); e o login exige internet de qualquer
 // modo. Depois de logado, o app funciona offline pela sessão guardada no IndexedDB.
 const SHELL = [
   './',
   './index.html',
-  './js/utils.js',
-  './js/search.js',
-  './js/sync.js',
+  './js/utils.js?v=42',
+  './js/search.js?v=42',
+  './js/sync.js?v=42',
   './manifest.json',
   './icon.svg',
   './logo.svg',
@@ -21,7 +24,8 @@ const SHELL = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())
+    // cache:'reload' = baixa da rede, sem aproveitar uma cópia velha do cache HTTP do navegador
+    caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())
   );
 });
 
@@ -46,8 +50,12 @@ self.addEventListener('fetch', (e) => {
   if (e.request.mode === 'navigate') {
     e.respondWith(
       fetch(e.request).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        // só guarda página boa: um 404/500 ou a página de um Wi-Fi de portal tomaria o lugar
+        // da cópia que abre o app offline
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+        }
         return res;
       }).catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html')))
     );

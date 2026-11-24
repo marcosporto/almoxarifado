@@ -919,6 +919,14 @@ function uploadImages_(body) {
     if (hit) return { ok: true, codigo: String(body.codigo), urls: JSON.parse(hit), cached: true };
   }
 
+  // Acha o item ANTES de criar arquivos: com o código fora da planilha, as fotos ficavam
+  // soltas no Drive, sem vínculo com nada, e o app recebia ok e esquecia o envio.
+  var sheet = getSheet_();
+  var col = buildColMap_(sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]);
+  var rowIndex = col.codigo !== undefined ? findRowByCodigo_(sheet, col, body.codigo) : -1;
+  if (col.imagens === undefined) return { ok: false, error: 'Coluna "Imagens" não encontrada.' };
+  if (rowIndex < 0) return { ok: false, error: 'Código não encontrado: ' + body.codigo };
+
   var folder = getImageFolder_();
   var urls = [];
 
@@ -951,17 +959,10 @@ function uploadImages_(body) {
     urls.push('https://drive.google.com/file/d/' + file.getId() + '/view');
   });
 
-  // Anexa às imagens já existentes do item
-  var sheet = getSheet_();
-  var col = buildColMap_(sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]);
-  if (col.imagens !== undefined && col.codigo !== undefined) {
-    var rowIndex = findRowByCodigo_(sheet, col, body.codigo);
-    if (rowIndex > 0) {
-      var cell = sheet.getRange(rowIndex, col.imagens + 1);
-      var existing = String(cell.getValue() || '').split(',').map(function (s) { return s.trim(); }).filter(String);
-      cell.setValue(existing.concat(urls).join(', '));
-    }
-  }
+  // Anexa às imagens já existentes do item (linha achada no início; estamos dentro do lock)
+  var cell = sheet.getRange(rowIndex, col.imagens + 1);
+  var existing = String(cell.getValue() || '').split(',').map(function (s) { return s.trim(); }).filter(String);
+  cell.setValue(existing.concat(urls).join(', '));
 
   // Lembra o resultado desta etiqueta por 6h (cobre qualquer retentativa do app).
   if (cacheKey) cache.put(cacheKey, JSON.stringify(urls), 21600);

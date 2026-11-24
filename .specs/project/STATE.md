@@ -260,6 +260,13 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
   `x-goog-api-key` e `semChave_()` nos textos de erro; `verifyToken_` exige `iss` do Google e
   `email_verified`, com cache pelo SHA-256 do token e validade limitada à do token; ⚙️ só aceita
   URL de Web App do Google. ⚠️ Também exige **nova versão** do backend.
-  **Próximo:** Lote 3 (Service Worker, teste de versão, fila de
-  falhas permanentes). Plano completo na conversa de 2026-11-24.
+  ✅ **Lote 3 (v42) — Service Worker e robustez:** os `js/` levam `?v=42` (um HTML novo não
+  roda mais com um `search.js` velho do cache); instalação com `cache:'reload'`; só guarda
+  navegação com `res.ok`; `tests/version.test.js` (108 testes). Sincronização em segundo plano
+  não redesenha a lista enquanto alguém digita num card. Operação que falha 3 vezes por erro
+  do servidor para de ser reenviada e aparece em ⚙️ Conta com "Tentar de novo"/"Descartar".
+  `uploadImages_` devolve erro se o código não existe (não cria mais foto solta no Drive).
+  Busca por foto com tempo limite de 30 s e tela de login quando a sessão expira.
+  **Pendente:** publicar o backend (nova versão) + frontend, e rodar o roteiro manual no
+  celular. Achados que ficaram de fora: `codebase/CONCERNS.md`, "Pendências da revisão".
 

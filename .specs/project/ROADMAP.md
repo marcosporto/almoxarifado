@@ -34,6 +34,7 @@ Prioridade do mais valioso/menos arriscado para o mais ambicioso:
    (precisa deixar de ler o DOM) e os helpers do `apps-script.gs`. Ver `codebase/TESTING.md`.
 2. **Automatizar o número da versão** — hoje a versão fica em 3 lugares e é trocada
    à mão (ver `codebase/CONCERNS.md`). Risco de esquecer e quebrar o cache offline.
+   🟢 **Mitigado em 2026-11-24 (v42):** `tests/version.test.js` confere que todos batem.
 3. ~~**Proteção de acesso ao backend**~~ — ✅ **FEITO** (v24): login com Google + lista de
    autorizados. O backend agora exige identidade válida (ver `features/login-google/`).
 4. **Organizar o `index.html`** — separar CSS e JS em arquivos próprios para facilitar

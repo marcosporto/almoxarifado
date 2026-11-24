@@ -48,6 +48,35 @@
 - Common failures: publicar uma correção e o usuário continuar na versão velha.
 - Safe modification: sempre trocar as duas ao mesmo tempo; idealmente automatizar
   (ver `ROADMAP.md`, item 2).
+- ✅ **Mitigado em 2026-11-24 (v42):** `tests/version.test.js` falha se `APP_VERSION`, `CACHE`
+  e os `?v=` dos `js/` (nas tags e no `SHELL`) não forem o mesmo número. Ainda é troca à mão,
+  mas esquecer um deles agora quebra o `npm test` antes de publicar.
+
+## Pendências da revisão de código de 2026-11-24
+
+Achados reais que ficaram fora dos lotes v40–v42 (os corrigidos estão no `STATE.md`):
+
+- **Código de barras e localização gravados como valor comum** (`pushItem_`): o Sheets
+  transforma `0012345678905` em número (perde os zeros; acima de 15 dígitos perde precisão)
+  e `3/4` em data; texto começando com `=` vira fórmula. Correção: `setNumberFormat('@')`
+  antes de gravar essas colunas.
+- **`uploadImages_` segura o lock durante a IA** (com `TRATAR_FOTO=sim`, 10–60 s por foto):
+  os outros usuários podem tomar "Lock timeout". Correção: chamar a IA e criar o arquivo
+  antes do lock; travar só para gravar a célula e o cache.
+- **Fila não é amarrada ao usuário:** quem sai deixa a fila; o próximo a entrar a envia
+  com o próprio e-mail na autoria.
+- **Foto guardada ~3 vezes no IndexedDB** (base64 na fila, preview na fila, `pendingImages`
+  no snapshot): risco de estourar a cota no iOS. Guardar uma vez, como Blob.
+- **`render()` reconstrói a lista inteira** a cada tecla da busca e normaliza os campos
+  de novo para cada item. Normalizar uma vez no carregamento e limitar a lista.
+- **Diálogos sem fila:** um alerta da sincronização pode tomar o lugar de um "Remover foto?"
+  aberto, e a pergunta original fica sem resposta.
+- **Remover uma saída pendente durante a sincronização** pode recriar a operação na fila.
+  A trava de sincronização única (v40) diminuiu a janela, mas não a fechou.
+- **Gerar palavras-chave grava por número de linha** durante até 5 min sem lock: ordenar
+  ou mesclar a planilha nesse meio tempo põe palavras no item errado.
+- **Fallback da aba Estoque** (`getSheet_`) pode renomear a aba Autorizados ou Importar se
+  "Estoque" sumir.
 
 **Casamento de código por número (zeros à esquerda):**
 
