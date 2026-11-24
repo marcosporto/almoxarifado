@@ -510,7 +510,10 @@ function verifyToken_(token) {
   if (!token) throw new Error('unauthorized');
 
   var cache = CacheService.getScriptCache();
-  var ckey = 'tok_' + token.slice(-48);
+  // Chave = hash do token INTEIRO. Antes eram só os últimos 48 caracteres: qualquer texto
+  // que terminasse igual passava como aquele usuário enquanto o cache valesse.
+  var dig = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token, Utilities.Charset.UTF_8);
+  var ckey = 'tok_' + Utilities.base64EncodeWebSafe(dig);
   var hit = cache.get(ckey);
   if (hit) return JSON.parse(hit);
 
@@ -520,12 +523,17 @@ function verifyToken_(token) {
 
   var info = JSON.parse(resp.getContentText());
   if (info.aud !== CLIENT_ID) throw new Error('unauthorized');           // emitido para outro app
-  if (Number(info.exp) * 1000 < Date.now()) throw new Error('unauthorized'); // expirado
+  if (info.iss !== 'accounts.google.com' && info.iss !== 'https://accounts.google.com')
+    throw new Error('unauthorized');                                       // não foi o Google
+  if (String(info.email_verified) !== 'true') throw new Error('unauthorized'); // e-mail não confirmado
+  var restante = Math.floor(Number(info.exp) - Date.now() / 1000);
+  if (!(restante > 0)) throw new Error('unauthorized');                    // expirado
 
   var user = { email: String(info.email || '').toLowerCase(), name: String(info.name || '') };
   if (!user.email) throw new Error('unauthorized');
 
-  cache.put(ckey, JSON.stringify(user), 300); // 5 minutos
+  // até 5 minutos, mas nunca além da validade do próprio token
+  cache.put(ckey, JSON.stringify(user), Math.min(300, restante));
   return user;
 }
 
@@ -780,17 +788,23 @@ function deleteImage_(body) {
   var col = buildColMap_(sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]);
   var id = driveIdFromUrl_(body.url);
 
-  if (col.imagens !== undefined && col.codigo !== undefined) {
+  // Só manda para a lixeira um arquivo que ERA foto deste item (estava na célula Imagens).
+  // Antes qualquer id do Drive era aceito — inclusive o da própria planilha, já que o
+  // script roda como o dono e pode apagar qualquer arquivo dele.
+  var eraDoItem = false;
+  if (id && col.imagens !== undefined && col.codigo !== undefined) {
     var rowIndex = findRowByCodigo_(sheet, col, body.codigo);
     if (rowIndex > 0) {
       var cell = sheet.getRange(rowIndex, col.imagens + 1);
-      var kept = String(cell.getValue() || '').split(',')
+      var antes = String(cell.getValue() || '').split(',')
         .map(function (s) { return s.trim(); })
-        .filter(function (u) { return u && driveIdFromUrl_(u) !== id; });
-      cell.setValue(kept.join(', '));
+        .filter(function (u) { return u; });
+      var kept = antes.filter(function (u) { return driveIdFromUrl_(u) !== id; });
+      eraDoItem = kept.length < antes.length;
+      if (eraDoItem) cell.setValue(kept.join(', '));
     }
   }
-  if (id) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {} }
+  if (eraDoItem) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {} }
 
   return { ok: true, codigo: String(body.codigo) };
 }
@@ -814,6 +828,12 @@ function getImageFolder_() {
  * ORIGINAL. Ler o aviso sobre fidelidade no topo do arquivo antes de ligar.
  */
 var IA_ULTIMO_ERRO_ = null; // motivo da última falha, devolvido em _debugIA (diagnóstico)
+
+// O _debugIA chega à tela do usuário. Uma exceção de rede costuma trazer a URL chamada no
+// texto; se algum dia uma chave voltar para a URL (?key=...), ela não pode ir junto.
+function semChave_(s) {
+  return String(s).replace(/([?&](key|api_key)=)[^&\s'"]+/gi, '$1***');
+}
 
 function tratarImagemIA_(base64, mime) {
   try {
@@ -873,7 +893,7 @@ function tratarImagemIA_(base64, mime) {
       custoUSD: (json.usage && json.usage.cost) || 0
     };
   } catch (e) {
-    IA_ULTIMO_ERRO_ = 'exceção — ' + e;
+    IA_ULTIMO_ERRO_ = 'exceção — ' + semChave_(e);
     Logger.log('tratarImagemIA_ FALHOU: ' + IA_ULTIMO_ERRO_);
     return null; // qualquer exceção → usa a original
   }
@@ -970,14 +990,15 @@ function gerarPalavrasChaveLote_(itens) {
     }).join('\n');
 
     var url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
-      GEMINI_TEXT_MODEL + ':generateContent?key=' + encodeURIComponent(key);
+      GEMINI_TEXT_MODEL + ':generateContent';
     var payload = {
       contents: [{ parts: [{ text: PROMPT_KW + '\n' + lista }] }],
       generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
     };
     var resp = UrlFetchApp.fetch(url, {
       method: 'post', contentType: 'application/json',
-      payload: JSON.stringify(payload), muteHttpExceptions: true
+      payload: JSON.stringify(payload), muteHttpExceptions: true,
+      headers: { 'x-goog-api-key': key }   // chave no cabeçalho, não na URL (erro de rede pode ecoar a URL)
     });
     if (resp.getResponseCode() !== 200) return out;
 
@@ -1007,14 +1028,15 @@ function diagnosticarGeminiTexto() {
   Logger.log('1) Chave configurada? ' + (key ? 'SIM (' + key.length + ' caracteres)' : 'NÃO'));
   if (!key) return;
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
-    GEMINI_TEXT_MODEL + ':generateContent?key=' + encodeURIComponent(key);
+    GEMINI_TEXT_MODEL + ':generateContent';
   var payload = {
     contents: [{ parts: [{ text: PROMPT_KW + '\n1) BORRIFADOR - AGUA PLASTICO 500ML' }] }],
     generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
   };
   var resp = UrlFetchApp.fetch(url, {
     method: 'post', contentType: 'application/json',
-    payload: JSON.stringify(payload), muteHttpExceptions: true
+    payload: JSON.stringify(payload), muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': key }   // chave no cabeçalho, não na URL (erro de rede pode ecoar a URL)
   });
   Logger.log('2) Modelo: ' + GEMINI_TEXT_MODEL + ' | Código HTTP: ' + resp.getResponseCode() + '  (200 = OK)');
   Logger.log('3) Resposta (início): ' + resp.getContentText().substring(0, 800));
@@ -1192,7 +1214,7 @@ function descreverFotoIA_(base64, mime) {
 
     var model = props.getProperty('GEMINI_VISION_MODEL') || GEMINI_TEXT_MODEL;
     var url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
-      model + ':generateContent?key=' + encodeURIComponent(key);
+      model + ':generateContent';
     var payload = {
       contents: [{
         parts: [
@@ -1204,7 +1226,8 @@ function descreverFotoIA_(base64, mime) {
     };
     var resp = UrlFetchApp.fetch(url, {
       method: 'post', contentType: 'application/json',
-      payload: JSON.stringify(payload), muteHttpExceptions: true
+      payload: JSON.stringify(payload), muteHttpExceptions: true,
+      headers: { 'x-goog-api-key': key }   // chave no cabeçalho, não na URL (erro de rede pode ecoar a URL)
     });
 
     var code = resp.getResponseCode();
@@ -1243,7 +1266,7 @@ function descreverFotoIA_(base64, mime) {
       custoUSD: custo.toFixed(6)
     };
   } catch (e) {
-    IA_ULTIMO_ERRO_ = 'exceção: ' + e;
+    IA_ULTIMO_ERRO_ = 'exceção: ' + semChave_(e);
     return null;
   }
 }

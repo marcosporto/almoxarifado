@@ -434,7 +434,7 @@
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v40';
+const APP_VERSION = 'v41';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -623,6 +623,8 @@ window.addEventListener('popstate', ()=>{
 function saveConfig(){
   const u = document.getElementById('cfg-url').value.trim();
   if(!u){ alertDialog('Cole a URL do Web App do Apps Script para carregar o inventário.', {title:'URL necessária'}); return; }
+  // o token de login vai junto de toda requisição: só aceitar o endereço de um Web App do Google
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/(exec|dev)$/.test(u)){ alertDialog('A URL precisa ser a de um Web App do Apps Script (https://script.google.com/macros/s/…/exec).', {title:'URL inválida'}); return; }
   scriptUrl = u; localStorage.setItem(URL_KEY, u);
   closeModal('config'); requireAuth();
 }
@@ -738,7 +740,7 @@ async function loadData(){
       afterLoad('offline');
     }else{
       document.getElementById('loading').style.display='none';
-      showError('<b>Sem conexão e sem dados salvos.</b><br>Conecte à internet uma vez para baixar o inventário.<br><br>'+err.message);
+      showError('<b>Sem conexão e sem dados salvos.</b><br>Conecte à internet uma vez para baixar o inventário.<br><br>'+esc(err.message));
     }
   }
 }
@@ -854,9 +856,9 @@ function card(it){
   const badges=[];
   if(it.inventariado) badges.push('<span class="badge ok">✓ Inventariado</span>');
   if(belowMin(it)) badges.push('<span class="badge min">⚠ Abaixo do mínimo ('+it.estoqueMinimo+')</span>');
-  if(nearExpiry(it)) badges.push('<span class="badge val">⏳ Vence '+fmtDate(it.validade)+'</span>');
+  if(nearExpiry(it)) badges.push('<span class="badge val">⏳ Vence '+esc(fmtDate(it.validade))+'</span>');
 
-  const serverThumbs=(it.imagens||[]).map(u=>`<span class="thumb-wrap"><img class="thumb" loading="lazy" src="${driveThumb(u)}" data-fb="${driveLh3(u)}" onerror="imgFallback(this)" data-act="openImg" data-url="${esc(u)}"><button class="thumb-del" data-act="delImage" data-codigo="${esc(it.codigo)}" data-url="${esc(u)}">✕</button></span>`).join('');
+  const serverThumbs=(it.imagens||[]).map(u=>`<span class="thumb-wrap"><img class="thumb" loading="lazy" src="${esc(driveThumb(u))}" data-fb="${esc(driveLh3(u))}" onerror="imgFallback(this)" data-act="openImg" data-url="${esc(u)}"><button class="thumb-del" data-act="delImage" data-codigo="${esc(it.codigo)}" data-url="${esc(u)}">✕</button></span>`).join('');
   const pendThumbs=(it.pendingImages||[]).map(p=>`<span class="thumb-wrap"><img class="thumb pending" src="${p.src}"><button class="thumb-del" data-act="delPendingImage" data-codigo="${esc(it.codigo)}" data-opid="${p.opId}">✕</button></span>`).join('');
 
   d.innerHTML=`

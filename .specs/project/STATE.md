@@ -254,7 +254,12 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
   fila (`changedFields`); `js/sync.js` novo, com 16 testes (105 no total). Backend: `addConsumo_`
   idempotente por `id`, `SpreadsheetApp.flush()` antes de soltar o lock, "Atualizar estoque"
   pega o lock. ⚠️ **Publicar backend (nova versão) e frontend juntos.**
-  **Próximo:** Lote 2 (segurança: XSS nas fotos, `deleteImage_` aceita qualquer id do Drive,
-  chave do Gemini na URL, `verifyToken_`) e Lote 3 (Service Worker, teste de versão, fila de
+  ✅ **Lote 2 (v41) — segurança:** URLs de foto e validade passam por `esc()` (um texto na
+  célula Imagens podia rodar código no app de todos e ler o token); `deleteImage_` só manda à
+  lixeira um arquivo que estava na célula Imagens do item; chave do Gemini no cabeçalho
+  `x-goog-api-key` e `semChave_()` nos textos de erro; `verifyToken_` exige `iss` do Google e
+  `email_verified`, com cache pelo SHA-256 do token e validade limitada à do token; ⚙️ só aceita
+  URL de Web App do Google. ⚠️ Também exige **nova versão** do backend.
+  **Próximo:** Lote 3 (Service Worker, teste de versão, fila de
   falhas permanentes). Plano completo na conversa de 2026-11-24.
 
