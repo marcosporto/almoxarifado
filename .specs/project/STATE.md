@@ -26,6 +26,8 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
 | 2026-09-27 | Foto da busca a **768 px**, não 384 | A cobrança fatia a imagem em blocos de 768×768 a 258 tokens cada: 768 px custa o **mesmo** que 384 px e dá o dobro da resolução, o que importa para ler etiqueta |
 | 2026-09-27 | Identificador lido na etiqueta **manda sozinho** | Ao fotografar um código de barras, o usuário recebeu o item certo em 1º **e** 11 candidatos irrelevantes. Código e código de barras são únicos: não há o que ranquear ao lado. Só vale como identificador termo numérico com 6+ dígitos, senão um "500" de "500 ml" sequestraria o resultado |
 | 2026-09-27 | Candidato precisa casar **2 palavras** (quando a IA dá 3 ou mais) | A foto de um mouse trouxe `SACO PLASTICO P/LIXO PRETO` em 1º porque "preto" casou e mais nada. Palavra genérica sozinha é coincidência. Com 1 ou 2 palavras continua bastando uma — exigir todas seria a regra E de volta |
+| 2026-11-24 | **Uma sincronização por vez** no app + `addConsumo_` ignora `id` já gravado | Revisão de código: duas sincronizações simultâneas (ou um reenvio após resposta perdida) duplicavam saídas de consumo. Trava dos dois lados: o app não manda em dobro e, se mandar, o servidor não grava em dobro |
+| 2026-11-24 | O app envia **só os campos alterados** do card; "Salvar campos" não envia mais `inventariado` | Reenviar o card inteiro fazia um aparelho com cópia velha desfazer a correção de outro, e "Salvar campos" desfazia a conferência alheia e trocava o "Conferido por" |
 
 > As linhas com "—" são decisões anteriores à adoção da metodologia; a data exata
 > não foi registrada. Daqui pra frente, sempre preencher a data.
@@ -245,4 +247,14 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
     respeitado pelo navegador (se não, fazer um botão próprio).
   - **Próximo passo sugerido pelo usuário:** guardar a descrição da IA no cadastro da foto
     (ver `ROADMAP.md`, Ideias). Simulação com dado real: 3/6 → 6/6 termos casados.
+- **2026-11-24:** **revisão de código** (frontend + backend), com correções em 3 lotes.
+  ✅ **Lote 1 (v40) — duplicação e perda de dados:** `syncNow` com uma execução por vez e nova
+  passada no fim; operações de um item que falhou esperam a próxima passada (ordem preservada);
+  `mergePending` reaplica todos os campos e as fotos excluídas; só campos alterados vão para a
+  fila (`changedFields`); `js/sync.js` novo, com 16 testes (105 no total). Backend: `addConsumo_`
+  idempotente por `id`, `SpreadsheetApp.flush()` antes de soltar o lock, "Atualizar estoque"
+  pega o lock. ⚠️ **Publicar backend (nova versão) e frontend juntos.**
+  **Próximo:** Lote 2 (segurança: XSS nas fotos, `deleteImage_` aceita qualquer id do Drive,
+  chave do Gemini na URL, `verifyToken_`) e Lote 3 (Service Worker, teste de versão, fila de
+  falhas permanentes). Plano completo na conversa de 2026-11-24.
 

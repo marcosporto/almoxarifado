@@ -429,11 +429,12 @@
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
 <script src="./js/utils.js"></script>
 <script src="./js/search.js"></script>
+<script src="./js/sync.js"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v39';
+const APP_VERSION = 'v40';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -717,6 +718,9 @@ async function loadData(){
   if(!scriptUrl){ showError('Configure a URL do Apps Script no ⚙️.'); return; }
   document.getElementById('loading').style.display='block';
   try{
+    // Se uma sincronização estiver no meio, espera: senão o GET pode trazer o valor antigo
+    // de uma operação que a sincronização já tirou da fila, e o merge não a veria mais.
+    if(_syncing) await _syncing.catch(()=>{});
     const res = await fetch(scriptUrl + '?token=' + encodeURIComponent(authToken()), { method:'GET' });
     const json = await res.json();
     if(!json.ok){
@@ -752,20 +756,9 @@ function showError(html){
 }
 
 // aplica por cima dos dados da rede as edições que ainda estão na fila offline
+// (todos os campos do card + fotos pendentes + fotos excluídas — ver mergePending em js/sync.js)
 async function mergeWithPending(rows){
-  const queue = await idbAll('queue');
-  const byCode = {}; rows.forEach(r => byCode[r.codigo] = r);
-  queue.forEach(op => {
-    const it = byCode[op.codigo]; if(!it) return;
-    if(op.type==='item'){
-      if(op.estoqueFisico!=null) it.estoqueFisico = op.estoqueFisico;
-      if(op.observacoes!=null) it.observacoes = op.observacoes;
-      it.inventariado = !!op.inventariado;
-    }else if(op.type==='images'){
-      it.pendingImages = (it.pendingImages||[]).concat(op.previews.map((p,i)=>({opId:op.id,src:p})));
-    }
-  });
-  return rows;
+  return mergePending(rows, await idbAll('queue'));
 }
 
 /* ---------- Render ---------- */
@@ -930,25 +923,20 @@ function gatherFields(codigo){
   const vl=elVal('val-'+codigo);   if(vl!==undefined) f.validade=vl;   // yyyy-mm-dd
   return f;
 }
-function applyFields(it,f){
-  if('estoqueFisico' in f) it.estoqueFisico=f.estoqueFisico;
-  if('observacoes'   in f) it.observacoes=f.observacoes;
-  if('codigoBarras'  in f) it.codigoBarras=f.codigoBarras;
-  if('localizacao'   in f) it.localizacao=f.localizacao;
-  if('estoqueMinimo' in f) it.estoqueMinimo=f.estoqueMinimo===''?null:f.estoqueMinimo;
-  if('diasAviso'     in f) it.diasAviso=f.diasAviso===''?null:f.diasAviso;
-  if('validade'      in f) it.validade=f.validade;
-}
+// applyFields, changedFields, mergePending e buildPayload ficam em js/sync.js (testadas).
 
-// Confirmar inventário: salva tudo do card e marca como inventariado
+// Confirmar inventário: grava a contagem e o que mudou no card, e marca como inventariado.
+// Só os campos ALTERADOS vão para a fila (changedFields): reenviar tudo desfazia a correção
+// que outro aparelho tivesse feito na localização, no código de barras etc.
 async function confirmInv(codigo){
   const it=items.find(i=>i.codigo===codigo); if(!it) return;
   const qty=elVal('qty-'+codigo);
   if(qty==null || qty.trim()===''){ msg(codigo,'Digite o estoque conferido.'); return; }
   const f=gatherFields(codigo);
+  const mud=changedFields(it,f); mud.estoqueFisico=f.estoqueFisico;   // a contagem vai sempre
   applyFields(it,f); it.inventariado=true;
   await saveSnapshot();
-  await enqueue(Object.assign({ type:'item', codigo, inventariado:true }, f));
+  await enqueue(Object.assign({ type:'item', codigo, inventariado:true }, mud));
   render();
   msg(codigo, navigator.onLine?'Salvo. Sincronizando…':'Salvo localmente (offline).');
   if(navigator.onLine) syncNow();
@@ -958,9 +946,13 @@ async function confirmInv(codigo){
 async function salvarCampos(codigo){
   const it=items.find(i=>i.codigo===codigo); if(!it) return;
   const f=gatherFields(codigo);
+  const mud=changedFields(it,f);
+  if(!Object.keys(mud).length){ msg(codigo,'Nada foi alterado.'); return; }
   applyFields(it,f);
   await saveSnapshot();
-  await enqueue(Object.assign({ type:'item', codigo, inventariado:it.inventariado }, f));
+  // SEM 'inventariado': mandar o status daqui desfazia a conferência feita por outra
+  // pessoa e trocava o "Conferido por" de quem só editou uma observação.
+  await enqueue(Object.assign({ type:'item', codigo }, mud));
   render();
   msg(codigo, navigator.onLine?'Campos salvos. Sincronizando…':'Campos salvos (offline).');
   if(navigator.onLine) syncNow();
@@ -1078,25 +1070,42 @@ async function enqueue(op){ const id=await idbPut('queue', op); await refreshPen
 async function refreshPending(){
   const q=await idbAll('queue'); pendingCount=q.length; updateNet();
 }
-async function syncNow(){
-  if(!navigator.onLine || !scriptUrl) { updateNet(); return; }
-  const btn=document.getElementById('sync-btn'); btn.disabled=true; btn.textContent='Sincronizando…';
+// UMA sincronização por vez. Antes, salvar uma saída e conferir um item logo em seguida
+// disparava duas sincronizações que liam a mesma fila e mandavam a mesma operação duas
+// vezes (saída de consumo duplicada na planilha). Quem chama durante uma sincronização
+// recebe a mesma promessa, e uma nova passada roda no fim para levar o que entrou na fila.
+let _syncing=null, _syncAgain=false;
+function syncNow(){
+  if(_syncing){ _syncAgain=true; return _syncing; }
+  _syncing=(async()=>{
+    const btn=document.getElementById('sync-btn');
+    let r=null;
+    try{
+      do{
+        _syncAgain=false;
+        if(!navigator.onLine || !scriptUrl){ updateNet(); break; }
+        btn.disabled=true; btn.textContent='Sincronizando…';
+        r=await syncOnce_();
+      }while(_syncAgain && !r.netDown && !r.authProblem);
+    }finally{
+      btn.disabled=false; btn.textContent='Sincronizar';
+      _syncing=null;
+    }
+    if(r) await afterSync_(r);
+  })();
+  return _syncing;
+}
+
+async function syncOnce_(){
   const queue=await idbAll('queue');
   let lastErr=null, failed=0, netDown=false, authProblem=false;
+  // Itens com uma operação que falhou nesta passada: as seguintes do mesmo código esperam.
+  // Senão a mais nova (qtd 7) chegava antes da antiga (qtd 5), e no reenvio a antiga vencia.
+  const travados=new Set();
   for(const op of queue){
+    if(op.codigo!=null && travados.has(op.codigo)) continue;
     try{
-      let payload;
-      if(op.type==='item'){
-        payload=Object.assign({action:'pushItem'}, op); delete payload.type; delete payload.id;
-      }else if(op.type==='deleteImage'){
-        payload={ action:'deleteImage', codigo:op.codigo, url:op.url };
-      }else if(op.type==='consumo'){
-        payload={ action:'addConsumo', entries:op.entries };
-      }else if(op.type==='deleteConsumo'){
-        payload={ action:'deleteConsumo', id:op.cid };
-      }else{
-        payload={ action:'uploadImages', codigo:op.codigo, images:op.images, opKey:op.opKey };
-      }
+      const payload=buildPayload(op);
       payload.token = authToken();
       const res=await fetch(scriptUrl,{ method:'POST', body:JSON.stringify(payload) });
       const json=await res.json();
@@ -1116,11 +1125,16 @@ async function syncNow(){
       await idbDel('queue', op.id);            // só remove quando confirma OK
     }catch(e){
       failed++; lastErr=e.message||String(e);
-      if(/failed to fetch|networkerror/i.test(lastErr)){ netDown=true; break; } // rede caiu: para
-      // erro de servidor num item: mantém na fila e SEGUE para os próximos
+      if(/failed to fetch|networkerror|load failed/i.test(lastErr)){ netDown=true; break; } // rede caiu: para
+      // erro de servidor num item: mantém na fila e SEGUE para os próximos (de outros itens)
+      if(op.codigo!=null) travados.add(op.codigo);
     }
   }
-  await refreshPending(); btn.disabled=false; btn.textContent='Sincronizar';
+  return { lastErr, failed, netDown, authProblem };
+}
+
+async function afterSync_({ lastErr, failed, netDown, authProblem }){
+  await refreshPending();
   render();
   if(document.getElementById('modal-consumo').classList.contains('open')) refreshConsumo();
   if(authProblem){ showLogin('Sua sessão expirou. Entre novamente para sincronizar.'); return; }

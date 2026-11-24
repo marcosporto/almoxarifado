@@ -681,6 +681,10 @@ function doPost(e) {
   } catch (err) {
     return jsonOut_({ ok: false, error: String(err) });
   } finally {
+    // flush ANTES de soltar o lock: o Sheets agrupa as gravações e pode ainda não tê-las
+    // aplicado; sem isto, a próxima requisição (ex.: 2ª foto do mesmo item) podia ler a
+    // célula Imagens antiga e apagar o link que a 1ª acabou de gravar.
+    try { SpreadsheetApp.flush(); } catch (e3) {}
     try { lock.releaseLock(); } catch (e2) {}
   }
 }
@@ -1405,6 +1409,22 @@ function addConsumo_(body) {
   var entries = body.entries || [];
   if (!entries.length) return { ok: false, error: 'Nenhum lançamento recebido.' };
   var sheet = getConsumoSheet_();
+  // Idempotência: cada lançamento tem um id único gerado no app. Se a planilha já tem esse
+  // id, o lançamento já foi gravado (a resposta se perdeu na rede e o app reenviou, ou duas
+  // sincronizações mandaram a mesma operação) — gravar de novo duplicaria a saída.
+  var last = sheet.getLastRow();
+  var existentes = {};
+  if (last >= 2) {
+    sheet.getRange(2, 1, last - 1, 1).getValues().forEach(function (r) { existentes[String(r[0])] = true; });
+  }
+  entries = entries.filter(function (e) {
+    var id = String(e.id || '');
+    if (!id) return true;                  // sem id não há como saber: grava (comportamento antigo)
+    if (existentes[id]) return false;
+    existentes[id] = true;                 // também barra o mesmo id repetido dentro do lote
+    return true;
+  });
+  if (!entries.length) return { ok: true, count: 0, repetidos: true };
   var rows = entries.map(function (e) {
     var d = e.dataHora ? new Date(e.dataHora) : new Date();
     if (isNaN(d)) d = new Date();
@@ -1502,7 +1522,16 @@ function prepararImportar() {
 // Chamado pelo menu: roda a mesclagem e mostra o resumo.
 function atualizarEstoqueMenu() {
   var ui = SpreadsheetApp.getUi();
-  var res = atualizarEstoque_();
+  // Mesmo lock do doPost: a mesclagem lê a aba Estoque inteira e regrava tudo de uma vez.
+  // Sem o lock, uma conferência ou foto gravada pelo app no meio disso era apagada.
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(60000)) {
+    ui.alert('Atualizar estoque', 'O app está gravando agora. Tente de novo em alguns segundos.', ui.ButtonSet.OK);
+    return;
+  }
+  var res;
+  try { res = atualizarEstoque_(); SpreadsheetApp.flush(); }
+  finally { lock.releaseLock(); }
   if (!res.ok) { ui.alert('Atualizar estoque', res.error, ui.ButtonSet.OK); return; }
   ui.alert('Estoque atualizado',
     'Atualizados: ' + res.atualizados + '\n' +
