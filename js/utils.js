@@ -81,9 +81,22 @@
     return nome ? 'Unid.: ' + nome : '';
   }
 
-  const api = { natCmp, normCod, norm, escapeRe_, fmtDate, ymd, esc, fmtDateTime, fmtUnidade };
+  // Devolve uma função que diz se uma chave ainda pode ser relatada: cada chave uma vez só
+  // e no máximo `max` no total. Usada para não inundar o registro de erros quando o mesmo
+  // erro se repete em loop no celular (MON-06).
+  function criarLimitador(max) {
+    const vistas = new Set();
+    return function (chave) {
+      const k = String(chave);
+      if (vistas.has(k) || vistas.size >= max) return false;
+      vistas.add(k);
+      return true;
+    };
+  }
 
-  // No navegador: vira global, como era antes. No Node/Vitest: vira export.
+  const api = { natCmp, normCod, norm, escapeRe_, fmtDate, ymd, esc, fmtDateTime, fmtUnidade, criarLimitador };
+
+  // No navegador: vira global, como era antes. No Node: vira export.
   Object.assign(global, api);
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
