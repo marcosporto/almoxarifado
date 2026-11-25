@@ -1,0 +1,48 @@
+# Integração contínua — roda a cada envio (push) e a cada pull request.
+# Se qualquer passo falhar, o commit fica marcado com ✖ no GitHub e, com a proteção da
+# branch main ligada, o pull request não pode ser mesclado. Custo: zero (GitHub Actions é
+# gratuito para repositório público e tem cota gratuita para privado).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    name: Testes e verificações (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]        # as duas versões LTS em uso
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Sintaxe e formatação (scripts/verificar.js)
+        run: npm run check
+      - name: Testes automatizados (node --test)
+        run: npm test
+
+  segredos:
+    name: Busca de segredos (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read   # o gitleaks lê os commits do PR para varrer só o que é novo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0       # o histórico inteiro: um segredo apagado depois continua no histórico
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
