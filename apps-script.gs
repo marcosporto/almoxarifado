@@ -570,7 +570,7 @@ function doGet(e) {
     if (p.action === 'consumo') return jsonOut_(getConsumo_());
     var sheet = getSheet_();
     var values = sheet.getDataRange().getValues();
-    if (values.length < 1) return jsonOut_({ ok: true, rows: [] });
+    if (values.length < 1) return jsonOut_({ ok: true, rows: [], ambiente: ambiente_() });
 
     var col = buildColMap_(values[0]);
     var rows = [];
@@ -599,7 +599,7 @@ function doGet(e) {
         imagens: imagensRaw ? imagensRaw.split(',').map(function (s) { return s.trim(); }).filter(String) : []
       });
     }
-    return jsonOut_({ ok: true, rows: rows, count: rows.length });
+    return jsonOut_({ ok: true, rows: rows, count: rows.length, ambiente: ambiente_() });   // AMB-01
   } catch (err) {
     var tipoGet = classificarErro_(err);                     // MON-01/04
     if (tipoGet !== 'ignorar') {
@@ -1535,6 +1535,8 @@ function onOpen() {
     .addSeparator()
     .addItem('4) Fazer backup agora', 'backupAgoraMenu')
     .addItem('5) Ativar backup diário', 'ativarBackupDiarioMenu')
+    .addSeparator()
+    .addItem('Ambiente de teste: gerar dados fictícios', 'gerarDadosFicticiosMenu')
     .addToUi();
 }
 
@@ -1888,4 +1890,72 @@ function logErroApp_(body) {
     usuario: body._email, versao: String(body.versao || '').slice(0, 20), avisar: true
   });
   return { ok: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* Ambiente de teste (ver .specs/features/ambiente-teste/spec.md)      */
+/* ------------------------------------------------------------------ */
+
+// 'teste' quando a Propriedade AMBIENTE = teste; senão 'producao' (AMB-01).
+function ambiente_() {
+  var v = PropertiesService.getScriptProperties().getProperty('AMBIENTE');
+  return String(v || '').trim().toLowerCase() === 'teste' ? 'teste' : 'producao';
+}
+
+// Itens inventados que exercitam as regras do app. NUNCA dados reais.
+// [código, código de barras, descrição, unidade, localização, sistema, conferido, mínimo, validade(dias a partir de hoje), aviso, situação]
+var ITENS_FICTICIOS_ = [
+  ['90000001', '7890000000017', 'CANETA ESFEROGRAFICA AZUL',          '1.0 - UNIDADE',  'Prateleira 1', 120, '',  20, '',  '', ''],
+  ['90000002', '7890000000024', 'CANETA ESFEROGRAFICA PRETA',         '1.0 - UNIDADE',  'Prateleira 1', 15,  '',  20, '',  '', ''],   // abaixo do mínimo
+  ['90000003', '',              'PAPEL A4 BRANCO 75G RESMA 500 FOLHAS', '1.0 - RESMA',  'Prateleira 2', 40,  38,  10, '',  '', ''],   // já conferido, diferença -2
+  ['90000004', '',              'ALCOOL GEL 70% 500ML',               '1.0 - FRASCO',   'Armário 3',    24,  '',  5,  15,  30, ''],  // validade próxima
+  ['90000005', '',              'DETERGENTE NEUTRO 500ML',            '1.0 - FRASCO',   'Armário 3',    0,   '',  '', 200, 30, 'Sem estoque'],
+  ['018900006', '',             'GRAMPO PARA GRAMPEADOR 26/6',        '1.0 - CAIXA C-10', 'Gaveta A',   50,  '',  '', '',  '', ''],   // zero à esquerda + unidade com hífen
+  ['90000007', '7890000000079', 'RODO DE BORRACHA 40CM',              '1.0 - UNIDADE',  'Depósito',     6,   '',  2,  '',  '', ''],
+  ['90000008', '',              'SACO PLASTICO PARA LIXO PRETO 100L', '1.0 - PACOTE',   'Depósito',     30,  '',  10, '',  '', ''],
+  ['90000009', '',              'MOUSE OPTICO USB',                   '1.0 - UNIDADE',  'Sala TI',      8,   '',  '', '',  '', ''],
+  ['90000010', '',              'CABO HDMI 2 METROS',                 '1.0 - UNIDADE',  'Sala TI',      12,  12,  '', '',  '', ''],
+  ['90000011', '',              'FITA ADESIVA TRANSPARENTE 45MM',     '1.0 - ROLO',     'Gaveta B',     60,  '',  15, '',  '', ''],
+  ['90000012', '',              'LUVA DE PROCEDIMENTO TAM M',         '1.0 - CAIXA',    'Armário 3',    9,   '',  4,  45,  60, '']
+];
+
+// Gera os dados fictícios na planilha de TESTE. Recusa em qualquer outra (AMB-03).
+// Devolve { ok, itens } ou { ok:false, error }. Separada do menu para poder ser testada.
+function gerarDadosFicticios_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ambiente_() !== 'teste' || String(ss.getName()).indexOf('TESTE') < 0) {
+    return { ok: false, error: 'Recusado: isto só roda numa planilha cujo nome contém "TESTE" ' +
+      'E com a Propriedade do script AMBIENTE = teste. Nada foi alterado.' };
+  }
+  var sheet = getSheet_();
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var col = buildColMap_(headers);
+  var hoje = new Date();
+  var linhas = ITENS_FICTICIOS_.map(function (f) {
+    var row = headers.map(function () { return ''; });
+    function por(chave, v) { if (col[chave] !== undefined) row[col[chave]] = v; }
+    por('codigo', f[0]); por('codigoBarras', f[1]); por('descricao', f[2] + ' (FICTÍCIO)');   // AMB-05
+    por('unidade', f[3]); por('localizacao', f[4]); por('estoqueSistema', f[5]);
+    por('estoqueFisico', f[6]); por('estoqueMinimo', f[7]); por('diasAviso', f[9]); por('situacao', f[10]);
+    if (f[8] !== '') por('validade', new Date(hoje.getTime() + f[8] * 86400000));
+    if (f[6] !== '') { por('inventariado', 'Sim'); por('diferenca', f[6] - f[5]); }
+    else por('inventariado', 'Não');
+    return row;
+  });
+  // AMB-04: troca só as linhas de dados; cabeçalhos ficam; Autorizados nem é aberta.
+  if (sheet.getLastRow() > 1) sheet.deleteRows(2, sheet.getLastRow() - 1);
+  if (col.codigo !== undefined) sheet.getRange(2, col.codigo + 1, linhas.length, 1).setNumberFormat('@');
+  sheet.getRange(2, 1, linhas.length, headers.length).setValues(linhas);
+  var consumo = getConsumoSheet_();
+  if (consumo.getLastRow() > 1) consumo.deleteRows(2, consumo.getLastRow() - 1);
+  return { ok: true, itens: linhas.length };
+}
+
+function gerarDadosFicticiosMenu() {
+  var ui = SpreadsheetApp.getUi();
+  if (ui.alert('Gerar dados fictícios',
+      'Isto APAGA as linhas das abas Estoque e Consumo DESTA planilha e coloca itens inventados.\n\n' +
+      'Só funciona na planilha de TESTE. Continuar?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  var r = gerarDadosFicticios_();
+  ui.alert('Gerar dados fictícios', r.ok ? r.itens + ' itens fictícios criados.' : r.error, ui.ButtonSet.OK);
 }

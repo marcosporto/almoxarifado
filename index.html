@@ -36,6 +36,10 @@
   .bar-top{ display:flex; align-items:center; gap:10px; }
   .logo{ height:34px; width:auto; flex:0 0 auto; }
   header h1{ font-size:19px; line-height:1; }
+  /* Ambiente de teste (AMB-02): faixa vermelha impossível de confundir com a produção */
+  #selo-teste{ display:none; }
+  body.ambiente-teste header{ background:#8b1a1a; }
+  body.ambiente-teste #selo-teste{ display:inline-block; background:#fff; color:#8b1a1a; font:bold 11px Verdana,sans-serif; letter-spacing:1px; padding:3px 7px; border-radius:4px; margin-left:8px; vertical-align:middle; }
   header h1 small{ display:block; font-size:10px; font-weight:normal; letter-spacing:1px; opacity:.85; font-family:Verdana,sans-serif; text-transform:none; margin-top:3px; }
   .icon-btn{ margin-left:auto; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.35); color:#fff; width:38px; height:38px; border-radius:9px; font-size:17px; cursor:pointer; flex:0 0 auto; }
 
@@ -206,7 +210,7 @@
 <header>
   <div class="bar-top">
     <img class="logo" src="./logo.svg" alt="UDESC">
-    <h1 class="titulo">Almoxarifado<small>UNIVERSIDADE DO ESTADO DE SANTA CATARINA</small></h1>
+    <h1 class="titulo">Almoxarifado<span id="selo-teste" title="Este app está ligado à planilha de TESTE, com dados fictícios">TESTE</span><small>UNIVERSIDADE DO ESTADO DE SANTA CATARINA</small></h1>
     <button class="icon-btn" onclick="openModal('config')" title="Configurar">⚙️</button>
   </div>
   <div class="search-wrap">
@@ -428,14 +432,14 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=43"></script>
-<script src="./js/search.js?v=43"></script>
-<script src="./js/sync.js?v=43"></script>
+<script src="./js/utils.js?v=44"></script>
+<script src="./js/search.js?v=44"></script>
+<script src="./js/sync.js?v=44"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v43';
+const APP_VERSION = 'v44';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -448,6 +452,15 @@ const URL_KEY = 'almox_script_url';
 const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyz8aR46Y-oFY7ni75umNh3qEvCJv3Fxiak35dd40WMsVa7Uqp_-AKkUYxh3O11qu6Z/exec';
 let scriptUrl = localStorage.getItem(URL_KEY) || DEFAULT_SCRIPT_URL;
 let session = null;             // sessão de login (crachá Google) — ver seção Autenticação
+
+/* ---------- Ambiente (ver .specs/features/ambiente-teste) ---------- */
+// AMB-02: selo TESTE quando o backend diz que é o de teste, ou quando a URL não é a de
+// produção (isso já se sabe offline, antes de qualquer resposta do servidor).
+function marcarAmbiente_(ambienteDoServidor){
+  const teste = ambienteDoServidor==='teste' || scriptUrl!==DEFAULT_SCRIPT_URL;
+  document.body.classList.toggle('ambiente-teste', teste);
+  document.title = (teste ? '[TESTE] ' : '') + 'Almoxarifado UDESC';
+}
 
 /* ---------- Relato de erros (ver .specs/features/monitoramento) ---------- */
 // Erro de JavaScript que escapou de todo tratamento vai para a aba "Erros" da planilha e
@@ -755,6 +768,7 @@ async function loadData(){
       throw new Error(json.error || 'Resposta inválida');
     }
     // mescla com edições locais ainda não sincronizadas (preserva o que está na fila)
+    marcarAmbiente_(json.ambiente);
     items = await mergeWithPending(json.rows);
     await saveSnapshot();
     afterLoad('online');
@@ -1745,6 +1759,7 @@ window.addEventListener('offline', updateNet);
 
 window.onload = async ()=>{
   document.getElementById('appver').textContent=APP_VERSION;
+  marcarAmbiente_();
   if('serviceWorker' in navigator){ try{ await navigator.serviceWorker.register('./sw.js'); }catch(e){} }
   setupDelegation();
   const sp=await idbGet('kv','pick'); if(sp&&sp.pick) pick=sp.pick;
