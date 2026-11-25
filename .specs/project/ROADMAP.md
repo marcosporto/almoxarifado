@@ -28,6 +28,7 @@ rígido — é um guia. Itens em "Ideias" só viram trabalho depois de passarem 
 | Operação | **Aviso de erros**: aba `Erros` + e-mail ao dono, 1/hora por tipo (`features/monitoramento/`, v43) |
 | Operação | **Ambiente de teste** com dados fictícios e selo TESTE (`features/ambiente-teste/`, v44) |
 | Qualidade | **CI no GitHub Actions** (sintaxe, formatação, 195 testes, busca de segredos), `CLAUDE.md`, `docs/` |
+| Busca | **Busca por localização** — `B-003`, `b003`, `B 003` ou `b-3` acham os itens daquele espaço; vale também na separação e na saída avulsa (`features/busca-localizacao/`, v45) |
 
 ## 🟡 Próximos passos sugeridos (a especificar antes de fazer)
 
