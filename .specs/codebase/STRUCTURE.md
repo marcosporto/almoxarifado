@@ -2,15 +2,23 @@
 
 ## Arquivos do projeto
 
-| Arquivo | Linhas (aprox.) | O que é |
+| Arquivo | Linhas (aprox., 2026-11-25) | O que é |
 |---------|------|---------|
-| `index.html` | ~1180 | **O app inteiro**: HTML + CSS (`<style>`) + JavaScript (`<script>`) |
-| `apps-script.gs` | ~535 | Backend (API) que roda no Google Apps Script |
-| `sw.js` | ~63 | Service Worker (cache offline do app shell) |
-| `manifest.json` | ~14 | Configuração do PWA (nome, ícone, cores, tela cheia) |
-| `icon.svg` | — | Ícone do app (logo UDESC) |
-| `LEIA-ME.md` | — | Guia de publicação (backend + GitHub Pages + uso) |
-| `.specs/` | — | Documentação da metodologia (esta pasta) |
+| `index.html` | ~1750 | Tela e orquestração: HTML + CSS (`<style>`) + JavaScript (`<script>`) |
+| `js/utils.js` | ~100 | Funções puras de formatação/normalização e `criarLimitador` |
+| `js/search.js` | ~140 | Pontuação da busca digitada e do modo foto |
+| `js/sync.js` | ~90 | Decisões puras da fila offline (merge, campos alterados, payload) |
+| `js/regras.js` | ~60 | Regras de estoque (alertas de mínimo e validade, requisição colada) |
+| `apps-script.gs` | ~1990 | Backend (API) no Google Apps Script |
+| `sw.js` | ~80 | Service Worker (cache offline; `js/` versionados por `?v=`) |
+| `manifest.json`, `icon.svg`, `logo.svg` | — | PWA e marca |
+| `tests/` | — | Testes (`node:test`) e `helpers/` (carregar o `.gs`, Google simulado) |
+| `scripts/verificar.js` | — | Verificação de sintaxe e formatação (`npm run check`) |
+| `.github/workflows/ci.yml` | — | CI: testes, verificações e busca de segredos |
+| `docs/` | — | `PROCESSO.md`, `CONFIG.md`, `AMBIENTE-TESTE.md` |
+| `CLAUDE.md` | — | Contexto para sessões do Claude Code |
+| `LEIA-ME.md` | — | O que é, como desenvolver, publicar, backup e avisos |
+| `.specs/` | — | Especificações e decisões (documentação viva) |
 
 ## Mapa interno do `index.html`
 Como tudo está num arquivo só, vale saber por blocos (as linhas mudam ao editar):
@@ -36,7 +44,10 @@ Como tudo está num arquivo só, vale saber por blocos (as linhas mudam ao edita
 - Configuração: `SHEET_NAME`, `COLUMNS`, `CONSUMO_HEADERS`.
 - Helpers de coluna: `buildColMap_`, `aliases_`, `norm_`, `ensureColumns_`.
 - API: `doGet`, `doPost` e os handlers (`pushItem_`, `uploadImages_`, `addConsumo_`…).
-- Funções utilitárias rodadas à mão no editor: `autorizarDrive`, `padronizarPlanilha`.
+- Seções mais novas (fim do arquivo): mesclagem da importação, **backup** (`backupDiario`),
+  **registro de erros** (`registrarErro_`, `avisarDono_`, `logErroApp_`) e **ambiente de teste**
+  (`ambiente_`, `gerarDadosFicticios_`).
+- Funções utilitárias rodadas à mão no editor: `autorizarDrive`, `padronizarPlanilha`, `diagnosticar*`.
 
 > Convenção observada: funções com `_` no fim são **internas** (não aparecem no
 > seletor de funções do editor do Apps Script).

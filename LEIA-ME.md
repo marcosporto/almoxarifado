@@ -1,7 +1,30 @@
-# Almoxarifado UDESC — guia de publicação
+# Almoxarifado UDESC
 
-App de inventário **offline-first** (PWA) com identidade visual UDESC.
-Arquivos: `index.html`, `sw.js`, `manifest.json`, `icon.svg`, `apps-script.gs`.
+App de inventário **offline-first** (PWA) para o almoxarifado da UDESC: no celular, quem
+confere o estoque conta e confirma itens, fotografa, lê QR e código de barras, acha um item
+pela foto (IA), registra saídas de material e monta listas de separação — **com ou sem
+sinal**. Os dados ficam numa planilha Google; o backend é um Google Apps Script.
+
+| Arquivo | O que é |
+|---|---|
+| `index.html`, `js/`, `sw.js`, `manifest.json`, `icon.svg`, `logo.svg` | O app (publicado no GitHub Pages) |
+| `apps-script.gs` | O backend (colado no Apps Script da planilha) |
+| `tests/`, `scripts/`, `.github/` | Testes e verificações automáticas |
+| `docs/` | Processo, configuração e ambiente de teste |
+| `.specs/` | Especificações e decisões (documentação viva) |
+
+## Para desenvolver
+
+Requisito: **Node.js 22 ou mais novo**. Nada para instalar (o projeto não tem dependências).
+
+```bash
+npm run ci      # verifica sintaxe e formatação e roda todos os testes — o mesmo que o GitHub faz
+```
+
+- Como uma mudança é feita, revisada e publicada: `docs/PROCESSO.md`.
+- Propriedades do script (chaves de IA, e-mail de alerta…): `docs/CONFIG.md`.
+- Testar sem mexer na planilha real: `docs/AMBIENTE-TESTE.md`.
+- Abrir localmente: `python -m http.server 8080` e `http://localhost:8080`.
 
 ---
 
@@ -28,10 +51,12 @@ Arquivos: `index.html`, `sw.js`, `manifest.json`, `icon.svg`, `apps-script.gs`.
 ## 2. Frontend — GitHub Pages (grátis, HTTPS)
 
 1. Crie um repositório no GitHub (ex.: `almoxarifado`).
-2. Suba `index.html`, `sw.js`, `manifest.json`, `icon.svg` (o `.gs` e este LEIA-ME não precisam ir).
+2. Suba o repositório inteiro. O app precisa de `index.html`, da pasta `js/`, `sw.js`,
+   `manifest.json`, `icon.svg` e `logo.svg`; o resto (testes, docs, `.gs`) não atrapalha.
 3. **Settings → Pages → Branch: `main` / `/root` → Save**.
 4. Em ~1 min sai o link: `https://SEU-USUARIO.github.io/almoxarifado/`.
-5. Abra no celular, toque em **⚙️** e cole a URL `/exec` do passo 1.
+5. A URL `/exec` de produção já vem no código (`DEFAULT_SCRIPT_URL` no `index.html`). Só troque
+   pelo ⚙️ → Configuração avançada se o backend mudar de endereço.
 6. **Menu do navegador → "Adicionar à tela inicial"** → vira app, abre em tela cheia e funciona offline.
 
 > HTTPS é o que libera **câmera (QR)**, **Service Worker** e **persistência offline**. Por isso o GitHub Pages e não o arquivo solto.

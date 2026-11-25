@@ -1,6 +1,6 @@
 # Codebase Concerns
 
-**Analysis Date:** 2026-06-25
+**Analysis Date:** 2026-06-25 · **Revisado:** 2026-11-25 (revisão de código + auditoria de engenharia)
 
 > Lista de "pontos de atenção ao mexer no código" — com evidência (arquivo/linha) e
 > caminho de correção. Não é lista de reclamação: é o que poupa dor de cabeça futura.
@@ -136,18 +136,27 @@ Achados reais que ficaram fora dos lotes v40–v42 (os corrigidos estão no `STA
 
 ## Test Coverage Gaps
 
-**Cobertura parcial (era zero até 2026-09-26):**
+**Atualizado em 2026-11-25:** 195 testes, backend incluído (ver `TESTING.md`). O que sobra:
 
-- What IS tested: `natCmp`, `normCod`, `fmtDate`, `ymd`, `esc`, `fmtDateTime`,
-  `fmtUnidade` — 38 testes em `tests/utils.test.js`.
-- What's not tested: todo o resto. Em especial a lógica de sincronização offline
-  (`syncNow`, `mergeWithPending`) e o parser de importação (`parseImport`).
-- Risk: uma mudança pode quebrar a sincronização e só ser percebida em produção, com
-  risco de **perda de dados** conferidos offline.
-- Priority: High (sincronização) / Medium (parsers e formatadores).
-- Difficulty to test: baixa para funções puras; média para o que depende de IndexedDB.
+- `syncNow` (o laço em si, com IndexedDB e rede) e os fluxos de tela: só no roteiro manual.
+  As decisões puras da fila estão testadas em `tests/sync.test.js`.
+- Chamadas reais às APIs de IA: verificadas pelas funções `diagnosticar*` no editor.
+- Priority: Medium. Difficulty: alta (exigiria navegador automatizado).
+
+## Ambiente de desenvolvimento
+
+**Repositório dentro do Google Drive** (`G:Meu Drive...`):
+- Symptoms: depois de `git switch`, arquivos aparecem como modificados sem diferença real e o
+  merge aborta; uma vez um `index.lock` e um commit alheio surgiram no meio de um commit.
+- Risk: o Drive sincronizando a pasta `.git` pode corrompê-la (o Drive não sabe que aqueles
+  arquivos precisam mudar juntos). Hoje o GitHub é a cópia de segurança do histórico — mas só
+  do que foi enviado.
+- Workaround: conferir `git hash-object` contra `git rev-parse <branch>:<arq>` antes de agir
+  (ver `CLAUDE.md`, "Armadilhas").
+- Fix approach (decisão do usuário): manter o clone fora do Drive (ex.: `C:devalmoxarifado`)
+  e deixar o GitHub como fonte da verdade. A pasta do Drive pode continuar como cópia de leitura.
 
 ---
 
-_Concerns audit: 2026-06-25_
+_Concerns audit: 2026-06-25 · revisado 2026-11-25_
 _Atualize conforme problemas forem corrigidos ou novos forem descobertos._

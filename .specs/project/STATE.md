@@ -28,6 +28,11 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
 | 2026-09-27 | Candidato precisa casar **2 palavras** (quando a IA dá 3 ou mais) | A foto de um mouse trouxe `SACO PLASTICO P/LIXO PRETO` em 1º porque "preto" casou e mais nada. Palavra genérica sozinha é coincidência. Com 1 ou 2 palavras continua bastando uma — exigir todas seria a regra E de volta |
 | 2026-11-24 | **Uma sincronização por vez** no app + `addConsumo_` ignora `id` já gravado | Revisão de código: duas sincronizações simultâneas (ou um reenvio após resposta perdida) duplicavam saídas de consumo. Trava dos dois lados: o app não manda em dobro e, se mandar, o servidor não grava em dobro |
 | 2026-11-24 | O app envia **só os campos alterados** do card; "Salvar campos" não envia mais `inventariado` | Reenviar o card inteiro fazia um aparelho com cópia velha desfazer a correção de outro, e "Salvar campos" desfazia a conferência alheia e trocava o "Conferido por" |
+| 2026-11-25 | **Backup = cópia do arquivo inteiro**, diária, 30 cópias, antigas para a lixeira; backup automático antes de mesclar | Preserva abas, formatos e script; restaurar é copiar uma aba de volta sem trocar o arquivo (que guarda a implantação e a URL). Mesclar é a operação que regrava tudo |
+| 2026-11-25 | **Monitoramento na própria planilha** (aba `Erros`) + `MailApp`, 1 e-mail/hora por tipo | Custo zero, sem conta nova nem dado saindo do Google; a aba entra no backup. Sentry & cia. não se justificam no porte |
+| 2026-11-25 | **Ambiente de teste = cópia da planilha com `AMBIENTE=teste`** e dados fictícios gerados por menu com dupla trava (nome + Propriedade) | Testar backend sem tocar no inventário real; impossível rodar o gerador na produção por engano |
+| 2026-11-25 | **Backend testado no Node** carregando o `.gs` em `node:vm` com Google simulado, sem dividir o arquivo | O `.gs` continua um arquivo só para colar no editor; os testes cobrem as regras pelo `doPost` real |
+| 2026-11-25 | **CI sem dependências**: `scripts/verificar.js` (sintaxe + formatação) + `node --test` + gitleaks | Mantém a decisão "sem `node_modules`"; reformatar o `index.html` com Prettier daria um diff gigante sem ganho |
 
 > As linhas com "—" são decisões anteriores à adoção da metodologia; a data exata
 > não foi registrada. Daqui pra frente, sempre preencher a data.
@@ -269,4 +274,26 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
   Busca por foto com tempo limite de 30 s e tela de login quando a sessão expira.
   **Pendente:** publicar o backend (nova versão) + frontend, e rodar o roteiro manual no
   celular. Achados que ficaram de fora: `codebase/CONCERNS.md`, "Pendências da revisão".
-
+- **2026-11-25:** **auditoria de engenharia + implementação**, em 8 branches mescladas na `main`
+  local (nenhuma enviada ao GitHub):
+  1. `chore/gitignore` — segredos, logs e `graphify-out/` (42 arquivos de cache saíram do
+     controle de versão; continuam no disco).
+  2. `feat/backup-planilha` — `backupDiario`, menus 4 e 5, backup antes de mesclar, restauração.
+  3. `ci/github-actions` — `npm run check`/`ci`, workflow, `.editorconfig`, `.gitattributes`,
+     `.gitleaks.toml`, `docs/PROCESSO.md`.
+  4. `feat/monitoramento` (v43) — aba `Erros`, e-mail ao dono, relato de erros do app.
+  5. `feat/ambiente-teste` (v44) — `AMBIENTE=teste`, selo TESTE, dados fictícios.
+  6. `test/regras-negocio` — `js/regras.js` extraído (15.000 comparações, 0 divergências),
+     backend testado de ponta a ponta, teste de mutação, rastreabilidade `BFOTO-*`.
+  7. `fix/gravar-como-texto` — zeros à esquerda e `=` preservados; `getSheet_` protege as abas
+     de sistema. A planilha simulada passou a converter como o Sheets e revelou o defeito.
+  8. `docs/contexto-projeto` — `CLAUDE.md`, `docs/CONFIG.md`, LEIA-ME e specs atualizados.
+  **195 testes.** **Pendente com o usuário, nesta ordem:**
+  - [ ] Enviar a `main` ao GitHub (publica v44 no Pages) **junto** com a nova versão do backend.
+    O Google vai pedir permissões novas: gatilhos (backup) e enviar e-mail (avisos).
+  - [ ] Menu **5) Ativar backup diário** na planilha real.
+  - [ ] **Testar a restauração** numa cópia (`LEIA-ME.md`, seção 5) e anotar a data aqui.
+  - [ ] Criar o ambiente de teste (`docs/AMBIENTE-TESTE.md`) e verificar lá que `=1+1` numa
+    observação fica como texto.
+  - [ ] Ligar a proteção da `main` no GitHub (`docs/PROCESSO.md`, seção 4) depois do 1º CI verde.
+  - [ ] Decidir se o clone sai do Google Drive (`codebase/CONCERNS.md`, "Ambiente de desenvolvimento").

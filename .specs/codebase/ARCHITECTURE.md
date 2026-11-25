@@ -52,3 +52,19 @@ tudo o que ainda está na fila. Assim, sincronizar não "apaga" o que você edit
 - Cacheia o "app shell" (HTML, manifest, ícone, libs CDN) para abrir offline.
 - **Navegação:** rede primeiro, cache como reserva (atualizações entram sozinhas).
 - **Nunca** cacheia chamadas ao `script.google.com` (dados sempre frescos da rede).
+
+## Camadas de proteção (2026-11)
+
+| Camada | Onde | O que garante |
+|---|---|---|
+| Fila idempotente | `js/sync.js`, `syncNow`, `addConsumo_`, `opKey` | Reenvio não duplica; uma sincronização por vez; só campos alterados |
+| Trava | `LockService` no `doPost` e no "Atualizar estoque" + `flush` antes de soltar | Duas gravações não se atropelam |
+| Texto como texto | `formatarColunasTexto_`, `setTexto` | Zeros à esquerda e `=` preservados |
+| Backup | `backupDiario` (gatilho 3h) + antes de cada mesclagem | Restauração por aba (`LEIA-ME.md`, seção 5) |
+| Registro de erros | aba `Erros`, `registrarErro_`, `avisarDono_`, ação `logErro` | O dono fica sabendo quando algo quebra |
+| Ambiente de teste | Propriedade `AMBIENTE=teste`, selo TESTE | Mudança de backend validada fora da produção |
+| CI | `.github/workflows/ci.yml` | Sintaxe, formatação, testes e segredos a cada envio |
+
+Ações do `doPost` hoje: `pushItem`, `uploadImages`, `deleteImage`, `addConsumo`,
+`deleteConsumo` (sob a trava) e `buscarPorFoto`, `logErro` (fora da trava, não gravam dado
+do negócio). `doGet` devolve também `ambiente` (`producao` | `teste`).
