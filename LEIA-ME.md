@@ -149,3 +149,50 @@ A resposta do envio traz um campo `_debugIA` com, para cada foto,
 
 > **Se falhar, nada quebra:** em qualquer erro — desligado, sem chave, sem crédito, sem
 > internet, erro da API — o backend salva a **foto original**. Você nunca perde a foto.
+
+---
+
+## 5. Backup e restauração da planilha
+
+A planilha é o banco de dados do app. O backup é uma **cópia completa do arquivo** (todas as
+abas), guardada na pasta do Drive **"Almoxarifado — Backups"**. Ficam as **30 mais novas**; as
+mais antigas vão para a lixeira do Drive (recuperáveis por mais 30 dias).
+
+### Ativar (uma vez)
+1. Abra a planilha → menu **🔄 Almoxarifado → 5) Ativar backup diário**.
+2. Autorize as permissões que o Google pedir (gatilhos e Drive).
+3. A mensagem mostra o link da pasta. A partir daí, todo dia por volta das 3h sai uma cópia.
+   Se um backup falhar, o **Google manda e-mail** para o dono do script.
+
+Também há **4) Fazer backup agora**, e o **2) Atualizar estoque** faz um backup sozinho antes
+de mesclar (se o backup falhar, a mesclagem não roda).
+
+> O backup **não** inclui as fotos (ficam na pasta de imagens do Drive; foto excluída fica na
+> lixeira do Drive por 30 dias).
+
+### Restaurar
+**Erro pequeno e recente** (alguém apagou umas linhas há pouco): use o histórico do próprio
+Google — **Arquivo → Histórico de versões → Ver histórico de versões**, escolha o momento e
+**Restaurar esta versão**. É o caminho mais rápido.
+
+**Estrago maior** (mesclagem errada, aba destruída): restaure a aba a partir de um backup.
+*Não troque o arquivo inteiro* — a planilha original guarda o script, a implantação e a URL
+que o app usa; um arquivo novo quebraria o app.
+1. Na pasta **"Almoxarifado — Backups"**, abra o backup do dia certo.
+2. Na planilha **original**, renomeie a aba estragada para `Estoque (danificada aaaa-mm-dd)`.
+   Não apague: ela é a prova do que aconteceu e pode ter dado que o backup não tem.
+3. No **backup**, clique com o botão direito na aba **Estoque → Copiar para → Planilha
+   existente** → escolha a planilha original.
+4. Na original, renomeie `Cópia de Estoque` para **`Estoque`** (nome exato).
+5. Abra o app e toque em **Sincronizar**. O que alguém tiver conferido offline depois do
+   horário do backup ainda está na fila do aparelho e sobe de novo.
+6. Repita para **Consumo** ou **Autorizados**, se forem essas as abas afetadas.
+
+### Testar a restauração (faça uma vez, e repita a cada ~6 meses)
+Um backup que nunca foi restaurado é uma suposição. Faça o teste numa **cópia**, nunca na
+planilha real:
+1. **Arquivo → Fazer uma cópia** da planilha real → chame de `TESTE restauração`.
+2. Na cópia, apague 5 linhas da aba Estoque.
+3. Siga os passos de **Restaurar** acima, usando a cópia como "original".
+4. Confira que as 5 linhas voltaram. Apague a cópia de teste.
+5. Anote a data do teste em `.specs/project/STATE.md`.
