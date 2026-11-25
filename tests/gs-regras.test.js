@@ -334,3 +334,55 @@ describe('busca por foto — critérios de aceite do backend (.specs/features/bu
     assert.match(r._debugIA, /GEMINI_API_KEY/);
   });
 });
+
+describe('texto continua texto na planilha (zeros à esquerda e fórmulas)', () => {
+  test('código de barras com zero à esquerda é gravado intacto', () => {
+    const { enviar, cel } = ambiente({ estoque: [RODO] });
+    enviar({ action: 'pushItem', codigo: '14591011', codigoBarras: '0012345678905' });
+    assert.equal(cel(2, 'Código de Barras'), '0012345678905');
+  });
+
+  test('código de barras longo (mais de 15 dígitos) não perde precisão', () => {
+    const { enviar, cel } = ambiente({ estoque: [RODO] });
+    enviar({ action: 'pushItem', codigo: '14591011', codigoBarras: '12345678901234567890' });
+    assert.equal(cel(2, 'Código de Barras'), '12345678901234567890');
+  });
+
+  test('observação ou localização começando com "=" fica como texto, não vira fórmula', () => {
+    const { enviar, cel } = ambiente({ estoque: [RODO] });
+    enviar({ action: 'pushItem', codigo: '14591011', observacoes: '=IMPORTRANGE("x";"A1")', localizacao: '=1+1' });
+    assert.equal(cel(2, 'Observações'), '=IMPORTRANGE("x";"A1")');
+    assert.equal(cel(2, 'Localização'), '=1+1');
+  });
+
+  test('localização só com números continua texto ("102")', () => {
+    const { enviar, cel } = ambiente({ estoque: [RODO] });
+    enviar({ action: 'pushItem', codigo: '14591011', localizacao: '102' });
+    assert.equal(cel(2, 'Localização'), '102');
+  });
+
+  test('mesclagem: item novo com zero à esquerda mantém o código', () => {
+    const amb = ambiente({ estoque: [RODO] });
+    amb.g.ss.insertSheet('Importar').dados = [['Código', 'Descrição', 'Unidade de Distribuição', 'Quantidade'],
+      ['14591011', 'RODO', 'UN', '10'], ['018900006', 'GRAMPO', 'CX', '5']];
+    amb.gs.atualizarEstoque_();
+    assert.equal(amb.cel(3, 'Código Interno'), '018900006');
+  });
+});
+
+describe('getSheet_ — achar a aba Estoque', () => {
+  test('sem aba "Estoque", NUNCA renomeia Autorizados, Importar, Erros ou Consumo: cria uma nova', () => {
+    const { googleFalso: gf } = require('./helpers/google-falso.js');
+    const g = gf({ abas: { Autorizados: [['E-mail'], ['a@udesc.br']], Importar: [['Código']], Erros: [['Data/Hora']], Consumo: [['ID']] } });
+    const gs = carregarGs(g.servicos);
+    gs.getSheet_();
+    assert.deepEqual(g.ss.abas.map(a => a.getName()), ['Autorizados', 'Importar', 'Erros', 'Consumo', 'Estoque']);
+  });
+
+  test('planilha antiga com a aba de dados com outro nome: essa é renomeada para Estoque', () => {
+    const { googleFalso: gf } = require('./helpers/google-falso.js');
+    const g = gf({ abas: { Autorizados: [['E-mail']], 'Página1': [['Código Interno'], ['1']] } });
+    carregarGs(g.servicos).getSheet_();
+    assert.deepEqual(g.ss.abas.map(a => a.getName()), ['Autorizados', 'Estoque']);
+  });
+});
