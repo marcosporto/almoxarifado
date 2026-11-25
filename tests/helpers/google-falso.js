@@ -109,7 +109,29 @@ function googleFalso({ abas = {}, propriedades = {}, dono = 'dono@udesc.br', tok
   const props = Object.assign({}, propriedades);
   const emails = [];
   const trava = { pegas: 0, soltas: 0 };
+  // Drive: arquivos por id, com lixeira. `drive.arquivos` permite conferir no teste.
+  const drive = { arquivos: {}, proximo: 1 };
+  function arquivo(id, nome) {
+    const a = { id, nome, lixeira: false };
+    drive.arquivos[id] = a;
+    return a;
+  }
+  function handleArquivo(a) {
+    return { getId: () => a.id, getName: () => a.nome, setTrashed(v) { a.lixeira = !!v; }, isTrashed: () => a.lixeira,
+      setSharing() {}, getUrl: () => 'https://drive.google.com/file/d/' + a.id + '/view',
+      getDateCreated: () => new Date(relogio.agora()) };
+  }
+  function pasta(id) {
+    return { getId: () => id, isTrashed: () => false, getUrl: () => 'https://drive.google.com/drive/folders/' + id,
+      createFile(blob) { return handleArquivo(arquivo('arq' + (drive.proximo++), blob.nome)); } };
+  }
   const servicos = {
+    DriveApp: {
+      getFileById(id) { const a = drive.arquivos[id]; if (!a) throw new Error('arquivo inexistente: ' + id); return handleArquivo(a); },
+      getFolderById: id => pasta(id),
+      createFolder: () => pasta('pasta' + (drive.proximo++)),
+      Access: { ANYONE_WITH_LINK: 'link' }, Permission: { VIEW: 'view' }
+    },
     LockService: { getScriptLock: () => ({
       waitLock() { trava.pegas++; }, tryLock() { trava.pegas++; return true; }, releaseLock() { trava.soltas++; }
     }) },
@@ -142,10 +164,12 @@ function googleFalso({ abas = {}, propriedades = {}, dono = 'dono@udesc.br', tok
       Charset: { UTF_8: 'utf8' },
       computeDigest: (alg, s) => [...crypto.createHash(alg).update(String(s), 'utf8').digest()],
       base64EncodeWebSafe: bytes => Buffer.from(bytes.map(b => b & 255)).toString('base64url'),
-      formatDate: d => new Date(d).toISOString()
+      formatDate: d => new Date(d).toISOString(),
+      base64Decode: b64 => [...Buffer.from(String(b64), 'base64')],
+      newBlob: (bytes, mime, nome) => ({ bytes, mime, nome })
     }
   };
-  return { servicos, ss, cache, props, emails, relogio, trava };
+  return { servicos, ss, cache, props, emails, relogio, trava, drive, arquivo };
 }
 
 // Chama o doPost do backend carregado e devolve a resposta já como objeto.
