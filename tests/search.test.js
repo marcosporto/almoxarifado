@@ -342,3 +342,76 @@ describe('searchFilterFoto_ — mínimo de palavras casadas (corta o ruído)', (
     assert.deepEqual(lista.map(i => i.codigo), ['55115002', '99', '150']);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Busca por localização (.specs/features/busca-localizacao)
+// ---------------------------------------------------------------------------
+describe('busca por localização — o espaço onde o item está guardado', () => {
+  const CANETA_B003 = { codigo: '90000001', descricao: 'CANETA AZUL', localizacao: 'B-003' };
+  const PAPEL_B003 = { codigo: '90000003', descricao: 'PAPEL A4', localizacao: 'B-003' };
+  const CANETA_B030 = { codigo: '90000002', descricao: 'CANETA PRETA', localizacao: 'B-030' };
+  const GRAMPO = { codigo: '90000006', descricao: 'GRAMPO PARA PRATELEIRA B-003', localizacao: 'Gaveta A' };
+  const RODO_SEM_LOCAL = { codigo: '14591011', descricao: 'RODO', localizacao: '' };
+  const TODOS = [CANETA_B030, GRAMPO, CANETA_B003, RODO_SEM_LOCAL, PAPEL_B003];
+  const busca = q => searchFilter_(TODOS, q).map(i => i.codigo);
+
+  test('LOC-01: digitar "B-003" traz os itens guardados em B-003', () => {
+    const r = busca('B-003');
+    assert.deepEqual(r.slice(0, 2).sort(), ['90000001', '90000003']);
+    assert.ok(!r.includes('90000002'), 'B-030 é outro lugar');
+  });
+
+  for (const jeito of ['b003', 'B 003', 'b-3', 'B-3', '  b-003 ']) {
+    test(`LOC-02: "${jeito}" acha os mesmos itens de "B-003"`, () => {
+      assert.deepEqual(busca(jeito).slice(0, 2).sort(), ['90000001', '90000003']);
+      assert.ok(!busca(jeito).includes('90000002'));
+    });
+  }
+
+  test('LOC-02: "B-030" e "b30" acham só B-030 (o número precisa estar inteiro)', () => {
+    assert.deepEqual(busca('B-030'), ['90000002']);
+    assert.deepEqual(busca('b30'), ['90000002']);
+  });
+
+  test('LOC-03: localização exata fica acima de quem só a cita na descrição', () => {
+    const r = busca('B-003');
+    assert.ok(r.indexOf('90000006') > r.indexOf('90000001'));
+    assert.ok(r.indexOf('90000006') > r.indexOf('90000003'));
+  });
+
+  test('LOC-03: código exato continua acima de localização exata (10000 contra 5000)', () => {
+    const item = { codigo: 'B-003', descricao: 'X', localizacao: '' };
+    const q = norm('B-003');
+    assert.ok(searchScore_(item, q, [q]) > searchScore_(CANETA_B003, q, [q]));
+    assert.equal(searchScore_(CANETA_B003, q, [q]), 5000);
+  });
+
+  test('LOC-04: o começo da localização ("B-00") traz as que começam assim', () => {
+    const r = busca('B-00');
+    assert.ok(r.includes('90000001') && r.includes('90000003'));
+    assert.ok(!r.includes('90000002'), 'B-030 não começa com B-00');
+  });
+
+  test('LOC-05: localização + descrição juntas (regra E): "B-003 caneta" traz só a caneta de B-003', () => {
+    assert.deepEqual(busca('B-003 caneta'), ['90000001']);
+    assert.deepEqual(busca('caneta b003'), ['90000001']);
+  });
+
+  test('LOC-06: sem localização no item, a nota é a mesma de antes', () => {
+    const q = norm('rodo');
+    assert.equal(searchScore_(RODO_SEM_LOCAL, q, [q]), searchScore_({ codigo: '14591011', descricao: 'RODO' }, q, [q]));
+  });
+
+  test('LOC-06: busca que não casa a localização não ganha nem perde ponto', () => {
+    const q = norm('caneta');
+    assert.equal(searchScore_(CANETA_B003, q, [q]), searchScore_({ codigo: '90000001', descricao: 'CANETA AZUL' }, q, [q]));
+  });
+
+  test('LOC-07: vale na busca da separação e da saída avulsa (mesma searchFilter_)', () => {
+    assert.ok(searchFilter_([CANETA_B003], 'b-3').length === 1);
+  });
+
+  test('LOC-08: a busca por foto não considera a localização', () => {
+    assert.deepEqual(searchFilterFoto_([CANETA_B003, PAPEL_B003], 'b003'), []);
+  });
+});
