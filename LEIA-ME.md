@@ -196,3 +196,25 @@ planilha real:
 3. Siga os passos de **Restaurar** acima, usando a cópia como "original".
 4. Confira que as 5 linhas voltaram. Apague a cópia de teste.
 5. Anote a data do teste em `.specs/project/STATE.md`.
+
+---
+
+## 6. Aviso de erros (monitoramento)
+
+Quando algo quebra — no servidor ou no celular de alguém — o sistema:
+1. grava uma linha na aba **`Erros`** da planilha (data, onde, o quê, quem, versão do app);
+2. manda um **e-mail** para o dono do script, **no máximo 1 por hora para o mesmo tipo de
+   erro**; o e-mail seguinte diz quantas vezes ele se repetiu.
+
+Quem estava usando continua vendo só a mensagem simples na tela.
+
+**Não** geram aviso: sessão expirada (rotina) e e-mail fora da lista de autorizados (fica
+registrado, sem e-mail).
+
+**Ao publicar esta versão:** o Google vai pedir uma permissão nova (**enviar e-mail como
+você**). Para receber os avisos em outro endereço, crie a Propriedade do script
+**`ALERTA_EMAIL`** (Apps Script → ⚙️ Configurações do projeto → Propriedades do script).
+
+**Testar:** abra o app no computador, aperte **F12 → Console** e rode
+`setTimeout(()=>{throw new Error('teste monitoramento')})`. Em alguns segundos aparece uma
+linha na aba `Erros` e chega o e-mail.

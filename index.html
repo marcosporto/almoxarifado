@@ -428,14 +428,14 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=42"></script>
-<script src="./js/search.js?v=42"></script>
-<script src="./js/sync.js?v=42"></script>
+<script src="./js/utils.js?v=43"></script>
+<script src="./js/search.js?v=43"></script>
+<script src="./js/sync.js?v=43"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v42';
+const APP_VERSION = 'v43';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -448,6 +448,30 @@ const URL_KEY = 'almox_script_url';
 const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyz8aR46Y-oFY7ni75umNh3qEvCJv3Fxiak35dd40WMsVa7Uqp_-AKkUYxh3O11qu6Z/exec';
 let scriptUrl = localStorage.getItem(URL_KEY) || DEFAULT_SCRIPT_URL;
 let session = null;             // sessão de login (crachá Google) — ver seção Autenticação
+
+/* ---------- Relato de erros (ver .specs/features/monitoramento) ---------- */
+// Erro de JavaScript que escapou de todo tratamento vai para a aba "Erros" da planilha e
+// gera e-mail ao dono. O usuário NÃO vê nada novo: quem precisa saber é quem mantém o app.
+// Sem rede ou sem sessão, o relato é descartado (MON-05). Uma vez por erro, até 10 (MON-06).
+const _podeRelatar = criarLimitador(10);
+function reportarErro_(tipo, mensagem, detalhe){
+  try{
+    if(!navigator.onLine || !scriptUrl || !session || !session.token) return;
+    const msg=String(mensagem||'(sem mensagem)').slice(0,500);
+    if(!_podeRelatar(tipo+'|'+msg)) return;
+    fetch(scriptUrl,{ method:'POST', keepalive:true, body:JSON.stringify({
+      action:'logErro', token:authToken(), tipo, mensagem:msg,
+      detalhe:String(detalhe||'').slice(0,2000) + '\n' + navigator.userAgent, versao:APP_VERSION
+    })}).catch(()=>{});
+  }catch(e){ /* o relato nunca pode virar um segundo erro */ }
+}
+window.addEventListener('error', e=>{
+  reportarErro_('js', e.message, (e.filename||'')+':'+(e.lineno||'')+':'+(e.colno||'')+'\n'+((e.error&&e.error.stack)||''));
+});
+window.addEventListener('unhandledrejection', e=>{
+  const r=e.reason;
+  reportarErro_('promise', (r&&r.message)||String(r), (r&&r.stack)||'');
+});
 let items = [];                 // dados em memória (snapshot mesclado com edições)
 let filter = 'todos';
 let locFilter = null;           // localização selecionada via QR/filtro
@@ -1138,7 +1162,10 @@ async function syncOnce_(){
       // erro de servidor num item: mantém na fila e SEGUE para os próximos (de outros itens)
       if(op.codigo!=null) travados.add(op.codigo);
       op.falhas=(op.falhas||0)+1; op.ultimoErro=lastErr;
-      if(op.falhas>=MAX_FALHAS){ novosParados++; parados++; }
+      if(op.falhas>=MAX_FALHAS){
+        novosParados++; parados++;
+        reportarErro_('sync', 'Operação parou após '+MAX_FALHAS+' falhas: '+lastErr, descreverOp_(op));   // MON-08
+      }
       try{ await idbPut('queue', op); }catch(e2){}
     }
   }
