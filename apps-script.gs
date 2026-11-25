@@ -601,6 +601,11 @@ function doGet(e) {
     }
     return jsonOut_({ ok: true, rows: rows, count: rows.length });
   } catch (err) {
+    var tipoGet = classificarErro_(err);                     // MON-01/04
+    if (tipoGet !== 'ignorar') {
+      registrarErro_({ origem: 'servidor', acao: 'doGet ' + ((p && p.action) || 'estoque'),
+        mensagem: String(err), detalhe: err && err.stack, avisar: tipoGet === 'avisar' });
+    }
     return jsonOut_({ ok: false, error: String(err) });
   }
 }
@@ -677,6 +682,8 @@ function doPost(e) {
     // fica FORA do lock, e o waitLock só acontece depois daqui: segurar o lock durante uma
     // busca travaria a sincronização de todos os outros usuários enquanto a IA responde.
     if (action === 'buscarPorFoto') return jsonOut_(buscarPorFoto_(body));
+    // Relato de erro do app: só acrescenta uma linha na aba Erros, então também fica fora do lock.
+    if (action === 'logErro') return jsonOut_(logErroApp_(body));
 
     lock.waitLock(30000);
     if (action === 'pushItem')      return jsonOut_(pushItem_(body));
@@ -687,6 +694,11 @@ function doPost(e) {
 
     return jsonOut_({ ok: false, error: 'Ação desconhecida: ' + action });
   } catch (err) {
+    var tipo = classificarErro_(err);                        // MON-01/04
+    if (tipo !== 'ignorar') {
+      registrarErro_({ origem: 'servidor', acao: action || '(corpo inválido)', mensagem: String(err),
+        detalhe: err && err.stack, usuario: body && body._email, avisar: tipo === 'avisar' });
+    }
     return jsonOut_({ ok: false, error: String(err) });
   } finally {
     // flush ANTES de soltar o lock: o Sheets agrupa as gravações e pode ainda não tê-las
@@ -1293,6 +1305,9 @@ function buscarPorFoto_(body) {
   IA_ULTIMO_ERRO_ = null;
   var r = descreverFotoIA_(img.data, img.mime);
   if (!r) {
+    // MON-09: IA fora do ar, cota estourada ou chave quebrada param a busca por foto de todos
+    registrarErro_({ origem: 'servidor', acao: 'buscarPorFoto', mensagem: 'A IA não analisou a foto',
+      detalhe: IA_ULTIMO_ERRO_ || 'falhou sem motivo capturado', usuario: body._email, avisar: true });
     return {
       ok: false,
       error: 'Não foi possível analisar a foto agora.',
@@ -1770,4 +1785,107 @@ function ativarBackupDiarioMenu() {
     'Todo dia, por volta das 3h, uma cópia da planilha será guardada em:\n' + pasta.getUrl() +
     '\n\nFicam as ' + BACKUP_MANTER + ' mais novas. Se um backup falhar, o Google avisa por e-mail.',
     ui.ButtonSet.OK);
+}
+
+/* ------------------------------------------------------------------ */
+/* Registro de erros e aviso por e-mail                               */
+/* (ver .specs/features/monitoramento/spec.md)                        */
+/* ------------------------------------------------------------------ */
+
+var ERROS_SHEET = 'Erros';
+var ERROS_HEADERS = ['Data/Hora', 'Origem', 'Ação', 'Mensagem', 'Detalhe', 'Usuário', 'Versão'];
+var ERROS_MAX_LINHAS = 5000;   // MON-10: passou disto, remove as ERROS_PODAR mais antigas
+var ERROS_PODAR = 1000;
+var AVISO_JANELA_S = 3600;     // MON-02: no máximo 1 e-mail por hora por tipo de erro
+var LOGERRO_MAX_HORA = 20;     // MON-07: relatos do app por usuário por hora
+
+// O que fazer com um erro, pela mensagem (MON-04). Função PURA.
+//   'ignorar'   sessão expirada: rotina, o app já manda para a tela de login
+//   'registrar' sem permissão: vale saber, mas não é pane
+//   'avisar'    todo o resto: registra e manda e-mail
+function classificarErro_(mensagem) {
+  var s = String(mensagem || '');
+  if (/\bunauthorized\b/i.test(s)) return 'ignorar';
+  if (/\bforbidden\b/i.test(s)) return 'registrar';
+  return 'avisar';
+}
+
+// Agrupa erros "iguais" que só diferem em números (código do item, linha, tempo).
+function tipoDoErro_(mensagem) {
+  return String(mensagem || '').replace(/\d+/g, '#').slice(0, 120);
+}
+
+function hashCurto_(s) {
+  return Utilities.base64EncodeWebSafe(
+    Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(s), Utilities.Charset.UTF_8));
+}
+
+function getErrosSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(ERROS_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(ERROS_SHEET);
+    sh.getRange(1, 1, 1, ERROS_HEADERS.length).setValues([ERROS_HEADERS]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+// Grava uma linha na aba Erros e, se pedido, avisa o dono. NUNCA lança: um defeito no
+// registro não pode derrubar a requisição que estava sendo atendida.
+// e: { origem, acao, mensagem, detalhe, usuario, versao, avisar }
+function registrarErro_(e) {
+  try {
+    var msg = semChave_(String(e.mensagem || '')).slice(0, 500);       // MON-11
+    var det = semChave_(String(e.detalhe || '')).slice(0, 2000);
+    var sh = getErrosSheet_();
+    sh.appendRow([new Date(), e.origem || '', e.acao || '', msg, det, e.usuario || '', e.versao || '']);
+    if (sh.getLastRow() - 1 > ERROS_MAX_LINHAS) sh.deleteRows(2, ERROS_PODAR);   // MON-10
+    if (e.avisar) {
+      avisarDono_(
+        (e.origem || '') + '|' + (e.acao || '') + '|' + tipoDoErro_(msg),
+        'Erro no ' + (e.origem === 'app' ? 'app' : 'servidor') + ': ' + (e.acao || '?'),
+        'Mensagem: ' + msg + '\n\nUsuário: ' + (e.usuario || '—') + '\nVersão: ' + (e.versao || '—') +
+        '\n\nDetalhe:\n' + (det || '—'));
+    }
+  } catch (x) {
+    try { Logger.log('registrarErro_ falhou: ' + x); } catch (x2) {}
+  }
+}
+
+// E-mail ao dono com freio: 1 por hora por tipo (MON-02). O que for suprimido é contado e
+// informado no próximo e-mail (MON-03).
+function avisarDono_(chave, assunto, corpo) {
+  var cache = CacheService.getScriptCache();
+  var h = hashCurto_(chave);
+  var kJanela = 'aviso_' + h, kConta = 'avisoN_' + h;
+  if (cache.get(kJanela)) {
+    cache.put(kConta, String(Number(cache.get(kConta) || 0) + 1), 21600);
+    return false;
+  }
+  var repetidos = Number(cache.get(kConta) || 0);
+  var props = PropertiesService.getScriptProperties();
+  var para = props.getProperty('ALERTA_EMAIL') || Session.getEffectiveUser().getEmail();
+  if (!para) return false;
+  MailApp.sendEmail(para, '[Almoxarifado] ' + assunto,
+    corpo + (repetidos ? '\n\nEste erro se repetiu ' + repetidos + ' vez(es) desde o último aviso.' : '') +
+    '\n\nTodos os registros: aba "' + ERROS_SHEET + '" da planilha.');
+  cache.put(kJanela, '1', AVISO_JANELA_S);
+  cache.put(kConta, '0', 21600);
+  return true;
+}
+
+// Ação "logErro": o app relata um erro dele (MON-05/07/08). Já passou pelo requireAuth_.
+function logErroApp_(body) {
+  var cache = CacheService.getScriptCache();
+  var k = 'logerr_' + hashCurto_(body._email || '');
+  var n = Number(cache.get(k) || 0);
+  if (n >= LOGERRO_MAX_HORA) return { ok: true, ignorado: true };
+  cache.put(k, String(n + 1), 3600);
+  registrarErro_({
+    origem: 'app', acao: String(body.tipo || 'js').slice(0, 40),
+    mensagem: body.mensagem, detalhe: body.detalhe,
+    usuario: body._email, versao: String(body.versao || '').slice(0, 20), avisar: true
+  });
+  return { ok: true };
 }
