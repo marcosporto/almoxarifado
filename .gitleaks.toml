@@ -1,0 +1,14 @@
+# Busca de segredos esquecidos (gitleaks) — roda no CI a cada envio.
+# Usa as regras padrão e só libera o que é PÚBLICO POR NATUREZA:
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valores públicos por design, não são segredos"
+regexes = [
+  # ID do cliente OAuth do "Entrar com o Google": vai no HTML de qualquer site que usa login
+  # Google e não dá acesso a nada sozinho (index.html e apps-script.gs, CLIENT_ID).
+  '''\d+-[a-z0-9]+\.apps\.googleusercontent\.com''',
+  # URL do Web App: é o endereço público da API; o acesso é barrado pelo login (requireAuth_).
+  '''https://script\.google\.com/macros/s/[\w-]+/exec''',
+]

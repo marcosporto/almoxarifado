@@ -1,0 +1,11 @@
+# O repositório guarda tudo com quebra de linha LF. No Windows o Git pode entregar CRLF na
+# cópia de trabalho (core.autocrlf), mas o que vai para o histórico é sempre LF.
+* text=auto eol=lf
+
+# Binários: nunca converter
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.pdf binary
+*.xlsx binary

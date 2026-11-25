@@ -2,12 +2,14 @@
   "name": "almoxarifado-udesc",
   "version": "1.0.0",
   "private": true,
-  "description": "Testes automatizados do app de almoxarifado. O app NAO tem build: index.html, sw.js e os .js sao servidos como estao. Os testes usam o runner nativo do Node, sem nenhuma dependencia (sem node_modules).",
+  "description": "App de inventário offline-first do almoxarifado (UDESC). Sem build: index.html, sw.js e js/ são servidos como estão. Testes e verificações usam só o Node, sem dependências (sem node_modules).",
   "scripts": {
     "test": "node --test",
-    "test:watch": "node --test --watch"
+    "test:watch": "node --test --watch",
+    "check": "node scripts/verificar.js",
+    "ci": "npm run check && npm test"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }
