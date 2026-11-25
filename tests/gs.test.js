@@ -152,3 +152,58 @@ describe('monitoramento — registro e aviso de erros', () => {
     assert.doesNotThrow(() => gs.registrarErro_({ origem: 'servidor', mensagem: 'x', avisar: true }));
   });
 });
+
+// ---------------------------------------------------------------------------
+// Ambiente de teste (.specs/features/ambiente-teste)
+// ---------------------------------------------------------------------------
+describe('ambiente de teste — dados fictícios com dupla trava', () => {
+  const CAB = ['Código Interno', 'Código de Barras', 'Descrição', 'Unidade de Distribuição', 'Localização',
+    'Estoque Sistema', 'Conferido', 'Diferença', 'Estoque Mínimo', 'Data de Validade',
+    'Dias para Aviso de Validade', 'Observações', 'Palavras-chave', 'Status do Inventário',
+    'Conferido por', 'Situação', 'Imagens'];
+  const REAL = ['14591011', '', 'RODO DE BORRACHA', '1.0 - UNIDADE', 'Depósito', 3];
+  function montar({ nome, ambiente }) {
+    const g = googleFalso({
+      abas: { Estoque: [CAB, REAL], Consumo: [['ID'], ['c1']], Autorizados: AUTORIZADOS },
+      propriedades: ambiente ? { AMBIENTE: ambiente } : {},
+      tokens: { 'tok-ok': { email: 'conferente@udesc.br' } }
+    });
+    g.ss.getName = () => nome;
+    return { g, gs: carregarGs(g.servicos) };
+  }
+
+  test('AMB-01: doGet diz "producao" sem a Propriedade e "teste" com AMBIENTE=teste', () => {
+    assert.equal(get(montar({ nome: 'Almoxarifado' }).gs, { token: 'tok-ok' }).ambiente, 'producao');
+    assert.equal(get(montar({ nome: 'X TESTE', ambiente: 'Teste ' }).gs, { token: 'tok-ok' }).ambiente, 'teste');
+  });
+
+  for (const caso of [
+    { nome: 'Almoxarifado UDESC', ambiente: undefined, porque: 'planilha real (nem nome nem Propriedade)' },
+    { nome: 'Almoxarifado TESTE', ambiente: undefined, porque: 'só o nome' },
+    { nome: 'Almoxarifado UDESC', ambiente: 'teste', porque: 'só a Propriedade' }
+  ]) {
+    test('AMB-03: recusa e não altera nada — ' + caso.porque, () => {
+      const { g, gs } = montar(caso);
+      const r = gs.gerarDadosFicticios_();
+      assert.equal(r.ok, false);
+      assert.deepEqual(g.ss.aba('Estoque').dados[1], REAL);
+      assert.equal(g.ss.aba('Consumo').getLastRow(), 2);
+    });
+  }
+
+  test('AMB-04/05: na planilha de teste, troca Estoque e Consumo e preserva cabeçalho e Autorizados', () => {
+    const { g, gs } = montar({ nome: 'Almoxarifado TESTE', ambiente: 'teste' });
+    const r = gs.gerarDadosFicticios_();
+    assert.equal(r.ok, true);
+    const est = g.ss.aba('Estoque');
+    assert.deepEqual(est.dados[0].slice(0, CAB.length), CAB);
+    assert.equal(est.getLastRow() - 1, r.itens);
+    assert.ok(est.dados.slice(1).every(l => /\(FICTÍCIO\)$/.test(l[2])), 'toda descrição marcada');
+    assert.ok(!est.dados.some(l => l[0] === '14591011'), 'o item real saiu');
+    assert.equal(g.ss.aba('Consumo').getLastRow(), 1, 'só o cabeçalho do Consumo');
+    assert.deepEqual(g.ss.aba('Autorizados').dados, AUTORIZADOS);
+    const conferido = est.dados.find(l => l[0] === '90000003');
+    assert.equal(conferido[7], -2, 'Diferença = conferido − sistema');
+    assert.equal(conferido[13], 'Sim');
+  });
+});
