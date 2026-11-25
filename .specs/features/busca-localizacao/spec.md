@@ -34,7 +34,7 @@ espaço, a única saída era ler o QR da localização — que nem todo espaço 
 | ID | Requisito |
 | -- | --------- |
 | LOC-01 | WHEN o usuário digita a localização exata de um item (ex.: `B-003`) THEN o sistema SHALL mostrar os itens daquela localização |
-| LOC-02 | WHEN a localização é digitada sem hífen, com espaço, em minúsculas ou sem os zeros (`b003`, `B 003`, `b-3`) THEN o sistema SHALL achar os mesmos itens |
+| LOC-02 | WHEN a localização é digitada sem hífen, com espaço, em minúsculas ou sem os zeros (`b003`, `B 003`, `b-3`), ou exatamente como na planilha, com travessão (`P – 004`, copiado e colado) THEN o sistema SHALL achar os mesmos itens |
 | LOC-03 | WHEN a localização digitada casa por inteiro THEN o item SHALL ficar acima dos que só casam na descrição, e abaixo de um código ou código de barras exato |
 | LOC-04 | WHEN o usuário digita só o começo da localização (`B-00`) THEN o sistema SHALL trazer as localizações que começam assim |
 | LOC-05 | WHEN a busca junta localização e descrição (`B-003 caneta`) THEN o sistema SHALL trazer só os itens que casam as duas (regra E) |
