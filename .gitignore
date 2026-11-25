@@ -15,3 +15,16 @@ Desktop.ini
 # Dependencias de desenvolvimento (somente para rodar os testes)
 node_modules/
 coverage/
+
+# Segredos e configuração local — NUNCA versionar (chaves ficam nas Propriedades do script)
+.env
+.env.*
+*.pem
+*.key
+
+# Registros e temporários
+*.log
+npm-debug.log*
+
+# Saída gerada por ferramentas de análise (graphify) — regenerável, não é código
+graphify-out/
