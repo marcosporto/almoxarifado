@@ -132,17 +132,20 @@ antes de rodar nos 372, para não ter surpresa de custo.
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| BUSCA-01 | P1: Busca por palavras (ordem livre, todos os campos) | Design | Pending |
-| BUSCA-02 | P1: Ranqueamento por relevância | Design | Pending |
-| BUSCA-03 | P1: Preserva busca vazia + filtros + debounce | Design | Pending |
-| BUSCA-04 | P1: Coluna "Palavras-chave" garantida no backend | Design | Pending |
-| BUSCA-05 | P1: app recebe e a busca usa "Palavras-chave" | Design | Pending |
-| BUSCA-06 | P1: Menu gera em lote só itens sem palavra-chave | Design | Pending |
-| BUSCA-07 | P1: Não sobrescreve preenchidos (re-rodar seguro) | Design | Pending |
-| BUSCA-08 | P1: IA ancorada, pt-br, minúsculo, vírgula; pula descrição vazia | Design | Pending |
-| BUSCA-09 | P1: Falha da IA não corrompe a planilha; segue | Design | Pending |
-| BUSCA-10 | P1: Resumo final (gerados/pulados/falhas) | Design | Pending |
-| BUSCA-11 | P2: Diagnóstico de custo/cota do modelo de texto | - | Pending |
+| BUSCA-01 | P1: Busca por palavras (ordem livre, todos os campos) | Design | Verified — testes em `tests/search.test.js` (searchScore_/searchFilter_) |
+| BUSCA-02 | P1: Ranqueamento por relevância | Design | Verified — testes de pesos e ordem em `tests/search.test.js` |
+| BUSCA-03 | P1: Preserva busca vazia + filtros + debounce | Design | Verified — "busca vazia devolve a lista inteira" em `tests/search.test.js`; debounce no ar desde v31 |
+| BUSCA-04 | P1: Coluna "Palavras-chave" garantida no backend | Design | Implementing — no ar (`ensureColumns_`); sem teste automatizado |
+| BUSCA-05 | P1: app recebe e a busca usa "Palavras-chave" | Design | Verified — "palavra-chave soma 12" em `tests/search.test.js` |
+| BUSCA-06 | P1: Menu gera em lote só itens sem palavra-chave | Design | Implementing — no ar (menu 3); verificação fim a fim (T7) não registrada |
+| BUSCA-07 | P1: Não sobrescreve preenchidos (re-rodar seguro) | Design | Implementing — no ar; verificação fim a fim (T7) não registrada |
+| BUSCA-08 | P1: IA ancorada, pt-br, minúsculo, vírgula; pula descrição vazia | Design | Implementing — no ar; verificação fim a fim (T7) não registrada |
+| BUSCA-09 | P1: Falha da IA não corrompe a planilha; segue | Design | Implementing — no ar; verificação fim a fim (T7) não registrada |
+| BUSCA-10 | P1: Resumo final (gerados/pulados/falhas) | Design | Implementing — no ar; verificação fim a fim (T7) não registrada |
+| BUSCA-11 | P2: Diagnóstico de custo/cota do modelo de texto | - | Implementing — `diagnosticarGeminiTexto()` existe; custo não registrado |
+
+> Status revisado em 2026-11-25 contra o código e os testes (estavam todos "Pending" desde o
+> Design, embora a feature esteja no ar desde a v35).
 
 **ID format:** `BUSCA-NN`
 **Status values:** Pending → In Design → In Tasks → Implementing → Verified

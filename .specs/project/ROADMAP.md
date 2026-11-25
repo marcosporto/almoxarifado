@@ -22,6 +22,12 @@ rígido — é um guia. Itens em "Ideias" só viram trabalho depois de passarem 
 | Segurança | **Login com Google** (lista de autorizados), backend valida identidade, autoria por ação, URL fixa — entregue em v24 (`features/login-google/`) |
 | Qualidade | **Testes automatizados** do runner nativo do Node, sobre as funções puras extraídas para `js/` — 89 testes (v37/v39) |
 | Busca | **Busca de item por foto da câmera** — aponte a câmera para um item e o app mostra os candidatos do cadastro; foto de etiqueta com código de barras legível vira um segundo leitor de código. Entregue em v38, corrigida em v39 (`features/busca-por-foto/`) |
+| Dados | **Sincronização sem duplicar nem sobrescrever** — uma sincronização por vez, só campos alterados, saída idempotente, fila com operações paradas no ⚙️ (v40–v42) |
+| Segurança | XSS nas fotos, exclusão só de foto do item, chave de IA fora da URL, login com `iss`/`email_verified`, texto gravado como texto (v41 e 2026-11-25) |
+| Operação | **Backup diário** da planilha (30 cópias) + backup antes de mesclar; passo a passo de restauração (`features/backup-planilha/`) |
+| Operação | **Aviso de erros**: aba `Erros` + e-mail ao dono, 1/hora por tipo (`features/monitoramento/`, v43) |
+| Operação | **Ambiente de teste** com dados fictícios e selo TESTE (`features/ambiente-teste/`, v44) |
+| Qualidade | **CI no GitHub Actions** (sintaxe, formatação, 195 testes, busca de segredos), `CLAUDE.md`, `docs/` |
 
 ## 🟡 Próximos passos sugeridos (a especificar antes de fazer)
 

@@ -1,7 +1,7 @@
 # Testing Infrastructure
 
 **Analyzed:** 2026-06-25
-**Atualizado:** 2026-09-28 — a busca ganhou testes junto com a feature de busca por foto.
+**Atualizado:** 2026-11-25 — backend testado no Node (Google simulado), regras de estoque extraídas, CI no GitHub.
 
 ## Test Frameworks
 - **Unit:** runner nativo do Node (`node:test` + `node:assert`). **Sem dependências** —
@@ -43,49 +43,53 @@ Verificação **manual** continua necessária para o que os testes não cobrem:
 1. Servir os arquivos por HTTPS (GitHub Pages ou servidor local).
 2. Configurar a URL do Apps Script no ⚙️.
 3. Conferir item, tirar foto, ler QR, importar requisição, gerar Excel.
-4. Testar **offline** (desligar a rede) e depois sincronizar.
+4. Testar **offline** (desligar a rede## Test Coverage Matrix
+**Total: 195 testes** em 7 arquivos (`npm test`). O CI roda todos em Node 22 e 24 a cada envio.
 
-## Test Coverage Matrix
-| Code Layer | Required Test Type | Location Pattern | Status |
-| ---------- | ------------------ | ---------------- | ------ |
-| `natCmp`, `normCod`, `fmtDate`, `ymd` | unit | `tests/utils.test.js` | ✅ |
-| `esc`, `fmtDateTime`, `fmtUnidade` | unit | `tests/utils.test.js` | ✅ |
-| `norm`, `escapeRe_` | unit | `tests/utils.test.js` | ✅ |
-| `searchScore_`, `searchFilter_` (busca digitada) | unit | `tests/search.test.js` | ✅ pesos travados: 10000 código exato, 2000 começo de código, 200 começo de descrição, 20 palavra inteira, 12 palavra-chave, 5 pedaço |
-| `photoScore_`, `searchFilterFoto_` (modo foto) | unit | `tests/search.test.js` | ✅ **total do projeto: 89 testes** |
-| Backend da busca por foto (`descreverFotoIA_`, ação `buscarPorFoto`) | — | — | ❌ não carrega no Node. Verificação por `diagnosticarGeminiVisao()` no editor do Apps Script, que chama o caminho de produção com uma foto real da pasta do Drive. |
-| `parseImport` | unit | `tests/` | ❌ **não é pura** — lê o DOM (`linhas()`) e a variável global `items`. Precisa receber os dados por parâmetro antes de poder ser testada. |
-| `driveId`, `driveThumb`, `driveLh3`, `driveFull` | unit | `tests/` | ❌ são puras; ainda no `index.html`. `driveId()` extrai o ID do arquivo por regex — vale teste. |
-| Helpers do backend (`isoDate_`, `parseYmd_`, `buildColMap_`, `aliases_`) | unit | `tests/` | ❌ vivem no `apps-script.gs`, que é colado inteiro no editor do Apps Script. Testá-los exige decidir antes como dividir esse arquivo (ver ROADMAP). |
-| Sincronização / IndexedDB (`mergeWithPending`, `syncNow`) | integration | `tests/` | ❌ maior risco do projeto (perda de dados conferidos offline) e o mais caro de testar. |
-| Fluxos de UI (conferir, separação, consumo) | e2e (opcional) | — | ❌ |
+| Code Layer | Tipo | Onde | Status |
+| ---------- | ---- | ---- | ------ |
+| Formatação e normalização (`natCmp`, `normCod`, `norm`, `esc`, `fmtDate`, `fmtUnidade`…), `criarLimitador` | unit | `tests/utils.test.js` (50) | ✅ |
+| Busca digitada e modo foto (`searchScore_`, `photoScore_`, `searchFilterFoto_`) | unit | `tests/search.test.js` (41) | ✅ pesos travados; critérios `BFOTO-*` no nome |
+| Fila offline (`mergePending`, `changedFields`, `buildPayload`, `applyFields`) | unit | `tests/sync.test.js` (16) | ✅ |
+| Regras de estoque (`belowMin`, `nearExpiry`, `findItemByCodigoEm`, `parseRequisicao`) | unit | `tests/regras.test.js` (20) | ✅ extraídas com prova de equivalência (15.000 comparações) |
+| Backend de ponta a ponta pelo `doPost`: conferência, consumo, mesclagem, fotos, acesso, texto na planilha, `getSheet_`, `primeiroObjetoJson_`, busca por foto | integration | `tests/gs-regras.test.js` (45) | ✅ com teste de mutação |
+| Backup, monitoramento, ambiente de teste (`BKP-*`, `MON-*`, `AMB-*`) | unit/integration | `tests/gs.test.js` (20) | ✅ |
+| Versão: `APP_VERSION` = `CACHE` = `?v=` dos `js/` | estático | `tests/version.test.js` (3) | ✅ |
+| Sintaxe de todo JS + formatação | estático | `scripts/verificar.js` (`npm run check`) | ✅ |
+| `syncNow` (laço, uma execução por vez) e IndexedDB | integration | — | ❌ depende do navegador; as decisões puras dele estão em `js/sync.js` |
+| Chamadas reais às APIs de IA | — | — | ❌ por desenho: verificadas por `diagnosticarGeminiVisao()` / `diagnosticarGeminiTexto()` no editor |
+| Fluxos de tela (conferir, separação, consumo, câmera) | e2e | — | ❌ roteiro manual abaixo, no ambiente de teste |
+
+## Como o backend é testado no Node
+- `tests/helpers/carregar-gs.js` roda o `apps-script.gs` **sem alterá-lo** num contexto
+  isolado (`node:vm`). Serviço do Google não simulado lança erro ao ser tocado: nenhum teste
+  passa por acidente.
+- `tests/helpers/google-falso.js` simula planilha, Drive (com lixeira), cache com relógio
+  controlável, e-mail, trava e o tokeninfo do login. A planilha simulada **converte texto como o
+  Sheets real** (número fora de célula `'@'`, `=` vira fórmula) — foi isso que revelou o
+  defeito do código de item novo perdendo zeros na mesclagem.
+- `post(gs, corpo)` / `get(gs, params)` chamam `doPost`/`doGet` e devolvem o JSON.
 
 ## Gate Check Commands
 | Gate Level | When to Use | Command |
 | ---------- | ----------- | ------- |
-| Quick | antes de cada commit | `npm test` |
-| Full | antes de publicar | `npm test` + roteiro manual acima |
+| Quick | antes de cada commit | `npm run ci` |
+| Full | antes de publicar | `npm run ci` + roteiro manual no **ambiente de teste** (`docs/AMBIENTE-TESTE.md`) |
 | Build | — | (não há etapa de build) |
 
+## Roteiro manual (o que os testes não cobrem)
+1. App apontando para o ambiente de teste (selo TESTE visível).
+2. Conferir item, tirar foto, ler QR, importar requisição, gerar Excel, buscar por foto.
+3. **Offline** (modo avião): conferir e editar; recarregar o app (a edição continua); voltar a
+   rede e sincronizar (contador chega a 0).
+4. Registrar uma saída e conferir um item logo em seguida → **1** linha na aba Consumo.
+
 ## Método usado nas extrações
-Antes de mover cada função, a versão nova foi comparada com a original sobre centenas
-ou milhares de entradas (incluindo aleatórias) para provar que a saída é idêntica.
-Refatoração não pode mudar comportamento — e num projeto sem testes prévios, essa
-comparação é a única forma de saber. Vale repetir nas próximas.
+Antes de mover cada função, a versão nova é comparada com a original (tirada do git) sobre
+milhares de entradas, inclusive aleatórias, para provar que a saída é idêntica. Refatoração
+não pode mudar comportamento. Vale repetir nas próximas.
 
-## Próximo passo sugerido
-Sobraram no `index.html` as funções de Drive (`driveId` e as três que dependem dela).
-Depois delas, `parseImport` — que exige uma refatoração pequena (receber as duas
-listas por parâmetro em vez de ler o DOM) e é onde mora risco real de importar
-requisição errada.
-
-> Os testes escritos até aqui já encontraram **três problemas reais** que a verificação
-> manual não pegou: o código só de zeros em `normCod()`, a unidade com hífen em
-> `fmtUnidade()` (ambos em `CONCERNS.md`) e, na busca por foto, uma regra de mínimo que eu
-> havia escrito estrita demais e que teria recriado a regra E dentro do modo foto.
-
-> **E um limite importante, aprendido no uso real (2026-09-27):** teste de função pura não
-> pega erro de **ligação entre camadas**. A `photoScore_` estava correta e coberta, provando
-> que um termo igual ao código de barras vale 10000 — mas o frontend guardava só as palavras
-> da IA e deixava o número do OCR de fora da pontuação. Suíte verde, funcionalidade quebrada.
-> O que pega isso é o roteiro manual.
+## Teste de mutação (prova de que o teste testa)
+Para regra crítica, plante o defeito numa cópia (ex.: inverter o sinal da Diferença), rode o
+teste e confirme que **reprova**; depois restaure e confira o hash do arquivo. Feito em
+2026-11-25 para Diferença, deduplicação do consumo, trava da lixeira e fallback de `getSheet_`.
