@@ -52,7 +52,7 @@
   function localDoItem_(it) {
     const bruto = it.localizacao;
     if (!bruto) return null;
-    return { compacto: compactoLocal_(bruto), chave: chaveLocal_(bruto) };
+    return { texto: norm(bruto), compacto: compactoLocal_(bruto), chave: chaveLocal_(bruto) };
   }
 
   // A palavra t aparece na localização? No texto compacto vale pedaço (quem digita "B-00" está
@@ -60,7 +60,13 @@
   // "B-003") casaria dentro de "b30" (de "B-030"), que é outro lugar.
   function casaLocal_(loc, t) {
     if (!loc) return false;
+    // Pedaço que está LITERALMENTE na localização conta, inclusive pontuação solta: a planilha
+    // escreve "P – 004" (travessão entre espaços), e quem copia e cola manda o "–" como palavra.
+    if (loc.texto.includes(t)) return true;
     const c = compactoLocal_(t), k = chaveLocal_(t);
+    // Só pontuação ("-" digitado onde a planilha tem "–"): é um separador; vale se a
+    // localização também tem separador.
+    if (c === '') return /[^a-z0-9\s]/.test(loc.texto);
     if (c !== '' && loc.compacto.includes(c)) return true;
     if (k === '') return false;
     const borda = '(^|[^0-9])' + escapeRe_(k) + '($|[^0-9])';
