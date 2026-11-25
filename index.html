@@ -435,6 +435,7 @@
 <script src="./js/utils.js?v=44"></script>
 <script src="./js/search.js?v=44"></script>
 <script src="./js/sync.js?v=44"></script>
+<script src="./js/regras.js?v=44"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
@@ -814,13 +815,7 @@ function clearLoc(){ locFilter=null; document.getElementById('chip-loc').style.d
 
 function locMatch(it){ return !locFilter || norm(it.localizacao)===norm(locFilter); }
 function isAlert(it){ return belowMin(it) || nearExpiry(it); }
-function belowMin(it){ return it.estoqueMinimo!=null && it.estoqueFisico!=null && it.estoqueFisico < it.estoqueMinimo; }
-function nearExpiry(it){
-  if(!it.validade || it.diasAviso==null) return false;
-  const v=new Date(it.validade+'T00:00:00'); if(isNaN(v)) return false;
-  const dias=(v - new Date())/(1000*60*60*24);
-  return dias <= it.diasAviso;
-}
+// belowMin e nearExpiry ficam em js/regras.js (testadas).
 
 
 // Busca: aguarda uma pausa na digitação antes de re-renderizar (evita reconstruir
@@ -1473,28 +1468,11 @@ function openImport(target){
   }
   openModal('import');
 }
-// normCod(), natCmp(), fmtDate() e ymd() agora vivem em js/utils.js (testadas por Vitest)
-function findItemByCodigo(cod){
-  return items.find(it=>it.codigo===cod) || items.find(it=>normCod(it.codigo)===normCod(cod));
-}
-function linhas(id){ return document.getElementById(id).value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean); }
+// normCod(), natCmp(), fmtDate() e ymd() vivem em js/utils.js; as regras abaixo, em js/regras.js (testadas)
+function findItemByCodigo(cod){ return findItemByCodigoEm(items, cod); }
 // Lê e valida as duas colunas. Retorna { error } OU { ok:[{it,qtd}], erros:[] }
 function parseImport(){
-  const cods=linhas('import-cods'), qts=linhas('import-qts');
-  if(!cods.length) return { error:'Cole pelo menos um código de item.' };
-  if(cods.length!==qts.length)
-    return { error:'As colunas têm tamanhos diferentes:\n'+cods.length+' código(s) e '+qts.length+' quantidade(s).\n\nElas precisam ter o mesmo número de linhas, na mesma ordem. Confira e tente de novo.' };
-  const ok=[], erros=[];
-  for(let i=0;i<cods.length;i++){
-    const cod=cods[i].split(/[\s,;]+/)[0];
-    const m=String(qts[i]).replace(',','.').match(/-?\d+(\.\d+)?/);
-    const qtd=m?Number(m[0]):NaN;
-    if(!isFinite(qtd) || qtd<=0){ erros.push('Linha '+(i+1)+': quantidade inválida ("'+qts[i]+'")'); continue; }
-    const it=findItemByCodigo(cod);
-    if(!it){ erros.push('Linha '+(i+1)+': código não encontrado ("'+cod+'")'); continue; }
-    ok.push({ it, qtd });
-  }
-  return { ok, erros };
+  return parseRequisicao(document.getElementById('import-cods').value, document.getElementById('import-qts').value, items);
 }
 function doImport(){
   if(importTarget==='consumo') return doImportConsumo();

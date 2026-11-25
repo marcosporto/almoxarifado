@@ -172,7 +172,7 @@ function notaFoto(item, termos) {
 describe('photoScore_ — pontuação quando as palavras vêm da IA, não do usuário', () => {
   // ESTA é a razão de a função existir. A IA escolhe as palavras dela; se sobrar uma que não
   // está na planilha, a regra E da busca digitada devolveria lista vazia.
-  test('não exige todas as palavras — o caso que motivou a feature', () => {
+  test('BFOTO-09: não exige todas as palavras — o caso que motivou a feature', () => {
     const termos = 'caneta esferografica azul tampa plastico';
     assert.equal(nota(CANETA, termos), -1);        // busca digitada: descarta o item
     assert.equal(notaFoto(CANETA, termos), 84);   // modo foto: acha
@@ -188,18 +188,18 @@ describe('photoScore_ — pontuação quando as palavras vêm da IA, não do usu
     assert.equal(notaFoto(CANETA, 'caneta azul'), 64);    // o dobro: as duas casam
   });
 
-  test('item que não casa NENHUMA palavra sai do resultado', () => {
+  test('BFOTO-10: item que não casa NENHUMA palavra sai do resultado', () => {
     assert.equal(notaFoto(CANETA, 'geladeira freezer'), -1);
     assert.equal(notaFoto(LAPIS_AZUL, 'borrifador plastico'), -1);
   });
 
-  test('código de barras lido na etiqueta domina o ranking (10000)', () => {
+  test('BFOTO-11: código de barras lido na etiqueta domina o ranking (10000)', () => {
     // É o ganho de OCR: se a IA conseguiu ler o número impresso, a resposta é definitiva.
     assert.equal(notaFoto(CANETA, '7891234'), 10000);
     assert.equal(notaFoto(CANETA, '7891234 caneta azul'), 10064);  // 10000 + 64 das palavras
   });
 
-  test('código interno lido na etiqueta domina igual', () => {
+  test('BFOTO-11: código interno lido na etiqueta domina igual', () => {
     assert.equal(notaFoto(CANETA, '99'), 10000);
   });
 
@@ -219,7 +219,7 @@ describe('photoScore_ — pontuação quando as palavras vêm da IA, não do usu
     assert.equal(notaFoto(BORRIFADOR, 'AGUA'), notaFoto(BORRIFADOR, 'água'));
   });
 
-  test('não altera a busca digitada: searchScore_ continua exigindo tudo', () => {
+  test('BFOTO-13: não altera a busca digitada: searchScore_ continua exigindo tudo', () => {
     // Guarda contra o erro mais fácil de cometer aqui — "consertar" o AND junto.
     assert.equal(nota(CANETA, 'caneta esferografica azul tampa plastico'), -1);
     assert.equal(nota(CANETA, 'azul geladeira'), -1);
@@ -227,7 +227,7 @@ describe('photoScore_ — pontuação quando as palavras vêm da IA, não do usu
 });
 
 describe('searchFilterFoto_ — lista de candidatos da busca por foto', () => {
-  test('ordena do mais provável ao menos provável', () => {
+  test('BFOTO-20: ordena do mais provável ao menos provável', () => {
     // CANETA casa as duas palavras (64); LAPIS_AZUL e CANETA_TEXTO casam uma só (20 cada).
     assert.deepEqual(
       searchFilterFoto_([LAPIS_AZUL, CANETA_TEXTO, CANETA], 'caneta azul').map(i => i.codigo),
@@ -240,7 +240,7 @@ describe('searchFilterFoto_ — lista de candidatos da busca por foto', () => {
   // código de barras no uso real, ele recebeu o item certo em primeiro E 11 candidatos
   // irrelevantes, e pediu o comportamento de leitor de código: código e código de barras são
   // identificadores ÚNICOS, então não há o que ranquear ao lado.
-  test('identificador lido na etiqueta manda sozinho: mostra SÓ aquele item', () => {
+  test('BFOTO-25: identificador lido na etiqueta manda sozinho: mostra SÓ aquele item', () => {
     assert.deepEqual(
       searchFilterFoto_([CANETA_TEXTO, CANETA], '7891234 caneta').map(i => i.codigo),
       ['99']
@@ -276,7 +276,7 @@ describe('searchFilterFoto_ — mínimo de palavras casadas (corta o ruído)', (
     palavrasChave: 'saco de lixo, plastico, preto, 30 litros',
   };
 
-  test('item que casa UMA palavra genérica é cortado quando a IA deu 3 ou mais', () => {
+  test('BFOTO-24: item que casa UMA palavra genérica é cortado quando a IA deu 3 ou mais', () => {
     const termos = 'mouse trackball logitech preto botoes conector';
     assert.ok(photoScore_(SACO_PRETO, norm(termos).split(' ')) > 0, 'ainda pontua...');
     assert.deepEqual(searchFilterFoto_([SACO_PRETO], termos), [], '...mas não vira candidato');
@@ -315,7 +315,7 @@ describe('searchFilterFoto_ — mínimo de palavras casadas (corta o ruído)', (
     );
   });
 
-  test('corta no teto de 12 candidatos, porque acima disso é ruído', () => {
+  test('BFOTO-20: corta no teto de 12 candidatos, porque acima disso é ruído', () => {
     const muitos = Array.from({ length: 20 }, (_, i) => (
       { codigo: String(900 + i), descricao: 'CANETA MODELO ' + i, codigoBarras: '', palavrasChave: '' }
     ));

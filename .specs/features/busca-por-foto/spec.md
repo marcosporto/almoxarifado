@@ -360,28 +360,32 @@ no futuro — mas ela não é necessária para esta feature funcionar.
 |---|---|---|---|---|
 | BFOTO-01 | Botão de câmera na barra de busca abre a captura | P1 câmera | Execute | ✅ uso real |
 | BFOTO-02 | Foto a 768 px via `compress()`, enviada em `buscarPorFoto` | P1 câmera | Execute | ✅ uso real |
-| BFOTO-03 | Ação protegida por `requireAuth_` | P1 câmera | Execute | ✅ coberto (T6) |
+| BFOTO-03 | Ação protegida por `requireAuth_` | P1 câmera | Execute | ✅ teste `BFOTO-03` em `tests/gs-regras.test.js` |
 | BFOTO-04 | Sucesso preenche a barra e entra em modo foto | P1 câmera | Execute | ✅ uso real |
-| BFOTO-05 | Foto descartável: sem Drive, sem planilha, sem fila | P1 descartável | Execute | ✅ coberto (T5/T6) |
+| BFOTO-05 | Foto descartável: sem Drive, sem planilha, sem fila | P1 descartável | Execute | ✅ teste `BFOTO-05` em `tests/gs-regras.test.js` |
 | BFOTO-06 | Resultado usa o `card()` normal | P1 câmera | Execute | ✅ uso real |
 | BFOTO-07 | Modelo trocável por `GEMINI_VISION_MODEL` | P1 câmera | Execute | ✅ coberto (T5) |
 | BFOTO-08 | Prompt ancorado, pt-br, pode responder vazio | P1 falhar bem | Execute | ✅ coberto (T5) |
-| BFOTO-09 | Modo foto **não** exige todas as palavras | P1 pontuação | Execute | ✅ coberto (T4) |
-| BFOTO-10 | Zero termos casados exclui o item | P1 pontuação | Execute | ✅ coberto (T4) |
-| BFOTO-11 | OCR que casa código/cód. de barras domina o topo | P1 pontuação | Execute | ✅ coberto (T4) |
+| BFOTO-09 | Modo foto **não** exige todas as palavras | P1 pontuação | Execute | ✅ teste `BFOTO-09` em `tests/search.test.js` |
+| BFOTO-10 | Zero termos casados exclui o item | P1 pontuação | Execute | ✅ teste `BFOTO-10` em `tests/search.test.js` |
+| BFOTO-11 | OCR que casa código/cód. de barras domina o topo | P1 pontuação | Execute | ✅ teste `BFOTO-11` em `tests/search.test.js` |
 | BFOTO-12 | Editar a barra sai do modo foto | P1 pontuação | Execute | ⏳ aguarda v39 |
-| BFOTO-13 | Busca digitada permanece idêntica (AND) | P1 pontuação | Execute | ✅ coberto (T3) |
+| BFOTO-13 | Busca digitada permanece idêntica (AND) | P1 pontuação | Execute | ✅ teste `BFOTO-13` em `tests/search.test.js` |
 | BFOTO-14 | Offline desabilita o botão com aviso | P1 falhar bem | Execute | ⏳ aguarda v39 |
 | BFOTO-15 | Não identificou → avisa, sem inventar | P1 falhar bem | Execute | ⏳ aguarda v39 |
 | BFOTO-16 | Identificou mas 0 candidatos → mostra o que viu, termos editáveis | P1 falhar bem | Execute | ⏳ aguarda v39 |
 | BFOTO-17 | Qualquer falha → mensagem clara, tela preservada, nada gravado | P1 falhar bem | Execute | ⏳ aguarda v39 |
 | BFOTO-18 | Captura nova descarta resposta antiga | P1 falhar bem | Execute | ⏳ aguarda v39 |
-| BFOTO-19 | Diagnóstico no padrão `_debugIA` | P1 falhar bem | Execute | ✅ coberto (T6) |
-| BFOTO-20 | Teto de 12 candidatos, ordenados | P1 câmera | Execute | ✅ coberto (T4) |
+| BFOTO-19 | Diagnóstico no padrão `_debugIA` | P1 falhar bem | Execute | ✅ teste `BFOTO-19` em `tests/gs-regras.test.js` |
+| BFOTO-20 | Teto de 12 candidatos, ordenados | P1 câmera | Execute | ✅ teste `BFOTO-20` em `tests/search.test.js` |
 | BFOTO-21 | `diagnosticarGeminiVisao()` confirma a visão antes de construir | P1 diagnóstico | Execute | ✅ Verified |
 | BFOTO-22 | `APP_VERSION` e `CACHE` sobem juntos para v38 | P1 câmera | Execute | ✅ uso real |
-| BFOTO-24 | Candidato precisa casar 2 palavras quando a IA dá 3 ou mais (corta ruído) | — v39 | Execute | ✅ coberto (teste) |
-| BFOTO-25 | Identificador exato (numérico, 6+ dígitos) mostra **só** aquele item | — v39 | Execute | ✅ coberto (teste) |
+| BFOTO-24 | Candidato precisa casar 2 palavras quando a IA dá 3 ou mais (corta ruído) | — v39 | Execute | ✅ teste `BFOTO-24` em `tests/search.test.js` |
+| BFOTO-25 | Identificador exato (numérico, 6+ dígitos) mostra **só** aquele item | — v39 | Execute | ✅ teste `BFOTO-25` em `tests/search.test.js` |
+
+> Rastreabilidade (2026-11-25): os critérios com teste automatizado têm o ID no nome do teste
+> (`npm test -- --test-name-pattern=BFOTO-11`, por exemplo). Os marcados "uso real" ou "aguarda"
+> são de tela e ficam no roteiro manual.
 
 **Formato de ID:** `BFOTO-NN`
 **Situações:** Pending → In Design → In Tasks → Implementing → Verified

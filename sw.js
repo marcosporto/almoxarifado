@@ -15,6 +15,7 @@ const SHELL = [
   './js/utils.js?v=44',
   './js/search.js?v=44',
   './js/sync.js?v=44',
+  './js/regras.js?v=44',
   './manifest.json',
   './icon.svg',
   './logo.svg',
