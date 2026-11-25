@@ -263,10 +263,12 @@ function getSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet) {
-    // Compatibilidade: usa a primeira aba que não seja "Consumo" e a renomeia para "Estoque"
+    // Compatibilidade: usa a primeira aba que não seja de sistema e a renomeia para "Estoque".
+    // Nunca as abas de sistema: renomear a "Autorizados" trancaria todo mundo fora do app.
+    var sistema = [CONSUMO_SHEET, AUTORIZADOS_SHEET, IMPORTAR_SHEET, ERROS_SHEET];
     var all = ss.getSheets();
     for (var i = 0; i < all.length; i++) {
-      if (all[i].getName() !== CONSUMO_SHEET) { sheet = all[i]; break; }
+      if (sistema.indexOf(all[i].getName()) < 0) { sheet = all[i]; break; }
     }
     if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
     if (sheet.getName() !== SHEET_NAME) sheet.setName(SHEET_NAME);
@@ -742,11 +744,21 @@ function pushItem_(body) {
   if (col.estoqueFisico !== undefined && body.estoqueFisico !== undefined && body.estoqueFisico !== null && body.estoqueFisico !== '') {
     sheet.getRange(rowIndex, col.estoqueFisico + 1).setValue(Number(body.estoqueFisico));
   }
-  setIf('codigoBarras', col.codigoBarras, String(body.codigoBarras));
-  setIf('localizacao',  col.localizacao,  String(body.localizacao));
+  // Campos de TEXTO: a célula vira texto ('@') antes de gravar. Sem isso o Sheets converte
+  // "0012345678905" em número (some o zero; acima de 15 dígitos perde precisão), "3/4" em
+  // data e "=..." em fórmula — inclusive fórmula que lê outros arquivos do dono.
+  function setTexto(key, colIdx) {
+    if (colIdx !== undefined && body[key] !== undefined) {
+      var cel = sheet.getRange(rowIndex, colIdx + 1);
+      cel.setNumberFormat('@');
+      cel.setValue(String(body[key]));
+    }
+  }
+  setTexto('codigoBarras', col.codigoBarras);
+  setTexto('localizacao',  col.localizacao);
   setIf('estoqueMinimo', col.estoqueMinimo, numOrBlank(body.estoqueMinimo));
   setIf('diasAviso',    col.diasAviso,    numOrBlank(body.diasAviso));
-  setIf('observacoes',  col.observacoes,  String(body.observacoes));
+  setTexto('observacoes',  col.observacoes);
   if (col.inventariado !== undefined && body.inventariado !== undefined) {
     sheet.getRange(rowIndex, col.inventariado + 1).setValue(body.inventariado ? 'Sim' : 'Não');
   }
@@ -1604,6 +1616,17 @@ function buildImportColMap_(headerRow) {
   return map;
 }
 
+// Colunas que guardam TEXTO, mesmo quando parecem número (códigos) ou começam com "=".
+var COLUNAS_TEXTO_ = ['codigo', 'codigoBarras', 'descricao', 'unidade', 'localizacao', 'observacoes', 'palavrasChave'];
+
+// Formata como texto ('@') essas colunas nas linhas [linhaIni, linhaIni+n). Valor que já é
+// número continua número; muda só o que for gravado dali em diante.
+function formatarColunasTexto_(sheet, col, linhaIni, n) {
+  COLUNAS_TEXTO_.forEach(function (k) {
+    if (col[k] !== undefined) sheet.getRange(linhaIni, col[k] + 1, n, 1).setNumberFormat('@');
+  });
+}
+
 // Código sem zeros à esquerda e sem espaços (casa 018937001 com 18937001).
 function normCodigo_(c) {
   return String(c == null ? '' : c).replace(/\s+/g, '').replace(/^0+/, '');
@@ -1702,6 +1725,9 @@ function atualizarEstoque_() {
 
   var need = data.length - sheet.getMaxRows();
   if (need > 0) sheet.insertRowsAfter(sheet.getMaxRows(), need);
+  // Colunas de texto formatadas como texto ANTES de regravar: sem isso o Sheets converte o
+  // código de um item novo ("018937001") e o código de barras em número, perdendo zeros.
+  if (data.length > 1) formatarColunasTexto_(sheet, col, 2, data.length - 1);
   sheet.getRange(1, 1, data.length, width).setValues(data);
 
   return { ok: true, atualizados: atualizados, novos: novos, semEstoque: semEstoque };
@@ -1944,7 +1970,7 @@ function gerarDadosFicticios_() {
   });
   // AMB-04: troca só as linhas de dados; cabeçalhos ficam; Autorizados nem é aberta.
   if (sheet.getLastRow() > 1) sheet.deleteRows(2, sheet.getLastRow() - 1);
-  if (col.codigo !== undefined) sheet.getRange(2, col.codigo + 1, linhas.length, 1).setNumberFormat('@');
+  formatarColunasTexto_(sheet, col, 2, linhas.length);
   sheet.getRange(2, 1, linhas.length, headers.length).setValues(linhas);
   var consumo = getConsumoSheet_();
   if (consumo.getLastRow() > 1) consumo.deleteRows(2, consumo.getLastRow() - 1);

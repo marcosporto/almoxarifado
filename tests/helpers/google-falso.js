@@ -17,6 +17,7 @@ class AbaFalsa {
   constructor(nome, linhas = []) {
     this.nome = nome;
     this.dados = linhas.map(l => l.slice());   // dados[linha][coluna], base 0
+    this.formatos = [];                         // formato de número por célula ('@' = texto)
     this.congeladas = 0;
   }
   getName() { return this.nome; }
@@ -27,8 +28,9 @@ class AbaFalsa {
   insertRowsAfter() { return this; }
   setFrozenRows(n) { this.congeladas = n; return this; }
   appendRow(valores) { this.dados.push(valores.slice()); return this; }
-  deleteRow(r) { this.dados.splice(r - 1, 1); return this; }
-  deleteRows(r, n) { this.dados.splice(r - 1, n); return this; }
+  deleteRow(r) { this.dados.splice(r - 1, 1); this.formatos.splice(r - 1, 1); return this; }
+  deleteRows(r, n) { this.dados.splice(r - 1, n); this.formatos.splice(r - 1, n); return this; }
+  formato(linha, coluna) { return (this.formatos[linha - 1] || [])[coluna - 1] || ''; }
   getDataRange() { return this.getRange(1, 1, Math.max(this.getLastRow(), 1), Math.max(this.getLastColumn(), 1)); }
   getRange(linha, coluna, nLinhas = 1, nColunas = 1) { return new IntervaloFalso(this, linha, coluna, nLinhas, nColunas); }
   // valor de uma célula, base 1 (atalho para os testes)
@@ -58,12 +60,29 @@ class IntervaloFalso {
     return out;
   }
   getValue() { return this.getValues()[0][0]; }
+  // Como o Sheets de verdade: numa célula que NÃO está formatada como texto ('@'), um texto
+  // que parece número vira número (perde zeros à esquerda; acima de 15 dígitos perde
+  // precisão) e um texto começando com "=" vira fórmula. É isso que os testes precisam pegar.
   setValues(m) {
     m.forEach((row, i) => {
       const r = this.linha - 1 + i;
       while (this.aba.dados.length <= r) this.aba.dados.push([]);
-      row.forEach((v, j) => { this.aba.dados[r][this.coluna - 1 + j] = v; });
+      row.forEach((v, j) => {
+        const c = this.coluna - 1 + j;
+        const texto = ((this.aba.formatos[r] || [])[c]) === '@';
+        if (!texto && typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim())) v = Number(v);
+        else if (!texto && typeof v === 'string' && v.charAt(0) === '=') v = { formula: v };
+        this.aba.dados[r][c] = v;
+      });
     });
+    return this;
+  }
+  setNumberFormat(fmt) {
+    for (let i = 0; i < this.nLinhas; i++) {
+      const r = this.linha - 1 + i;
+      while (this.aba.formatos.length <= r) this.aba.formatos.push([]);
+      for (let j = 0; j < this.nColunas; j++) this.aba.formatos[r][this.coluna - 1 + j] = fmt;
+    }
     return this;
   }
   setValue(v) { return this.setValues([[v]]); }
