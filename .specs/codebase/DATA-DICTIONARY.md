@@ -53,6 +53,7 @@ Colunas **posicionais** (sem sistema de aliases) — a ordem é fixa, definida e
 |---|---|
 | `Autorizados` | Lista de e-mails com permissão de usar o app (feature Login com Google). |
 | `Importar` | Área de trabalho do menu "Atualizar estoque" — ver a seção abaixo. Conteúdo descartável. |
+| `Erros` | Registro de erros do servidor e do app (feature Monitoramento). Criada sozinha. Colunas: `Data/Hora`, `Origem` (servidor/app), `Ação`, `Mensagem`, `Detalhe`, `Usuário`, `Versão`. Guarda até 5.000 linhas; as mais antigas saem em blocos de 1.000. Pode ser filtrada à vontade; não edite o cabeçalho. |
 
 ---
 
