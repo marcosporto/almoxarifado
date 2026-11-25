@@ -319,3 +319,18 @@ describe('escapeRe_ — escapa termo de busca para uso literal em regex', () => 
     assert.throws(() => escapeRe_(undefined), TypeError);
   });
 });
+
+const { criarLimitador } = require('../js/utils.js');
+
+describe('criarLimitador — freio dos relatos de erro do app (MON-06)', () => {
+  test('MON-06: o mesmo erro passa uma vez só', () => {
+    const pode = criarLimitador(10);
+    assert.equal(pode('js|x'), true);
+    assert.equal(pode('js|x'), false);
+    assert.equal(pode('js|y'), true);
+  });
+  test('MON-06: no máximo N erros diferentes por sessão', () => {
+    const pode = criarLimitador(3);
+    assert.deepEqual(['a', 'b', 'c', 'd'].map(pode), [true, true, true, false]);
+  });
+});

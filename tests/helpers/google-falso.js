@@ -1,0 +1,159 @@
+/* Serviços do Google simulados em memória, para testar o apps-script.gs no Node.
+ *
+ * Simulam só o comportamento que o backend usa: ler/gravar células, acrescentar e apagar
+ * linhas, cache com validade, e-mail enviado. Formatação (cores, notas, número) é aceita e
+ * ignorada — não muda o que é gravado. Nada aqui toca a rede nem a planilha real.
+ */
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+
+// O mesmo CLIENT_ID do backend, para o crachá simulado ser 'deste app' (aud).
+const CLIENT_ID_GS = /var CLIENT_ID = '([^']+)'/.exec(
+  fs.readFileSync(path.join(__dirname, '..', '..', 'apps-script.gs'), 'utf8'))[1];
+
+// ---- Planilha -------------------------------------------------------------
+class AbaFalsa {
+  constructor(nome, linhas = []) {
+    this.nome = nome;
+    this.dados = linhas.map(l => l.slice());   // dados[linha][coluna], base 0
+    this.congeladas = 0;
+  }
+  getName() { return this.nome; }
+  setName(n) { this.nome = n; return this; }
+  getLastRow() { return this.dados.length; }
+  getLastColumn() { return this.dados.reduce((m, l) => Math.max(m, l.length), 0); }
+  getMaxRows() { return Math.max(this.dados.length, 1000); }
+  insertRowsAfter() { return this; }
+  setFrozenRows(n) { this.congeladas = n; return this; }
+  appendRow(valores) { this.dados.push(valores.slice()); return this; }
+  deleteRow(r) { this.dados.splice(r - 1, 1); return this; }
+  deleteRows(r, n) { this.dados.splice(r - 1, n); return this; }
+  getDataRange() { return this.getRange(1, 1, Math.max(this.getLastRow(), 1), Math.max(this.getLastColumn(), 1)); }
+  getRange(linha, coluna, nLinhas = 1, nColunas = 1) { return new IntervaloFalso(this, linha, coluna, nLinhas, nColunas); }
+  // valor de uma célula, base 1 (atalho para os testes)
+  celula(linha, coluna) { const l = this.dados[linha - 1]; return l ? (l[coluna - 1] === undefined ? '' : l[coluna - 1]) : ''; }
+}
+
+class IntervaloFalso {
+  constructor(aba, linha, coluna, nLinhas, nColunas) {
+    Object.assign(this, { aba, linha, coluna, nLinhas, nColunas });
+    // Formatação: aceita qualquer método set*/clear* que não seja de valor e não faz nada.
+    return new Proxy(this, {
+      get(alvo, prop) {
+        if (prop in alvo) return alvo[prop];
+        if (typeof prop === 'string' && /^(set|clear|apply|merge)/.test(prop)) return () => alvo;
+        return undefined;
+      }
+    });
+  }
+  getValues() {
+    const out = [];
+    for (let i = 0; i < this.nLinhas; i++) {
+      const l = this.aba.dados[this.linha - 1 + i] || [];
+      const row = [];
+      for (let j = 0; j < this.nColunas; j++) { const v = l[this.coluna - 1 + j]; row.push(v === undefined ? '' : v); }
+      out.push(row);
+    }
+    return out;
+  }
+  getValue() { return this.getValues()[0][0]; }
+  setValues(m) {
+    m.forEach((row, i) => {
+      const r = this.linha - 1 + i;
+      while (this.aba.dados.length <= r) this.aba.dados.push([]);
+      row.forEach((v, j) => { this.aba.dados[r][this.coluna - 1 + j] = v; });
+    });
+    return this;
+  }
+  setValue(v) { return this.setValues([[v]]); }
+}
+
+function planilhaFalsa(abas = {}) {
+  const lista = Object.entries(abas).map(([nome, linhas]) => new AbaFalsa(nome, linhas));
+  return {
+    abas: lista,
+    aba(nome) { return lista.find(a => a.getName() === nome) || null; },
+    getSheetByName(nome) { return this.aba(nome); },
+    getSheets() { return lista; },
+    insertSheet(nome) { const a = new AbaFalsa(nome); lista.push(a); return a; },
+    getId() { return 'planilha-falsa' }, getName() { return 'Almoxarifado (teste)'; },
+    getSpreadsheetTimeZone() { return 'America/Sao_Paulo'; }
+  };
+}
+
+// ---- Cache com validade (relógio controlável) ------------------------------
+function cacheFalso(relogio) {
+  const m = new Map();
+  return {
+    mapa: m,
+    get(k) { const e = m.get(k); if (!e) return null; if (relogio.agora() >= e.expira) { m.delete(k); return null; } return e.v; },
+    put(k, v, ttlS = 600) { m.set(k, { v: String(v), expira: relogio.agora() + ttlS * 1000 }); },
+    remove(k) { m.delete(k); }
+  };
+}
+
+function relogioFalso(inicio = Date.UTC(2026, 10, 25, 12)) {
+  let t = inicio;
+  return { agora: () => t, avancar(ms) { t += ms; } };
+}
+
+// ---- Conjunto completo ------------------------------------------------------
+// Devolve os serviços prontos para carregarGs(servicos) e os "espiões" para conferir.
+// tokens: { '<token>': { email, ... } } — o que o tokeninfo do Google responderia para cada
+// crachá. Os campos que faltarem são completados com valores válidos (aud, iss, exp...).
+function googleFalso({ abas = {}, propriedades = {}, dono = 'dono@udesc.br', tokens = {}, clientId = CLIENT_ID_GS } = {}) {
+  const relogio = relogioFalso();
+  const ss = planilhaFalsa(abas);
+  const cache = cacheFalso(relogio);
+  const props = Object.assign({}, propriedades);
+  const emails = [];
+  const trava = { pegas: 0, soltas: 0 };
+  const servicos = {
+    LockService: { getScriptLock: () => ({
+      waitLock() { trava.pegas++; }, tryLock() { trava.pegas++; return true; }, releaseLock() { trava.soltas++; }
+    }) },
+    ContentService: {
+      MimeType: { JSON: 'json' },
+      createTextOutput: texto => ({ texto, setMimeType() { return this; } })
+    },
+    UrlFetchApp: { fetch(url) {
+      const m = /tokeninfo\?id_token=([^&]+)/.exec(url);
+      if (!m) throw new Error('UrlFetchApp simulado só responde ao tokeninfo: ' + url);
+      const info = tokens[decodeURIComponent(m[1])];
+      return {
+        getResponseCode: () => (info ? 200 : 400),
+        getContentText: () => JSON.stringify(Object.assign({
+          aud: clientId, iss: 'https://accounts.google.com', email_verified: 'true',
+          exp: String(Math.floor(Date.now() / 1000) + 3600), name: 'Pessoa Teste'
+        }, info || {}))
+      };
+    } },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {} },
+    CacheService: { getScriptCache: () => cache },
+    PropertiesService: { getScriptProperties: () => ({
+      getProperty: k => (k in props ? props[k] : null),
+      setProperty: (k, v) => { props[k] = String(v); }
+    }) },
+    MailApp: { sendEmail: (para, assunto, corpo) => emails.push({ para, assunto, corpo }) },
+    Session: { getEffectiveUser: () => ({ getEmail: () => dono }) },
+    Utilities: {
+      DigestAlgorithm: { MD5: 'md5', SHA_256: 'sha256' },
+      Charset: { UTF_8: 'utf8' },
+      computeDigest: (alg, s) => [...crypto.createHash(alg).update(String(s), 'utf8').digest()],
+      base64EncodeWebSafe: bytes => Buffer.from(bytes.map(b => b & 255)).toString('base64url'),
+      formatDate: d => new Date(d).toISOString()
+    }
+  };
+  return { servicos, ss, cache, props, emails, relogio, trava };
+}
+
+// Chama o doPost do backend carregado e devolve a resposta já como objeto.
+function post(gs, corpo) {
+  return JSON.parse(gs.doPost({ postData: { contents: JSON.stringify(corpo) } }).texto);
+}
+function get(gs, parametros) {
+  return JSON.parse(gs.doGet({ parameter: parametros }).texto);
+}
+
+module.exports = { googleFalso, planilhaFalsa, post, get };
