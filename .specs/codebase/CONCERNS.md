@@ -56,10 +56,13 @@
 
 Achados reais que ficaram fora dos lotes v40–v42 (os corrigidos estão no `STATE.md`):
 
-- **Código de barras e localização gravados como valor comum** (`pushItem_`): o Sheets
+- ✅ **RESOLVIDO em 2026-11-25** (`fix/gravar-como-texto`): `pushItem_` e a mesclagem formatam
+  as colunas de texto como `'@'` antes de gravar (`formatarColunasTexto_`), com testes que
+  simulam a conversão do Sheets. Valores que **já** perderam os zeros não voltam sozinhos.
+  ~~**Código de barras e localização gravados como valor comum** (`pushItem_`): o Sheets
   transforma `0012345678905` em número (perde os zeros; acima de 15 dígitos perde precisão)
   e `3/4` em data; texto começando com `=` vira fórmula. Correção: `setNumberFormat('@')`
-  antes de gravar essas colunas.
+  antes de gravar essas colunas.~~
 - **`uploadImages_` segura o lock durante a IA** (com `TRATAR_FOTO=sim`, 10–60 s por foto):
   os outros usuários podem tomar "Lock timeout". Correção: chamar a IA e criar o arquivo
   antes do lock; travar só para gravar a célula e o cache.
@@ -75,8 +78,8 @@ Achados reais que ficaram fora dos lotes v40–v42 (os corrigidos estão no `STA
   A trava de sincronização única (v40) diminuiu a janela, mas não a fechou.
 - **Gerar palavras-chave grava por número de linha** durante até 5 min sem lock: ordenar
   ou mesclar a planilha nesse meio tempo põe palavras no item errado.
-- **Fallback da aba Estoque** (`getSheet_`) pode renomear a aba Autorizados ou Importar se
-  "Estoque" sumir.
+- ✅ **RESOLVIDO em 2026-11-25:** o fallback de `getSheet_` ignora as abas de sistema
+  (Autorizados, Importar, Erros, Consumo) e cria uma "Estoque" nova se não achar outra.
 
 **Casamento de código por número (zeros à esquerda):**
 
