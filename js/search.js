@@ -23,7 +23,9 @@
   function searchScore_(it, q, tokens) {
     const desc = norm(it.descricao), cod = norm(it.codigo), bar = norm(it.codigoBarras), kw = norm(it.palavrasChave);
     const hay = desc + ' ' + cod + ' ' + bar + ' ' + kw;
-    for (const t of tokens) { if (!hay.includes(t)) return -1; }    // E (AND): todas as palavras
+    const loc = localDoItem_(it);
+    // E (AND): toda palavra precisa aparecer em algum campo — agora também na localização.
+    for (const t of tokens) { if (!hay.includes(t) && !casaLocal_(loc, t)) return -1; }
     let s = 0;
     if (cod === q || bar === q) s += 10000;                         // match único / definitivo
     else if (cod.startsWith(q) || bar.startsWith(q)) s += 2000;     // digitou parte do código
@@ -33,6 +35,49 @@
       else if (desc.includes(t)) s += 5;                                                     // pedaço
       if (kw.includes(t)) s += 12;                                                           // palavra-chave
     }
+    return s + notaLocal_(loc, q, tokens);
+  }
+
+  /* ---------- Localização (ver .specs/features/busca-localizacao) ---------- */
+  //
+  // A localização é o espaço onde o item fica guardado ("B-003", "Prateleira 1"). As pessoas
+  // digitam do jeito que lembram: "B-003", "b003", "B 003", "b-3". Por isso ela é comparada
+  // por chaves que ignoram separadores — e, na chave principal, os zeros à esquerda dos números.
+
+  // "B-003" -> "b003": sem hífen, espaço, ponto, barra.
+  function compactoLocal_(s) { return norm(s).replace(/[^a-z0-9]+/g, ''); }
+  // "b003" -> "b3": também sem zeros à esquerda de cada número ("b-3" e "B-003" ficam iguais).
+  function chaveLocal_(s) { return compactoLocal_(s).replace(/(^|[^0-9])0+(?=[0-9])/g, '$1'); }
+
+  function localDoItem_(it) {
+    const bruto = it.localizacao;
+    if (!bruto) return null;
+    return { compacto: compactoLocal_(bruto), chave: chaveLocal_(bruto) };
+  }
+
+  // A palavra t aparece na localização? No texto compacto vale pedaço (quem digita "B-00" está
+  // no meio de "B-003"). Na chave sem zeros, o número precisa estar INTEIRO: senão "b3" (de
+  // "B-003") casaria dentro de "b30" (de "B-030"), que é outro lugar.
+  function casaLocal_(loc, t) {
+    if (!loc) return false;
+    const c = compactoLocal_(t), k = chaveLocal_(t);
+    if (c !== '' && loc.compacto.includes(c)) return true;
+    if (k === '') return false;
+    const borda = '(^|[^0-9])' + escapeRe_(k) + '($|[^0-9])';
+    return new RegExp(/^[0-9]/.test(k) || /[0-9]$/.test(k) ? borda : escapeRe_(k)).test(loc.chave);
+  }
+
+  // Peso da localização no ranking (LOC-03/04). Zero quando não casa (LOC-06).
+  //   5000  a busca inteira É a localização ("B-003", "b003", "b 3")
+  //   1000  a busca é o começo da localização ("B-00")
+  //     15  por palavra que aparece na localização
+  function notaLocal_(loc, q, tokens) {
+    if (!loc) return 0;
+    const qc = compactoLocal_(q), qk = chaveLocal_(q);
+    if (qk !== '' && qk === loc.chave) return 5000;
+    if (qc.length >= 2 && loc.compacto.startsWith(qc)) return 1000;
+    let s = 0;
+    for (const t of tokens) if (casaLocal_(loc, t)) s += 15;
     return s;
   }
 

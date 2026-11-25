@@ -33,6 +33,7 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
 | 2026-11-25 | **Ambiente de teste = cópia da planilha com `AMBIENTE=teste`** e dados fictícios gerados por menu com dupla trava (nome + Propriedade) | Testar backend sem tocar no inventário real; impossível rodar o gerador na produção por engano |
 | 2026-11-25 | **Backend testado no Node** carregando o `.gs` em `node:vm` com Google simulado, sem dividir o arquivo | O `.gs` continua um arquivo só para colar no editor; os testes cobrem as regras pelo `doPost` real |
 | 2026-11-25 | **CI sem dependências**: `scripts/verificar.js` (sintaxe + formatação) + `node --test` + gitleaks | Mantém a decisão "sem `node_modules`"; reformatar o `index.html` com Prettier daria um diff gigante sem ganho |
+| 2026-11-25 | **Localização entra na busca**, com comparação tolerante (sem separadores e sem zeros à esquerda) e peso 5000 para a localização inteira | Pedido do usuário: achar o que está guardado em `B-003`. Localização é um lugar dividido por vários itens, então fica abaixo do identificador exato (10000) e acima da descrição. O número precisa casar inteiro, senão `B-003` traria `B-030` |
 
 > As linhas com "—" são decisões anteriores à adoção da metodologia; a data exata
 > não foi registrada. Daqui pra frente, sempre preencher a data.
@@ -297,3 +298,6 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
     observação fica como texto.
   - [ ] Ligar a proteção da `main` no GitHub (`docs/PROCESSO.md`, seção 4) depois do 1º CI verde.
   - [ ] Decidir se o clone sai do Google Drive (`codebase/CONCERNS.md`, "Ambiente de desenvolvimento").
+- **2026-11-25:** feature **Busca por localização** (v45, `features/busca-localizacao/`), pedida pelo
+  usuário. 15 testes `LOC-*` (210 no total) e prova de equivalência: 20.000 buscas contra a versão
+  anterior, 0 divergências (sem localização a nota é idêntica; com localização só pode subir).

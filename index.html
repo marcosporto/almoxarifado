@@ -214,7 +214,7 @@
     <button class="icon-btn" onclick="openModal('config')" title="Configurar">⚙️</button>
   </div>
   <div class="search-wrap">
-    <input type="search" id="search-box" placeholder="Buscar: descrição, código ou código de barras…" oninput="onSearchInput()">
+    <input type="search" id="search-box" placeholder="Buscar: descrição, código, cód. de barras ou localização…" oninput="onSearchInput()">
     <label class="search-foto" id="btn-foto-busca" title="Buscar item pela foto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
       <input type="file" accept="image/*" capture="environment" style="display:none" id="foto-busca-input" onchange="buscarPorFoto(this)">
     </label>
@@ -303,7 +303,7 @@
     <p class="hint">Adicione itens e quantidades. A rota é ordenada por localização para otimizar a coleta.</p>
     <button class="btn btn-fields" style="margin-top:0;margin-bottom:14px" onclick="openImport()">Importar requisição</button>
     <div class="field-scan" style="margin-bottom:12px">
-      <input type="text" id="pick-search" placeholder="Buscar por descrição, código ou cód. de barras…" oninput="renderPickSearch()" autocomplete="off" style="margin-bottom:0">
+      <input type="text" id="pick-search" placeholder="Buscar por descrição, código, cód. de barras ou localização…" oninput="renderPickSearch()" autocomplete="off" style="margin-bottom:0">
       <button class="scan-btn" type="button" onclick="scanIntoSearch('pick-search', renderPickSearch)" title="Ler QR / código de barras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg></button>
     </div>
     <div id="pick-search-results" style="max-height:180px; overflow-y:auto; margin-bottom:12px"></div>
@@ -378,7 +378,7 @@
     <h2 class="titulo">Registrar saída avulsa</h2>
     <label class="imp-lbl">Item</label>
     <div class="field-scan" style="margin-bottom:8px">
-      <input type="text" id="saida-busca" placeholder="Buscar por descrição, código ou cód. de barras…" oninput="renderSaidaBusca()" autocomplete="off" style="margin-bottom:0">
+      <input type="text" id="saida-busca" placeholder="Buscar por descrição, código, cód. de barras ou localização…" oninput="renderSaidaBusca()" autocomplete="off" style="margin-bottom:0">
       <button class="scan-btn" type="button" onclick="scanIntoSearch('saida-busca', renderSaidaBusca)" title="Ler QR / código de barras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg></button>
     </div>
     <div id="saida-res" style="max-height:160px;overflow-y:auto;margin-bottom:8px"></div>
@@ -432,15 +432,15 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=44"></script>
-<script src="./js/search.js?v=44"></script>
-<script src="./js/sync.js?v=44"></script>
-<script src="./js/regras.js?v=44"></script>
+<script src="./js/utils.js?v=45"></script>
+<script src="./js/search.js?v=45"></script>
+<script src="./js/sync.js?v=45"></script>
+<script src="./js/regras.js?v=45"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v44';
+const APP_VERSION = 'v45';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 

@@ -70,6 +70,9 @@ npm run ci      # verifica sintaxe e formatação e roda todos os testes — o m
 - **Voltou o sinal:** sincroniza sozinho (ou toque em **Sincronizar**). O contador mostra quantas alterações faltam subir.
 - **Diferença = Físico − Sistema** → vermelho = falta, verde = sobra.
 - **Alertas:** card com borda vermelha = abaixo do mínimo; etiqueta laranja = validade dentro do aviso prévio.
+- **Buscar:** o campo de busca procura em descrição, código, código de barras, palavras-chave e
+  **localização**. Digite `B-003` (ou `b003`, `B 003`, `b-3`) para ver o que está guardado ali;
+  junte com uma palavra (`B-003 caneta`) para afunilar.
 - **Ler QR:** filtra os itens de uma prateleira/gaveta.
 - **Separação:** monta a lista de requisição e ordena a rota por localização; vá "dando check" ao coletar.
 
