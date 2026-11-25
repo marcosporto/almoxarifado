@@ -1517,6 +1517,9 @@ function onOpen() {
     .addItem('1) Preparar aba "Importar"', 'prepararImportar')
     .addItem('2) Atualizar estoque (mesclar)', 'atualizarEstoqueMenu')
     .addItem('3) Gerar palavras-chave (IA)', 'gerarPalavrasChaveMenu')
+    .addSeparator()
+    .addItem('4) Fazer backup agora', 'backupAgoraMenu')
+    .addItem('5) Ativar backup diário', 'ativarBackupDiarioMenu')
     .addToUi();
 }
 
@@ -1554,6 +1557,13 @@ function atualizarEstoqueMenu() {
     return;
   }
   var res;
+  // BKP-07: cópia de segurança ANTES de mesclar — é a operação que regrava a aba inteira.
+  try { backupDiario(); }
+  catch (eBkp) {
+    lock.releaseLock();
+    ui.alert('Atualizar estoque', 'Não consegui fazer o backup antes de mesclar, então não mesclei.\n\nMotivo: ' + eBkp, ui.ButtonSet.OK);
+    return;
+  }
   try { res = atualizarEstoque_(); SpreadsheetApp.flush(); }
   finally { lock.releaseLock(); }
   if (!res.ok) { ui.alert('Atualizar estoque', res.error, ui.ButtonSet.OK); return; }
@@ -1678,4 +1688,86 @@ function atualizarEstoque_() {
   sheet.getRange(1, 1, data.length, width).setValues(data);
 
   return { ok: true, atualizados: atualizados, novos: novos, semEstoque: semEstoque };
+}
+
+/* ------------------------------------------------------------------ */
+/* Backup da planilha (ver .specs/features/backup-planilha/spec.md)    */
+/* ------------------------------------------------------------------ */
+
+var BACKUP_PREFIXO = 'BACKUP ';
+var BACKUP_MANTER = 30;
+var BACKUP_PASTA_NOME = 'Almoxarifado — Backups';
+
+// Decide quais cópias vão para a lixeira. Função PURA (testada em tests/gs.test.js).
+// lista: [{ id, nome, criado(ms) }]. Só conta arquivos cujo nome começa por BACKUP_PREFIXO;
+// mantém os `manter` mais novos e devolve os ids dos demais.
+function backupsParaApagar_(lista, manter) {
+  return lista
+    .filter(function (f) { return String(f.nome).indexOf(BACKUP_PREFIXO) === 0; })
+    .sort(function (a, b) { return b.criado - a.criado; })
+    .slice(manter)
+    .map(function (f) { return f.id; });
+}
+
+// Pasta dos backups: a guardada em BACKUP_FOLDER_ID ou uma nova (BKP-06).
+function getBackupFolder_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('BACKUP_FOLDER_ID');
+  if (id) {
+    try {
+      var f = DriveApp.getFolderById(id);
+      if (!f.isTrashed()) return f;
+    } catch (e) { /* pasta apagada ou sem acesso: cria outra */ }
+  }
+  var nova = DriveApp.createFolder(BACKUP_PASTA_NOME);
+  props.setProperty('BACKUP_FOLDER_ID', nova.getId());
+  return nova;
+}
+
+// Faz uma cópia completa da planilha e limpa as antigas. Chamada pelo gatilho diário
+// (sem interface: um erro aqui gera o e-mail automático de falha do Google).
+function backupDiario() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var pasta = getBackupFolder_();
+  var quando = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone() || 'America/Sao_Paulo', 'yyyy-MM-dd HHmm');
+  var nome = BACKUP_PREFIXO + ss.getName() + ' ' + quando;
+  var copia = DriveApp.getFileById(ss.getId()).makeCopy(nome, pasta);   // BKP-01
+
+  // BKP-02/03: lixeira (recuperável por 30 dias), nunca exclusão definitiva.
+  var lista = [];
+  var it = pasta.getFilesByType(MimeType.GOOGLE_SHEETS);
+  while (it.hasNext()) {
+    var f = it.next();
+    lista.push({ id: f.getId(), nome: f.getName(), criado: f.getDateCreated().getTime() });
+  }
+  var apagar = backupsParaApagar_(lista, BACKUP_MANTER);
+  apagar.forEach(function (id) {
+    try { DriveApp.getFileById(id).setTrashed(true); } catch (e) { Logger.log('backup: não consegui mandar ' + id + ' para a lixeira: ' + e); }
+  });
+
+  return { nome: nome, url: copia.getUrl(), pastaUrl: pasta.getUrl(), removidos: apagar.length };
+}
+
+// Menu: backup na hora (BKP-04) — antes de mesclar, por exemplo.
+function backupAgoraMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var r = backupDiario();
+  ui.alert('Backup feito',
+    'Cópia criada: ' + r.nome + '\n\nPasta dos backups:\n' + r.pastaUrl +
+    (r.removidos ? '\n\n' + r.removidos + ' cópia(s) antiga(s) foram para a lixeira (mantidas as ' + BACKUP_MANTER + ' mais novas).' : ''),
+    ui.ButtonSet.OK);
+}
+
+// Menu: cria o gatilho diário (3h). Rodar de novo não duplica (BKP-05).
+function ativarBackupDiarioMenu() {
+  var ui = SpreadsheetApp.getUi();
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'backupDiario') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('backupDiario').timeBased().everyDays(1).atHour(3).create();
+  var pasta = getBackupFolder_();
+  ui.alert('Backup diário ativado',
+    'Todo dia, por volta das 3h, uma cópia da planilha será guardada em:\n' + pasta.getUrl() +
+    '\n\nFicam as ' + BACKUP_MANTER + ' mais novas. Se um backup falhar, o Google avisa por e-mail.',
+    ui.ButtonSet.OK);
 }
