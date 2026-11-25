@@ -415,3 +415,21 @@ describe('busca por localização — o espaço onde o item está guardado', () 
     assert.deepEqual(searchFilterFoto_([CANETA_B003, PAPEL_B003], 'b003'), []);
   });
 });
+
+describe('busca por localização — formato real da planilha ("P – 004", com travessão)', () => {
+  const DESINF = { codigo: '14320023', descricao: 'DESINFETANTE', localizacao: 'P – 004' };
+  const PAPEL = { codigo: '11975028', descricao: 'PAPEL HIGIENICO', localizacao: 'P – 003' };
+  const ACUCAR = { codigo: '1414002', descricao: 'ACUCARES', localizacao: 'B – 005' };
+  const busca = q => searchFilter_([DESINF, PAPEL, ACUCAR], q).map(i => i.codigo);
+
+  for (const jeito of ['P – 004', 'p – 004', 'P - 004', 'P-004', 'p004', 'P 4', 'P—004']) {
+    test(`LOC-02: "${jeito}" acha o item de "P – 004" (copiar e colar da planilha também vale)`, () => {
+      assert.deepEqual(busca(jeito), ['14320023']);
+    });
+  }
+
+  test('LOC-05: "P – 004 desinfetante" junta localização e descrição', () => {
+    assert.deepEqual(busca('P – 004 desinfetante'), ['14320023']);
+    assert.deepEqual(busca('P – 004 papel'), []);
+  });
+});
