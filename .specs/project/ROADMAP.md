@@ -29,6 +29,8 @@ rígido — é um guia. Itens em "Ideias" só viram trabalho depois de passarem 
 | Operação | **Ambiente de teste** com dados fictícios e selo TESTE (`features/ambiente-teste/`, v44) |
 | Qualidade | **CI no GitHub Actions** (sintaxe, formatação, 195 testes, busca de segredos), `CLAUDE.md`, `docs/` |
 | Busca | **Busca por localização** — `B-003`, `b003`, `B 003` ou `b-3` acham os itens daquele espaço; vale também na separação e na saída avulsa (`features/busca-localizacao/`, v45) |
+| Separação | **Rota com paradas numeradas** na ordem física (corredor na ordem do usuário, depois número do espaço); sem localização no fim (`features/rota-separacao/`, v47) |
+| Consumo | **Resumo para requisição** por solicitante: soma por código do que não foi enviado, WhatsApp/Excel e marcação de envio (`features/resumo-requisicao/`, v48) |
 
 ## 🟡 Próximos passos sugeridos (a especificar antes de fazer)
 

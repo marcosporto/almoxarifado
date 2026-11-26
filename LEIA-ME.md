@@ -74,7 +74,13 @@ npm run ci      # verifica sintaxe e formatação e roda todos os testes — o m
   **localização**. Digite `B-003` (ou `b003`, `B 003`, `b-3`) para ver o que está guardado ali;
   junte com uma palavra (`B-003 caneta`) para afunilar.
 - **Ler QR:** filtra os itens de uma prateleira/gaveta.
-- **Separação:** monta a lista de requisição e ordena a rota por localização; vá "dando check" ao coletar.
+- **Separação:** monta a lista de requisição e a rota de coleta com paradas numeradas; vá "dando check" ao coletar (ver "Rota de separação" abaixo).
+- **Saídas e resumo para requisição:** registre cada retirada em **Consumo → + Registrar saída
+  avulsa**, sempre com o nome de quem pediu (o app sugere os nomes já usados). No fim da semana:
+  **Consumo → Resumo p/ requisição** → escolha a pessoa → o app soma por código só o que ainda
+  **não foi enviado** → **WhatsApp** (texto com código, quantidade e descrição) ou **Baixar
+  Excel** → **Marcar como enviadas**. Na semana seguinte, o resumo começa do zero. Errou? Na
+  lista de saídas, toque em **desfazer envio**.
 
 ### Buscar um item pela foto (a partir da v38)
 

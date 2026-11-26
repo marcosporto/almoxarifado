@@ -131,6 +131,12 @@ describe('buildPayload — corpo do POST de cada operação', () => {
     assert.deepEqual(buildPayload({ id: 3, type: 'item', codigo: '1', observacoes: 'a' }),
       { action: 'pushItem', codigo: '1', observacoes: 'a' });
   });
+  test('REQ-07/09: marcar e desmarcar saídas como enviadas para requisição', () => {
+    assert.deepEqual(buildPayload({ id: 4, type: 'marcarEnviado', ids: ['c1', 'c2'] }),
+      { action: 'marcarEnviado', ids: ['c1', 'c2'], desmarcar: false });
+    assert.deepEqual(buildPayload({ type: 'marcarEnviado', ids: ['c1'], desmarcar: true }),
+      { action: 'marcarEnviado', ids: ['c1'], desmarcar: true });
+  });
   test('consumo, deleteConsumo, deleteImage, images', () => {
     assert.deepEqual(buildPayload({ type: 'consumo', entries: [1] }), { action: 'addConsumo', entries: [1] });
     assert.deepEqual(buildPayload({ type: 'deleteConsumo', cid: 'c1' }), { action: 'deleteConsumo', id: 'c1' });

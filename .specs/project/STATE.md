@@ -34,6 +34,8 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
 | 2026-11-25 | **Backend testado no Node** carregando o `.gs` em `node:vm` com Google simulado, sem dividir o arquivo | O `.gs` continua um arquivo só para colar no editor; os testes cobrem as regras pelo `doPost` real |
 | 2026-11-25 | **CI sem dependências**: `scripts/verificar.js` (sintaxe + formatação) + `node --test` + gitleaks | Mantém a decisão "sem `node_modules`"; reformatar o `index.html` com Prettier daria um diff gigante sem ganho |
 | 2026-11-25 | **Localização entra na busca**, com comparação tolerante (sem separadores e sem zeros à esquerda) e peso 5000 para a localização inteira | Pedido do usuário: achar o que está guardado em `B-003`. Localização é um lugar dividido por vários itens, então fica abaixo do identificador exato (10000) e acima da descrição. O número precisa casar inteiro, senão `B-003` traria `B-030` |
+| 2026-11-26 | **Rota de separação**: ordem dos corredores definida pelo usuário (no aparelho), número do espaço como número, sem localização no fim, marcar não reordena | Pedido do usuário: percorrer o almoxarifado na ordem física. A ordem alfabética do texto punha B antes de P e itens sem local no começo |
+| 2026-11-26 | **Resumo para requisição** por solicitante com coluna "Enviado para requisição" na aba Consumo (marca/desmarca, idempotente) | Pedido do usuário: no fim da semana mandar ao responsável da manutenção a soma por código do que ele retirou, sem repetir na semana seguinte. Backend anuncia `recursos` para o app não enfileirar marcação num backend antigo |
 
 > As linhas com "—" são decisões anteriores à adoção da metodologia; a data exata
 > não foi registrada. Daqui pra frente, sempre preencher a data.
@@ -301,3 +303,9 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
 - **2026-11-25:** feature **Busca por localização** (v45, `features/busca-localizacao/`), pedida pelo
   usuário. 15 testes `LOC-*` (210 no total) e prova de equivalência: 20.000 buscas contra a versão
   anterior, 0 divergências (sem localização a nota é idêntica; com localização só pode subir).
+- **2026-11-26:** duas features pedidas pelo usuário:
+  - **Rota de separação** (v47, `features/rota-separacao/`) — `js/rota.js`, 17 testes `ROTA-*`. Publicada.
+  - **Resumo para requisição** (v48, `features/resumo-requisicao/`) — `js/consumo.js`, coluna
+    "Enviado para requisição", ação `marcarEnviado`; 21 testes `REQ-*` (256 no total). A planilha
+    simulada passou a exigir matriz do tamanho do intervalo, como o Sheets.
+    **Pendente com o usuário:** publicar o backend (nova versão) para liberar "Marcar como enviadas".

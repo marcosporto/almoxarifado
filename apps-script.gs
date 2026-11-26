@@ -693,6 +693,7 @@ function doPost(e) {
     if (action === 'deleteImage')   return jsonOut_(deleteImage_(body));
     if (action === 'addConsumo')    return jsonOut_(addConsumo_(body));
     if (action === 'deleteConsumo') return jsonOut_(deleteConsumo_(body));
+    if (action === 'marcarEnviado') return jsonOut_(marcarEnviado_(body));
 
     return jsonOut_({ ok: false, error: 'Ação desconhecida: ' + action });
   } catch (err) {
@@ -1404,7 +1405,8 @@ function gerarPalavrasChaveMenu() {
 var CONSUMO_SHEET = 'Consumo';
 // Cabeçalhos no mesmo padrão da aba "Estoque" (Título descritivo em Português).
 // As colunas são posicionais, então renomear é seguro.
-var CONSUMO_HEADERS = ['ID', 'Data da Saída', 'Código Interno', 'Descrição', 'Quantidade', 'Solicitante', 'Observações', 'Registrado por'];
+var CONSUMO_HEADERS = ['ID', 'Data da Saída', 'Código Interno', 'Descrição', 'Quantidade', 'Solicitante', 'Observações', 'Registrado por', 'Enviado para requisição'];
+var CONSUMO_COL_ENVIADO = 9;   // coluna 'Enviado para requisição' (base 1) — ver features/resumo-requisicao
 
 // Dicionário de dados da aba "Consumo" (chave = rótulo do cabeçalho — Consumo não usa aliases).
 // Vira NOTA no cabeçalho (applyHeaderNotes_) e é espelhado em .specs/codebase/DATA-DICTIONARY.md.
@@ -1434,6 +1436,11 @@ var CONSUMO_DOCS = {
   },
   'Registrado por': {
     desc: 'E-mail de quem registrou a saída (login com Google). Gravado automaticamente pelo backend.'
+  },
+  'Enviado para requisição': {
+    desc: 'Data em que esta saída foi enviada ao solicitante para ele abrir a requisição no sistema ' +
+      '(botão "Marcar como enviadas" do Resumo para requisição). Vazio = ainda não enviada. ' +
+      'Apagar a data faz a saída voltar ao resumo de pendentes.'
   }
 };
 
@@ -1481,7 +1488,7 @@ function addConsumo_(body) {
     if (isNaN(d)) d = new Date();
     return [String(e.id || ''), d, String(e.codigo || ''), String(e.descricao || ''),
             Number(e.quantidade) || 0, String(e.solicitante || ''), String(e.observacao || ''),
-            String(body._email || '')];
+            String(body._email || ''), ''];   // '' = Enviado para requisição (ainda não)
   });
   var start = sheet.getLastRow() + 1;
   // formata ANTES de gravar para preservar zeros à esquerda e a data
@@ -1512,10 +1519,47 @@ function getConsumo_() {
       descricao: String(row[3] || ''),
       quantidade: Number(row[4]) || 0,
       solicitante: String(row[5] || ''),
-      observacao: String(row[6] || '')
+      observacao: String(row[6] || ''),
+      enviadoEm: dataIso_(row[CONSUMO_COL_ENVIADO - 1])
     });
   }
-  return { ok: true, rows: rows, count: rows.length };
+  // recursos: o app só mostra "Marcar como enviadas" se o backend no ar souber fazer (REQ-10)
+  return { ok: true, rows: rows, count: rows.length, recursos: ['marcarEnviado'] };
+}
+
+function dataIso_(v) {
+  if (Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v)) {
+    return Utilities.formatDate(v, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss");
+  }
+  return String(v || '');
+}
+
+// Marca (ou desmarca) saídas como enviadas para requisição.  body: { ids:[...], desmarcar? }
+// Idempotente: marcar de novo NÃO troca a data do primeiro envio (REQ-08). Roda sob o lock.
+function marcarEnviado_(body) {
+  var ids = (body.ids || []).map(String).filter(Boolean);
+  if (!ids.length) return { ok: false, error: 'Nenhuma saída informada.' };
+  var alvo = {};
+  ids.forEach(function (id) { alvo[id] = true; });
+  var sheet = getConsumoSheet_();
+  var last = sheet.getLastRow();
+  if (last < 2) return { ok: true, alterados: 0 };
+  var faixa = sheet.getRange(2, 1, last - 1, CONSUMO_COL_ENVIADO);
+  var vals = faixa.getValues();
+  var agora = new Date(), alterados = 0;
+  for (var i = 0; i < vals.length; i++) {
+    if (!alvo[String(vals[i][0])]) continue;
+    var atual = vals[i][CONSUMO_COL_ENVIADO - 1];
+    var cel = sheet.getRange(i + 2, CONSUMO_COL_ENVIADO);
+    if (body.desmarcar) {
+      if (atual !== '' && atual !== null) { cel.setValue(''); alterados++; }   // REQ-09
+    } else if (atual === '' || atual === null) {
+      cel.setNumberFormat('dd/MM/yyyy HH:mm');
+      cel.setValue(agora);                                                     // REQ-07
+      alterados++;
+    }
+  }
+  return { ok: true, alterados: alterados };
 }
 
 // Remove um lançamento pelo ID.  body: { id }
