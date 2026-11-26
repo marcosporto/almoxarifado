@@ -67,6 +67,17 @@
   #sync-btn{ margin-left:auto; background:var(--verde); color:#fff; border:none; padding:8px 14px; border-radius:8px; font-size:13px; font-weight:bold; cursor:pointer; }
   #sync-btn:disabled{ opacity:.5; }
   .badge-pend{ background:var(--vermelho); color:#fff; border-radius:10px; padding:1px 7px; font-size:11px; font-weight:bold; }
+  /* Resumo para requisição (ver .specs/features/resumo-requisicao) */
+  .badge-env{ background:var(--verde-escuro); color:#fff; border-radius:10px; padding:1px 7px; font-size:11px; font-weight:bold; }
+  .btn-zap{ background:#1f9e52; color:#fff; }
+  .rel-modo{ display:flex; flex-direction:column; gap:6px; margin:10px 0; font-size:14px; }
+  .rel-modo input{ width:auto; margin:0 6px 0 0; }
+  #rel-previa{ margin:10px 0; max-height:260px; overflow-y:auto; border:1px solid var(--cinza-100); border-radius:8px; }
+  #rel-previa table{ width:100%; border-collapse:collapse; font-size:13px; }
+  #rel-previa td{ padding:6px 8px; border-bottom:1px solid var(--cinza-100); vertical-align:top; }
+  #rel-previa td.q{ text-align:right; font-weight:bold; white-space:nowrap; }
+  #rel-previa .tot{ padding:8px; font-size:12px; color:var(--cinza-500); }
+  .btn-link{ background:none; border:none; color:var(--verde-escuro); text-decoration:underline; font-size:12px; padding:0; cursor:pointer; }
 
   .progress-wrap{ background:var(--cinza-100); height:5px; }
   .progress-bar{ background:var(--verde); height:5px; width:0; transition:width .4s; }
@@ -158,8 +169,11 @@
   body.modal-open{ overflow:hidden; }   /* trava o scroll do fundo enquanto um modal está aberto */
   .sheet h2{ font-size:18px; color:var(--verde-escuro); margin-bottom:4px; }
   .sheet p.hint{ font-size:13px; color:var(--cinza-500); margin-bottom:14px; line-height:1.5; }
-  .sheet input[type=url], .sheet input[type=text], .sheet input[type=number], .sheet input[type=date], .sheet input[type=datetime-local]{ width:100%; padding:12px; border:1.5px solid var(--cinza-300); border-radius:10px; font-size:15px; font-family:inherit; outline:none; margin-bottom:12px; }
-  .sheet input:focus{ border-color:var(--verde); }
+  .sheet input[type=url], .sheet input[type=text], .sheet input[type=number], .sheet input[type=date], .sheet input[type=datetime-local], .sheet select{ width:100%; padding:12px; border:1.5px solid var(--cinza-300); border-radius:10px; font-size:15px; font-family:inherit; outline:none; margin-bottom:12px; }
+  .sheet input:focus, .sheet select:focus{ border-color:var(--verde); }
+  .sheet select{ background:#fff; }
+  #rel-marcar{ padding:13px; }
+  #rel-marcar:disabled{ background:var(--cinza-300); cursor:default; }
   .sheet textarea{ width:100%; padding:12px; border:1.5px solid var(--cinza-300); border-radius:10px; font-size:15px; font-family:inherit; outline:none; margin-bottom:12px; resize:vertical; line-height:1.5; }
   .sheet textarea:focus{ border-color:var(--verde); }
   .imp-lbl{ display:block; font-size:12px; font-weight:bold; color:var(--cinza-500); margin-bottom:4px; }
@@ -353,7 +367,8 @@
     <p class="hint">Cole a coluna de <b>códigos</b> e, abaixo, a de <b>quantidades</b> — na mesma ordem, uma por linha. As duas precisam ter o mesmo número de linhas.</p>
     <div id="import-solic-wrap" style="display:none">
       <label class="imp-lbl">Solicitante</label>
-      <input type="text" id="import-solic" placeholder="Ex.: Chefe da limpeza">
+      <input type="text" id="import-solic" placeholder="Ex.: Chefe da limpeza" list="lista-solic" autocomplete="off">
+      <datalist id="lista-solic"></datalist>
     </div>
     <label class="imp-lbl">Códigos dos itens</label>
     <textarea id="import-cods" rows="6" placeholder="001414002&#10;001449011&#10;005320004"></textarea>
@@ -370,11 +385,11 @@
 <div class="modal" id="modal-consumo">
   <div class="sheet">
     <h2 class="titulo">Consumo</h2>
-    <p class="hint">Saídas de materiais. Registre retiradas avulsas, lance a requisição da limpeza e gere a planilha para o chefe geral.</p>
+    <p class="hint">Saídas de materiais. Registre retiradas avulsas, lance a requisição da limpeza e, no fim da semana, envie a cada solicitante o resumo do que ele retirou.</p>
     <button class="btn btn-green" style="width:100%;padding:13px;margin-bottom:10px" onclick="openSaida()">+ Registrar saída avulsa</button>
     <div class="row-btns" style="margin-bottom:14px">
       <button class="btn btn-grey" onclick="openImport('consumo')">Lançar requisição</button>
-      <button class="btn btn-fields" style="margin:0" onclick="openRelatorio()">Gerar planilha</button>
+      <button class="btn btn-fields" style="margin:0" onclick="openRelatorio()">Resumo p/ requisição</button>
     </div>
     <h3 class="titulo" style="font-size:14px;color:var(--verde-escuro);margin-bottom:6px">Saídas recentes (<span id="consumo-count">0</span>)</h3>
     <div id="consumo-list"></div>
@@ -398,7 +413,7 @@
     <label class="imp-lbl">Quantidade</label>
     <input type="number" id="saida-qtd" inputmode="numeric" min="0" placeholder="Quantidade retirada">
     <label class="imp-lbl">Solicitante</label>
-    <input type="text" id="saida-solic" placeholder="Nome de quem solicitou">
+    <input type="text" id="saida-solic" placeholder="Nome de quem solicitou" list="lista-solic" autocomplete="off">
     <label class="imp-lbl">Data e hora da retirada</label>
     <input type="datetime-local" id="saida-data">
     <label class="imp-lbl">Observação (opcional)</label>
@@ -413,15 +428,27 @@
 <!-- Modal: Gerar planilha (relatório de consumo) -->
 <div class="modal" id="modal-relatorio">
   <div class="sheet">
-    <h2 class="titulo">Gerar planilha</h2>
-    <p class="hint">Soma o consumo por item no período e gera um arquivo Excel (.xlsx) com código, descrição e quantidade — pronto para o chefe geral.</p>
-    <div style="display:flex;gap:10px">
-      <div style="flex:1"><label class="imp-lbl">De</label><input type="date" id="rel-de"></div>
-      <div style="flex:1"><label class="imp-lbl">Até</label><input type="date" id="rel-ate"></div>
+    <h2 class="titulo">Resumo para requisição</h2>
+    <p class="hint">Soma por código o que a pessoa retirou, para ela abrir a requisição no sistema e dar baixa no estoque. Depois de enviar, marque como enviadas para não entrarem de novo.</p>
+    <label class="imp-lbl">Solicitante</label>
+    <select id="rel-solic" onchange="renderResumo()"></select>
+    <div class="rel-modo">
+      <label><input type="radio" name="rel-modo" value="pendentes" checked onchange="renderResumo()"> Só o que ainda não foi enviado</label>
+      <label><input type="radio" name="rel-modo" value="periodo" onchange="renderResumo()"> Por período</label>
     </div>
+    <div id="rel-periodo" style="display:none;gap:10px">
+      <div style="flex:1"><label class="imp-lbl">De</label><input type="date" id="rel-de" onchange="renderResumo()"></div>
+      <div style="flex:1"><label class="imp-lbl">Até</label><input type="date" id="rel-ate" onchange="renderResumo()"></div>
+    </div>
+    <div id="rel-previa"></div>
     <div class="row-btns">
-      <button class="btn btn-grey" onclick="closeModal('relatorio')">Cancelar</button>
-      <button class="btn btn-green" onclick="gerarPlanilha()">Baixar Excel</button>
+      <button class="btn btn-zap" onclick="enviarResumoWhatsApp()">WhatsApp</button>
+      <button class="btn btn-fields" style="margin:0" onclick="gerarPlanilha()">Baixar Excel</button>
+    </div>
+    <button class="btn btn-green" id="rel-marcar" style="width:100%;margin-top:10px" onclick="marcarResumoEnviado()">Marcar como enviadas</button>
+    <p class="hint" id="rel-aviso-backend" style="display:none;margin-top:8px">Para marcar como enviadas, publique a versão nova do backend (Apps Script → Implantar → Nova versão).</p>
+    <div class="row-btns">
+      <button class="btn btn-grey" onclick="closeModal('relatorio')">Fechar</button>
     </div>
   </div>
 </div>
@@ -444,16 +471,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=47"></script>
-<script src="./js/search.js?v=47"></script>
-<script src="./js/sync.js?v=47"></script>
-<script src="./js/regras.js?v=47"></script>
-<script src="./js/rota.js?v=47"></script>
+<script src="./js/utils.js?v=48"></script>
+<script src="./js/search.js?v=48"></script>
+<script src="./js/sync.js?v=48"></script>
+<script src="./js/regras.js?v=48"></script>
+<script src="./js/rota.js?v=48"></script>
+<script src="./js/consumo.js?v=48"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v47';
+const APP_VERSION = 'v48';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1226,7 +1254,7 @@ function renderSeguro_(){
 
 // Operações que pararam de ser reenviadas (ver MAX_FALHAS em syncOnce_): lista no ⚙️.
 function descreverOp_(op){
-  const nomes={ item:'Dados do item', images:'Envio de foto', deleteImage:'Exclusão de foto', consumo:'Saída de consumo', deleteConsumo:'Remoção de saída' };
+  const nomes={ item:'Dados do item', images:'Envio de foto', deleteImage:'Exclusão de foto', consumo:'Saída de consumo', deleteConsumo:'Remoção de saída', marcarEnviado:'Marcação de envio para requisição' };
   const it=op.codigo!=null ? items.find(i=>i.codigo===op.codigo) : null;
   return (nomes[op.type]||op.type) + (op.codigo!=null ? ' — '+op.codigo+(it?' '+it.descricao:'') : '');
 }
@@ -1567,21 +1595,41 @@ async function clearPick(){ if(await confirmDialog('Isso vai remover todos os it
 /* ---------- Consumo (saídas de materiais) ---------- */
 // Carrega do servidor (com cache) e mescla com lançamentos pendentes da fila
 async function loadConsumo(){
-  let base=[];
+  let base=[], recursos=null;
   if(navigator.onLine && scriptUrl){
     try{
       const res=await fetch(scriptUrl+'?action=consumo&token='+encodeURIComponent(authToken()), { method:'GET' });
       const json=await res.json();
-      if(json.ok){ base=json.rows||[]; await idbPut('kv',{ k:'consumoSnap', rows:base }); }
+      if(json.ok){
+        base=json.rows||[]; recursos=json.recursos||[];
+        await idbPut('kv',{ k:'consumoSnap', rows:base, recursos });
+      }
     }catch(e){}
   }
-  if(!base.length){ const sn=await idbGet('kv','consumoSnap'); if(sn&&sn.rows) base=sn.rows; }
+  if(!base.length || recursos===null){
+    const sn=await idbGet('kv','consumoSnap');
+    if(sn){ if(!base.length && sn.rows) base=sn.rows; if(recursos===null) recursos=sn.recursos||[]; }
+  }
+  consumoRecursos=recursos||[];
   const queue=await idbAll('queue');
   const delIds=new Set();
   queue.forEach(op=>{ if(op.type==='deleteConsumo') delIds.add(op.cid); });
   base=base.filter(r=>!delIds.has(r.id));
   queue.forEach(op=>{ if(op.type==='consumo'){ op.entries.forEach(e=> base.push(Object.assign({ pending:true }, e))); } });
+  // marcações de envio ainda na fila valem já na tela (REQ-07, offline)
+  queue.forEach(op=>{
+    if(op.type!=='marcarEnviado') return;
+    const alvo=new Set(op.ids);
+    base.forEach(r=>{ if(alvo.has(r.id)) r.enviadoEm = op.desmarcar ? '' : (r.enviadoEm || op.quando); });
+  });
   consumo=base;
+  preencherSugestoesSolicitante_();
+}
+let consumoRecursos=[];          // o que o backend no ar sabe fazer no consumo (ex.: 'marcarEnviado')
+// REQ-11: sugere os nomes já usados, para a soma não se dividir entre grafias diferentes
+function preencherSugestoesSolicitante_(){
+  const dl=document.getElementById('lista-solic'); if(!dl) return;
+  dl.innerHTML=solicitantes(consumo).map(p=>'<option value="'+esc(p.nome)+'">').join('');
 }
 async function refreshConsumo(){ await loadConsumo(); renderConsumo(); }
 function renderConsumo(){
@@ -1595,6 +1643,7 @@ function renderConsumo(){
         <div class="pk-desc">${esc(e.descricao)}</div>
         <div class="pk-qty">Cód: ${esc(e.codigo)} · Qtd: ${esc(e.quantidade)} · ${esc(e.solicitante||'—')}${e.pending?' · <span class="badge-pend">pendente</span>':''}</div>
         <div class="pk-qty">${esc(fmtDateTime(e.dataHora))}${e.observacao?(' · '+esc(e.observacao)):''}</div>
+        ${e.enviadoEm?`<div class="pk-qty"><span class="badge-env">enviado ${esc(fmtDateTime(e.enviadoEm).slice(0,5))}</span> <button class="btn-link" data-act="desmarcarConsumo" data-id="${esc(e.id)}">desfazer envio</button></div>`:''}
       </div>
       <button class="pk-del" data-act="delConsumo" data-id="${esc(e.id)}" title="Remover lançamento">${ICON_TRASH}</button>`;
     el.appendChild(d);
@@ -1681,43 +1730,129 @@ async function salvarSaida(){
 }
 
 /* ---------- Gerar planilha (Excel) ---------- */
+/* ---------- Resumo para requisição (ver .specs/features/resumo-requisicao) ----------
+   Escolhe a pessoa → soma por código o que ela retirou (resumirSaidas, em js/consumo.js)
+   → WhatsApp ou Excel → marca as saídas como enviadas para não entrarem de novo. */
 async function openRelatorio(){
   await loadConsumo();
+  const sel=document.getElementById('rel-solic');
+  const pessoas=solicitantes(consumo);
+  const anterior=sel.value || (await idbGet('kv','resumoSolic')||{}).nome || '';
+  sel.innerHTML='<option value="">Todos os solicitantes</option>'+
+    pessoas.map(p=>'<option value="'+esc(p.nome)+'">'+esc(p.nome)+' ('+p.total+')</option>').join('');
+  // volta na última pessoa escolhida (no dia a dia é quase sempre a mesma)
+  const achou=pessoas.find(p=>p.chave===chaveSolicitante(anterior));
+  sel.value=achou?achou.nome:'';
   const last=await idbGet('kv','lastReport');
   let de;
   if(last && last.ate){ const d=new Date(last.ate+'T00:00:00'); d.setDate(d.getDate()+1); de=ymd(d); }
   else { const d=new Date(); d.setDate(d.getDate()-7); de=ymd(d); }
   document.getElementById('rel-de').value=de;
   document.getElementById('rel-ate').value=ymd(new Date());
+  renderResumo();
   openModal('relatorio');
 }
+
+// Lê os filtros da tela e devolve { resumo, solicitante } — ou { erro }.
+function resumoAtual_(){
+  const solicitante=document.getElementById('rel-solic').value;
+  const modo=(document.querySelector('input[name="rel-modo"]:checked')||{}).value||'pendentes';
+  const filtro={ solicitante, modo };
+  if(modo==='periodo'){
+    const de=document.getElementById('rel-de').value, ate=document.getElementById('rel-ate').value;
+    if(!de||!ate) return { erro:'Escolha as duas datas (De e Até).' };
+    filtro.ini=new Date(de+'T00:00:00').getTime(); filtro.fim=new Date(ate+'T23:59:59').getTime();
+    if(filtro.ini>filtro.fim) return { erro:'A data inicial está depois da final.' };
+  }
+  return { resumo:resumirSaidas(consumo, filtro), solicitante, modo };
+}
+
+function renderResumo(){
+  const modo=(document.querySelector('input[name="rel-modo"]:checked')||{}).value;
+  document.getElementById('rel-periodo').style.display = modo==='periodo' ? 'flex' : 'none';
+  const el=document.getElementById('rel-previa');
+  const r=resumoAtual_();
+  const podeMarcar=consumoRecursos.includes('marcarEnviado');
+  document.getElementById('rel-aviso-backend').style.display = podeMarcar ? 'none' : 'block';
+  const btnMarcar=document.getElementById('rel-marcar');
+  btnMarcar.style.display = podeMarcar ? '' : 'none';                    // REQ-10
+  if(r.erro){ el.innerHTML='<p class="tot">'+esc(r.erro)+'</p>'; btnMarcar.disabled=true; return; }
+  const { linhas, saidas, ids }=r.resumo;
+  const pendentesNoResumo=consumo.filter(s=>ids.includes(s.id) && !s.enviadoEm).length;
+  btnMarcar.disabled = !pendentesNoResumo;
+  btnMarcar.textContent = pendentesNoResumo ? 'Marcar '+pendentesNoResumo+' retirada(s) como enviadas' : 'Nada a marcar';
+  if(!linhas.length){
+    el.innerHTML='<p class="tot">'+(r.modo==='pendentes'?'Nada pendente de envio para esta escolha. 👍':'Nenhuma retirada no período.')+'</p>';
+    return;
+  }
+  el.innerHTML='<table>'+linhas.map(l=>'<tr><td>'+esc(l.codigo)+'</td><td>'+esc(l.descricao)+'</td><td class="q">'+esc(l.qtd)+'</td></tr>').join('')+'</table>'+
+    '<div class="tot">'+linhas.length+' item(ns) · '+saidas+' retirada(s)</div>';
+}
+
+// REQ-05: abre o WhatsApp com o texto (o usuário escolhe o contato lá).
+async function enviarResumoWhatsApp(){
+  const r=resumoAtual_();
+  if(r.erro){ alertDialog(r.erro, {title:'Resumo para requisição'}); return; }
+  if(!r.resumo.linhas.length){ alertDialog('Não há itens neste resumo.', {title:'Resumo para requisição'}); return; }
+  await idbPut('kv',{ k:'resumoSolic', nome:r.solicitante });
+  window.open('https://wa.me/?text='+encodeURIComponent(textoResumo(r.resumo, r.solicitante)), '_blank');
+  perguntarMarcar_(r);
+}
+
+// REQ-06: Excel só com o resumo exibido (código como texto).
 async function gerarPlanilha(){
-  const de=document.getElementById('rel-de').value, ate=document.getElementById('rel-ate').value;
-  if(!de||!ate){ alertDialog('Escolha as duas datas (De e Até).', {title:'Gerar planilha'}); return; }
-  const ini=new Date(de+'T00:00:00').getTime(), fim=new Date(ate+'T23:59:59').getTime();
-  if(ini>fim){ alertDialog('A data inicial está depois da final.', {title:'Gerar planilha'}); return; }
+  const r=resumoAtual_();
+  if(r.erro){ alertDialog(r.erro, {title:'Resumo para requisição'}); return; }
+  const rows=r.resumo.linhas;
+  if(!rows.length){ alertDialog('Não há itens neste resumo.', {title:'Resumo para requisição'}); return; }
   if(typeof XLSX==='undefined'){ alertDialog('A biblioteca de Excel ainda não carregou. Conecte à internet uma vez para baixá-la e tente novamente.', {title:'Excel indisponível'}); return; }
-  // soma por código no período
-  const map={};
-  consumo.forEach(e=>{
-    const ts=Date.parse(e.dataHora); if(isNaN(ts)||ts<ini||ts>fim) return;
-    if(!map[e.codigo]) map[e.codigo]={ codigo:e.codigo, descricao:e.descricao, qtd:0 };
-    map[e.codigo].qtd += Number(e.quantidade)||0;
-  });
-  const rows=Object.values(map).sort((a,b)=> natCmp(a.codigo,b.codigo));
-  if(!rows.length){ alertDialog('Nenhuma saída no período selecionado.', {title:'Gerar planilha'}); return; }
   const aoa=[['Código','Descrição','Quantidade']];
   rows.forEach(l=> aoa.push([String(l.codigo), l.descricao, l.qtd]));
   const ws=XLSX.utils.aoa_to_sheet(aoa);
   rows.forEach((l,i)=>{ const c=ws['A'+(i+2)]; if(c){ c.t='s'; c.v=String(l.codigo); } }); // código como texto
   ws['!cols']=[{wch:14},{wch:60},{wch:12}];
   const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Consumo');
-  const nome='consumo_'+de+'_a_'+ate+'.xlsx';
+  XLSX.utils.book_append_sheet(wb, ws, 'Requisição');
+  const quem=(r.solicitante||'todos').replace(/[^\wÀ-ſ-]+/g,'_').slice(0,30);
+  const nome='requisicao_'+quem+'_'+ymd(new Date())+'.xlsx';
   XLSX.writeFile(wb, nome);
-  await idbPut('kv', { k:'lastReport', ate });
-  _pendingAlert={ msg:rows.length+' item(ns) no período. Arquivo "'+nome+'" gerado — veja seus downloads para enviar ao chefe geral.', opts:{ title:'Planilha gerada' } };
-  closeModal('relatorio');
+  await idbPut('kv',{ k:'resumoSolic', nome:r.solicitante });
+  if(r.modo==='periodo') await idbPut('kv', { k:'lastReport', ate:document.getElementById('rel-ate').value });
+  perguntarMarcar_(r, 'Arquivo "'+nome+'" gerado (veja seus downloads).');
+}
+
+// Depois de enviar, oferece marcar — sem marcar sozinho: o envio pode ter falhado.
+async function perguntarMarcar_(r, prefixo){
+  if(!consumoRecursos.includes('marcarEnviado')) return;
+  const ids=consumo.filter(s=>r.resumo.ids.includes(s.id) && !s.enviadoEm).map(s=>s.id);
+  if(!ids.length) return;
+  const ok=await confirmDialog((prefixo?prefixo+'\n\n':'')+'Marcar estas '+ids.length+' retirada(s) como enviadas para requisição?\nElas deixam de aparecer no resumo de pendentes.',
+    { title:'Marcar como enviadas', okText:'Marcar' });
+  if(ok) await marcarEnviado_(ids, false);
+}
+
+async function marcarResumoEnviado(){
+  const r=resumoAtual_();
+  if(r.erro) return;
+  const ids=consumo.filter(s=>r.resumo.ids.includes(s.id) && !s.enviadoEm).map(s=>s.id);
+  if(!ids.length) return;
+  if(!await confirmDialog('Marcar '+ids.length+' retirada(s) como enviadas para requisição?', { title:'Marcar como enviadas', okText:'Marcar' })) return;
+  await marcarEnviado_(ids, false);
+}
+
+async function desmarcarConsumo(id){
+  if(!consumoRecursos.includes('marcarEnviado')) return;
+  if(!await confirmDialog('Desfazer o envio desta retirada? Ela volta ao resumo de pendentes.', { title:'Desfazer envio', okText:'Desfazer' })) return;
+  await marcarEnviado_([id], true);
+}
+
+// REQ-07/09: enfileira (funciona offline) e atualiza a tela na hora.
+async function marcarEnviado_(ids, desmarcar){
+  await enqueue({ type:'marcarEnviado', ids, desmarcar, quando:new Date().toISOString() });
+  await loadConsumo();
+  renderConsumo();
+  if(document.getElementById('modal-relatorio').classList.contains('open')) renderResumo();
+  if(navigator.onLine) syncNow();
 }
 
 /* ---------- Utils ---------- */
@@ -1761,7 +1896,7 @@ function setupDelegation(){
   });
   bindClick('pick-search-results', { addToPick:d=>addToPick(d.codigo) });
   bindClick('saida-res',           { selSaida:d=>selSaida(d.codigo) });
-  bindClick('consumo-list',        { delConsumo:d=>delConsumo(d.id) });
+  bindClick('consumo-list',        { delConsumo:d=>delConsumo(d.id), desmarcarConsumo:d=>desmarcarConsumo(d.id) });
   bindClick('cfg-parados',         { retomarOp:d=>retomarOp_(Number(d.opid)), descartarOp:d=>descartarOp_(Number(d.opid)) });
   // render adiado enquanto a pessoa digitava num card (ver renderSeguro_)
   document.getElementById('item-list').addEventListener('focusout', ()=>{
