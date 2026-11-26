@@ -186,6 +186,14 @@
   .pk-loc{ font-size:11px; font-weight:bold; color:#fff; background:var(--verde); padding:2px 8px; border-radius:5px; display:inline-block; margin-bottom:3px; }
   .pk-desc{ font-size:14px; font-weight:bold; line-height:1.25; }
   .pk-qty{ font-size:12px; color:var(--cinza-500); }
+  /* Rota de separação: paradas numeradas (ver .specs/features/rota-separacao) */
+  .rota-ordem{ display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:12px; color:var(--cinza-500); }
+  .rota-ordem input{ flex:1; margin:0; padding:6px 8px; font-size:13px; }
+  .rota-resumo{ font-size:12px; color:var(--cinza-500); margin:0 0 4px; }
+  .pk-parada{ display:flex; align-items:center; gap:8px; margin-top:12px; padding:6px 8px; background:var(--cinza-100); border-radius:6px; font-size:13px; font-weight:bold; color:var(--verde-escuro); }
+  .pk-parada .num{ background:var(--verde-escuro); color:#fff; border-radius:12px; min-width:24px; text-align:center; padding:1px 7px; font-size:12px; }
+  .pk-parada.ok{ opacity:.55; }
+  .pk-parada.sem{ background:#fff4e5; color:#8a5300; }
   .pk-del{ background:none; border:none; color:var(--vermelho); cursor:pointer; padding:6px; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
 
   #loading{ text-align:center; padding:50px 20px; color:var(--cinza-500); }
@@ -300,7 +308,7 @@
 <div class="modal" id="modal-pick">
   <div class="sheet">
     <h2 class="titulo">Lista de separação</h2>
-    <p class="hint">Adicione itens e quantidades. A rota é ordenada por localização para otimizar a coleta.</p>
+    <p class="hint">Adicione itens e quantidades. A rota mostra as paradas na ordem do caminho: corredor (letra) e depois o número do espaço.</p>
     <button class="btn btn-fields" style="margin-top:0;margin-bottom:14px" onclick="openImport()">Importar requisição</button>
     <div class="field-scan" style="margin-bottom:12px">
       <input type="text" id="pick-search" placeholder="Buscar por descrição, código, cód. de barras ou localização…" oninput="renderPickSearch()" autocomplete="off" style="margin-bottom:0">
@@ -308,6 +316,10 @@
     </div>
     <div id="pick-search-results" style="max-height:180px; overflow-y:auto; margin-bottom:12px"></div>
     <h3 class="titulo" style="font-size:14px; color:var(--verde-escuro); margin-bottom:6px">Rota de coleta (<span id="pick-count">0</span>)</h3>
+    <div class="rota-ordem">
+      <label for="rota-ordem">Ordem dos corredores</label>
+      <input type="text" id="rota-ordem" placeholder="Ex.: P, E, B" autocomplete="off" onchange="salvarOrdemRota()" title="Letras das localizações, na ordem em que você anda pelo almoxarifado. Em branco = ordem alfabética.">
+    </div>
     <div id="pick-list"></div>
     <div class="row-btns" style="margin-top:16px">
       <button class="btn btn-grey" onclick="clearPick()">Limpar</button>
@@ -432,15 +444,16 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=46"></script>
-<script src="./js/search.js?v=46"></script>
-<script src="./js/sync.js?v=46"></script>
-<script src="./js/regras.js?v=46"></script>
+<script src="./js/utils.js?v=47"></script>
+<script src="./js/search.js?v=47"></script>
+<script src="./js/sync.js?v=47"></script>
+<script src="./js/regras.js?v=47"></script>
+<script src="./js/rota.js?v=47"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v46';
+const APP_VERSION = 'v47';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1503,19 +1516,45 @@ async function doImportConsumo(){
   closeModal('import');
   if(entries.length) await enqueueConsumo(entries);
 }
+// Ordem das letras dos corredores (ex.: "P, E, B"), guardada neste aparelho (ROTA-02).
+const ROTA_ORDEM_KEY='almox.rotaOrdem';
+function salvarOrdemRota(){
+  localStorage.setItem(ROTA_ORDEM_KEY, document.getElementById('rota-ordem').value.trim());
+  renderPick();
+}
+// Rota de coleta: paradas numeradas na ordem física (montarRota em js/rota.js, testada).
+// A lista `pick` NÃO é reordenada: marcar um item não embaralha o caminho (ROTA-07).
 function renderPick(){
-  // rota otimizada: ordena pela localização (ordem natural sequencial)
-  pick.sort((a,b)=> (a.checked-b.checked) || natCmp(a.localizacao,b.localizacao) || natCmp(a.descricao,b.descricao));
   const el=document.getElementById('pick-list'); el.innerHTML='';
   document.getElementById('pick-count').textContent=pick.length;
+  const campoOrdem=document.getElementById('rota-ordem');
+  if(document.activeElement!==campoOrdem) campoOrdem.value=localStorage.getItem(ROTA_ORDEM_KEY)||'';
   if(!pick.length){ el.innerHTML='<p class="hint">Nenhum item na lista ainda.</p>'; return; }
-  pick.forEach((p,idx)=>{
+  // ROTA-06: localização atual do cadastro (pode ter mudado depois da importação)
+  const rota=montarRota(pick, campoOrdem.value, p=>{ const it=items.find(i=>i.codigo===p.codigo); return it?it.localizacao:undefined; });
+  const linha=(p,local)=>{
+    const idx=pick.indexOf(p);
     const d=document.createElement('div'); d.className='pick-item'+(p.checked?' checked':'');
     d.innerHTML=`<input type="checkbox" class="pk-check" ${p.checked?'checked':''} onchange="togglePick(${idx})">
-      <div class="pk-body"><span class="pk-loc">${esc(p.localizacao)||'s/ local'}</span><div class="pk-desc">${esc(p.descricao)}</div><div class="pk-qty">Qtd: ${p.qtd}</div></div>
+      <div class="pk-body">${local?'':'<span class="pk-loc" style="background:#c77700">sem local</span>'}<div class="pk-desc">${esc(p.descricao)}</div><div class="pk-qty">Cód. ${esc(p.codigo)} · Qtd: <b>${esc(p.qtd)}</b></div></div>
       <button class="pk-del" onclick="delPick(${idx})" title="Remover item">${ICON_TRASH}</button>`;
     el.appendChild(d);
+  };
+  const resumo=document.createElement('p'); resumo.className='rota-resumo';
+  resumo.textContent=rota.total+' parada(s) · '+rota.concluidas+' concluída(s)'+(rota.semLocal.length?' · '+rota.semLocal.length+' sem localização':'');
+  el.appendChild(resumo);
+  rota.paradas.forEach(par=>{
+    const h=document.createElement('div'); h.className='pk-parada'+(par.concluida?' ok':'');
+    h.innerHTML=`<span class="num">${par.numero}ª</span><span>${esc(par.local)}</span><span style="margin-left:auto">${par.concluida?'✓':par.itens.length+' item(ns)'}</span>`;
+    el.appendChild(h);
+    par.itens.forEach(p=>linha(p,true));
   });
+  if(rota.semLocal.length){                                   // ROTA-04: no fim, destacados
+    const h=document.createElement('div'); h.className='pk-parada sem';
+    h.innerHTML='<span>Sem localização — procurar</span>';
+    el.appendChild(h);
+    rota.semLocal.forEach(p=>linha(p,false));
+  }
 }
 function togglePick(i){ pick[i].checked=!pick[i].checked; savePick(); renderPick(); }
 async function delPick(i){
