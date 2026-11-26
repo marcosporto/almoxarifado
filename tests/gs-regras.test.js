@@ -386,3 +386,80 @@ describe('getSheet_ — achar a aba Estoque', () => {
     assert.deepEqual(g.ss.abas.map(a => a.getName()), ['Autorizados', 'Estoque']);
   });
 });
+
+describe('resumo para requisição — marcar saídas como enviadas (.specs/features/resumo-requisicao)', () => {
+  const saida = (id, qtd) => ({ id, dataHora: '2026-11-24T10:00:00', codigo: '14591011', descricao: 'RODO', quantidade: qtd, solicitante: 'José (manutenção)' });
+  const COL = 9;
+  function comSaidas() {
+    const amb = ambiente({ estoque: [RODO] });
+    amb.enviar({ action: 'addConsumo', entries: [saida('c1', 2), saida('c2', 1), saida('c3', 4)] });
+    amb.consumo = () => amb.g.ss.aba('Consumo');
+    return amb;
+  }
+
+  test('REQ-13: a aba Consumo ganha a coluna "Enviado para requisição" e as saídas novas a deixam vazia', () => {
+    const { consumo } = comSaidas();
+    assert.equal(consumo().celula(1, COL), 'Enviado para requisição');
+    assert.equal(consumo().celula(2, COL), '');
+  });
+
+  test('REQ-13: aba antiga com 8 colunas recebe o cabeçalho novo sem mexer nas linhas', () => {
+    const antigas = [['ID', 'Data da Saída', 'Código Interno', 'Descrição', 'Quantidade', 'Solicitante', 'Observações', 'Registrado por'],
+      ['velha', '2026-01-01', '1', 'X', 3, 'Ana', '', 'a@udesc.br']];
+    const amb = ambiente({ estoque: [RODO], consumo: antigas });
+    amb.enviar({ action: 'marcarEnviado', ids: ['nada'] });
+    const aba = amb.g.ss.aba('Consumo');
+    assert.equal(aba.celula(1, COL), 'Enviado para requisição');
+    assert.deepEqual(aba.dados[1].slice(0, 8), antigas[1]);
+  });
+
+  test('REQ-07: marcar grava a data só nas saídas pedidas', () => {
+    const { enviar, consumo } = comSaidas();
+    const r = enviar({ action: 'marcarEnviado', ids: ['c1', 'c3'] });
+    assert.equal(r.ok, true);
+    assert.equal(r.alterados, 2);
+    assert.ok(consumo().celula(2, COL) instanceof Date || Object.prototype.toString.call(consumo().celula(2, COL)) === '[object Date]');
+    assert.equal(consumo().celula(3, COL), '');
+    assert.notEqual(consumo().celula(4, COL), '');
+  });
+
+  test('REQ-08: marcar de novo mantém a data do primeiro envio', () => {
+    const { enviar, consumo } = comSaidas();
+    enviar({ action: 'marcarEnviado', ids: ['c1'] });
+    const primeira = consumo().celula(2, COL);
+    const r = enviar({ action: 'marcarEnviado', ids: ['c1'] });
+    assert.equal(r.alterados, 0);
+    assert.equal(consumo().celula(2, COL), primeira);
+  });
+
+  test('REQ-09: desmarcar limpa a data', () => {
+    const { enviar, consumo } = comSaidas();
+    enviar({ action: 'marcarEnviado', ids: ['c1'] });
+    assert.equal(enviar({ action: 'marcarEnviado', ids: ['c1'], desmarcar: true }).alterados, 1);
+    assert.equal(consumo().celula(2, COL), '');
+  });
+
+  test('REQ-07: o app recebe a data de envio de volta ao ler o consumo', () => {
+    const { gs, enviar } = comSaidas();
+    enviar({ action: 'marcarEnviado', ids: ['c2'] });
+    const r = require('./helpers/google-falso.js').get(gs, { token: 'tok-ok', action: 'consumo' });
+    const porId = Object.fromEntries(r.rows.map(x => [x.id, x.enviadoEm]));
+    assert.equal(porId.c1, '');
+    assert.notEqual(porId.c2, '');
+  });
+
+  test('REQ-10: a resposta do consumo diz que o backend sabe marcar', () => {
+    const { gs } = comSaidas();
+    const r = require('./helpers/google-falso.js').get(gs, { token: 'tok-ok', action: 'consumo' });
+    assert.deepEqual([...r.recursos], ['marcarEnviado']);
+  });
+
+  test('marcar exige login, roda sob a trava e recusa lista vazia', () => {
+    const { g, gs, enviar } = comSaidas();
+    assert.match(post(gs, { action: 'marcarEnviado', ids: ['c1'] }).error, /unauthorized/);
+    assert.equal(enviar({ action: 'marcarEnviado', ids: [] }).ok, false);
+    const antes = g.trava.pegas;
+    enviar({ action: 'marcarEnviado', ids: ['c1'] });
+    assert.equal(g.trava.pegas, antes + 1);
+  });
+});
