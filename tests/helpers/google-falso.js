@@ -64,6 +64,11 @@ class IntervaloFalso {
   // que parece número vira número (perde zeros à esquerda; acima de 15 dígitos perde
   // precisão) e um texto começando com "=" vira fórmula. É isso que os testes precisam pegar.
   setValues(m) {
+    // Como o Sheets: a matriz precisa ter exatamente o tamanho do intervalo.
+    if (m.length !== this.nLinhas || m.some(r => r.length !== this.nColunas)) {
+      throw new Error('The number of columns in the data does not match the number of columns in the range. ' +
+        'The data has ' + (m[0] ? m[0].length : 0) + ' but the range has ' + this.nColunas + '.');
+    }
     m.forEach((row, i) => {
       const r = this.linha - 1 + i;
       while (this.aba.dados.length <= r) this.aba.dados.push([]);
@@ -177,7 +182,7 @@ function googleFalso({ abas = {}, propriedades = {}, dono = 'dono@udesc.br', tok
       setProperty: (k, v) => { props[k] = String(v); }
     }) },
     MailApp: { sendEmail: (para, assunto, corpo) => emails.push({ para, assunto, corpo }) },
-    Session: { getEffectiveUser: () => ({ getEmail: () => dono }) },
+    Session: { getEffectiveUser: () => ({ getEmail: () => dono }), getScriptTimeZone: () => 'America/Sao_Paulo' },
     Utilities: {
       DigestAlgorithm: { MD5: 'md5', SHA_256: 'sha256' },
       Charset: { UTF_8: 'utf8' },
