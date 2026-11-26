@@ -81,6 +81,7 @@
     if (op.type === 'deleteImage')   return { action: 'deleteImage', codigo: op.codigo, url: op.url };
     if (op.type === 'consumo')       return { action: 'addConsumo', entries: op.entries };
     if (op.type === 'deleteConsumo') return { action: 'deleteConsumo', id: op.cid };
+    if (op.type === 'marcarEnviado') return { action: 'marcarEnviado', ids: op.ids, desmarcar: !!op.desmarcar };
     return { action: 'uploadImages', codigo: op.codigo, images: op.images, opKey: op.opKey };
   }
 
