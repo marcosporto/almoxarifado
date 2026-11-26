@@ -46,6 +46,7 @@ Colunas **posicionais** (sem sistema de aliases) — a ordem é fixa, definida e
 | Solicitante | Quem pediu o material. Preenchido no app ao registrar a saída. |
 | Observações | Texto livre sobre o lançamento. Preenchido no app. |
 | Registrado por | E-mail de quem registrou a saída (login com Google). Gravado automaticamente pelo backend. |
+| Enviado para requisição | Data em que a saída foi enviada ao solicitante para ele abrir a requisição no sistema (botão "Marcar como enviadas" do Resumo para requisição). Vazio = ainda não enviada. Apagar a data faz a saída voltar ao resumo de pendentes. Coluna acrescentada sozinha em 2026-11-26. |
 
 ## Outras abas (não são dados do app)
 
