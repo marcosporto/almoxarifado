@@ -103,9 +103,16 @@ peça solta, ou simplesmente não saber como o item está escrito na planilha.
 acrescente essas palavras na coluna **Palavras-chave** daquele item, direto na planilha.
 Daí em diante ele passa a ser encontrado — por foto **e** por busca digitada.
 
-### Observação sobre a rota de separação
-A ordenação é alfanumérica natural: `Gaveta 1, Gaveta 2 … Prateleira 1, Prateleira 2, Prateleira 10`.
-Se quiser uma ordem física específica (ex.: prateleiras antes das gavetas), nomeie a localização com um prefixo de ordem, ex.: `01 - Prateleira 1`, `02 - Gaveta 1`. Me avise se preferir uma ordem fixa configurável.
+### Rota de separação
+Em **Separação → Importar requisição**, cole os códigos e as quantidades. A lista vira uma
+**rota com paradas numeradas** (1ª, 2ª, 3ª…), uma por espaço, na ordem do caminho:
+- dentro de cada corredor (a **letra** da localização), pelo **número** do espaço:
+  `P – 001`, `P – 004`, `P – 010`…;
+- os corredores seguem a ordem do campo **Ordem dos corredores** (ex.: `P, E, B`), que fica
+  guardado no aparelho. Em branco, a ordem é alfabética. Letras fora da lista vêm no fim;
+- itens do mesmo espaço ficam juntos na mesma parada; itens **sem localização** vão para o
+  fim, em "Sem localização — procurar";
+- marcar um item não muda a ordem; a parada ganha ✓ quando todos os itens dela foram pegos.
 
 ---
 
