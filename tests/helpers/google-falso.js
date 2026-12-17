@@ -186,6 +186,8 @@ function googleFalso({ abas = {}, propriedades = {}, dono = 'dono@udesc.br', tok
     Utilities: {
       DigestAlgorithm: { MD5: 'md5', SHA_256: 'sha256' },
       Charset: { UTF_8: 'utf8' },
+      getUuid: () => crypto.randomUUID(),
+      computeHmacSha256Signature: (v, k) => [...crypto.createHmac('sha256', k).update(String(v), 'utf8').digest()],
       computeDigest: (alg, s) => [...crypto.createHash(alg).update(String(s), 'utf8').digest()],
       base64EncodeWebSafe: bytes => Buffer.from(bytes.map(b => b & 255)).toString('base64url'),
       formatDate: d => new Date(d).toISOString(),

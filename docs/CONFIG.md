@@ -20,6 +20,7 @@ do script → Adicionar propriedade**. Trocar uma propriedade **não exige** nov
 | `OPENROUTER_IMAGE_MODEL` | Não | Modelo do tratamento de foto. Padrão: `google/gemini-2.5-flash-image` | — |
 | `ALERTA_EMAIL` | Não | Para onde vão os e-mails de erro. Padrão: o dono do script | `almoxarifado@udesc.br` |
 | `AMBIENTE` | Só no teste | `teste` marca a planilha de **teste** (selo TESTE no app; libera os dados fictícios). **Não crie na produção** | `teste` |
+| `SESSAO_SEGREDO` | Automática | Chave que assina o login de 30 dias. **Apagar derruba todas as sessões** (todos entram de novo) | (gerado) |
 | `IMG_FOLDER_ID` | Automática | Pasta das fotos no Drive. Criada sozinha no primeiro envio | (id gerado) |
 | `BACKUP_FOLDER_ID` | Automática | Pasta dos backups. Criada sozinha no primeiro backup | (id gerado) |
 

@@ -105,7 +105,14 @@
     return { aberto: !!aberto, valores };
   }
 
-  const api = { natCmp, normCod, norm, escapeRe_, fmtDate, ymd, esc, fmtDateTime, fmtUnidade, criarLimitador, rascunhoDoCard };
+  // Pede passe novo quando o atual ainda é o crachá do Google (ou já tem mais de 1 dia).
+  function precisaRenovar(sessao, agoraSeg) {
+    if (!sessao || !sessao.token) return false;
+    if (String(sessao.token).indexOf('s1|') !== 0) return true;
+    return Number(sessao.exp) - agoraSeg < 29 * 86400;
+  }
+
+  const api = { precisaRenovar, natCmp, normCod, norm, escapeRe_, fmtDate, ymd, esc, fmtDateTime, fmtUnidade, criarLimitador, rascunhoDoCard };
 
   // No navegador: vira global, como era antes. No Node: vira export.
   Object.assign(global, api);

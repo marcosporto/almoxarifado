@@ -481,17 +481,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=50"></script>
-<script src="./js/search.js?v=50"></script>
-<script src="./js/sync.js?v=50"></script>
-<script src="./js/regras.js?v=50"></script>
-<script src="./js/rota.js?v=50"></script>
-<script src="./js/consumo.js?v=50"></script>
+<script src="./js/utils.js?v=51"></script>
+<script src="./js/search.js?v=51"></script>
+<script src="./js/sync.js?v=51"></script>
+<script src="./js/regras.js?v=51"></script>
+<script src="./js/rota.js?v=51"></script>
+<script src="./js/consumo.js?v=51"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v50';
+const APP_VERSION = 'v51';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -736,6 +736,20 @@ const saveSession  = (s)=> idbPut('kv', Object.assign({ k:'session' }, s));
 const getSessionDb = ()=> idbGet('kv','session');
 const clearSession = ()=> idbDel('kv','session');
 
+// Troca o crachá do Google (vence em ~1 h) pelo passe do app, e renova o passe a cada dia de
+// uso. Falha em silêncio: sem rede ou com backend antigo, segue com o que já tem.
+async function renovarSessao_(){
+  const atual = session;
+  if(!atual || !scriptUrl || !navigator.onLine || !precisaRenovar(atual, Date.now()/1000)) return;
+  try{
+    const res = await fetch(scriptUrl,{ method:'POST', body:JSON.stringify({ action:'sessao', token:atual.token }) });
+    const json = await res.json();
+    if(!json.ok || !json.sessao || session !== atual) return;   // saiu ou trocou de conta no meio
+    session = Object.assign({}, atual, { token:json.sessao, exp:json.exp });
+    await saveSession(session);
+  }catch(e){}
+}
+
 // Chamado pelo Google quando o usuário entra: guarda a sessão e abre o app.
 async function handleCredentialResponse(resp){
   const token = resp.credential; const p = parseJwt(token);
@@ -819,6 +833,7 @@ async function loadData(){
       if(isAuthError(json)){ handleAuthError(json); return; }
       throw new Error(json.error || 'Resposta inválida');
     }
+    renovarSessao_();
     // mescla com edições locais ainda não sincronizadas (preserva o que está na fila)
     marcarAmbiente_(json.ambiente);
     items = await mergeWithPending(json.rows);
@@ -1268,6 +1283,7 @@ async function afterSync_({ lastErr, failed, netDown, authProblem, novosParados 
   if(document.getElementById('modal-config').classList.contains('open')) renderParados_();
   if(document.getElementById('modal-consumo').classList.contains('open')) refreshConsumo();
   if(authProblem){ showLogin('Sua sessão expirou. Entre novamente para sincronizar.'); return; }
+  renovarSessao_();
   if(failed){
     const m = netDown
       ? 'Conexão instável. O que faltou será sincronizado quando a rede estabilizar.'

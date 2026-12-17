@@ -510,6 +510,7 @@ function parseYmd_(s) {
 function verifyToken_(token) {
   token = String(token || '');
   if (!token) throw new Error('unauthorized');
+  if (token.indexOf('s1|') === 0) return verificarSessao_(token);   // passe do próprio app
 
   var cache = CacheService.getScriptCache();
   // Chave = hash do token INTEIRO. Antes eram só os últimos 48 caracteres: qualquer texto
@@ -537,6 +538,35 @@ function verifyToken_(token) {
   // até 5 minutos, mas nunca além da validade do próprio token
   cache.put(ckey, JSON.stringify(user), Math.min(300, restante));
   return user;
+}
+
+/* Sessão do app — o crachá do Google vence em ~1 h. Depois do login o app troca o crachá por um
+ * passe assinado aqui, válido por SESSAO_DIAS e renovado a cada uso. A aba Autorizados continua
+ * sendo conferida em TODA requisição; apagar SESSAO_SEGREDO derruba todas as sessões.
+ * Formato: s1|validade|e-mail|nome|assinatura */
+var SESSAO_DIAS = 30;
+
+function assinarSessao_(dados) {
+  var props = PropertiesService.getScriptProperties();
+  var segredo = props.getProperty('SESSAO_SEGREDO');
+  if (!segredo) {
+    segredo = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('SESSAO_SEGREDO', segredo);
+  }
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(dados, segredo, Utilities.Charset.UTF_8));
+}
+
+function criarSessao_(user) {
+  var exp = Math.floor(Date.now() / 1000) + SESSAO_DIAS * 86400;
+  var dados = ['s1', exp, encodeURIComponent(user.email), encodeURIComponent(user.name || '')].join('|');
+  return { ok: true, sessao: dados + '|' + assinarSessao_(dados), exp: exp };
+}
+
+function verificarSessao_(token) {
+  var p = token.split('|');
+  if (p.length !== 5 || p[4] !== assinarSessao_(p.slice(0, 4).join('|'))) throw new Error('unauthorized');
+  if (!(Number(p[1]) > Date.now() / 1000)) throw new Error('unauthorized');
+  return { email: decodeURIComponent(p[2]), name: decodeURIComponent(p[3]) };
 }
 
 // Confere se o e-mail está na aba "Autorizados" (coluna E-mail).
@@ -679,6 +709,9 @@ function doPost(e) {
 
     var auth = requireAuth_(body.token);   // bloqueia gravação sem crachá válido + autorizado
     body._email = auth.email;              // e-mail do autor, para registrar autoria
+
+    // Cria/renova o passe do app. Não toca na planilha, por isso fica fora do lock.
+    if (action === 'sessao') return jsonOut_(criarSessao_(auth));
 
     // A busca por foto NÃO grava nada e a chamada à IA leva alguns segundos. Por isso ela
     // fica FORA do lock, e o waitLock só acontece depois daqui: segurar o lock durante uma
