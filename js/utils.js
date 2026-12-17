@@ -94,7 +94,20 @@
     };
   }
 
-  const api = { natCmp, normCod, norm, escapeRe_, fmtDate, ymd, esc, fmtDateTime, fmtUnidade, criarLimitador };
+  // O que guardar de um card antes de a lista ser redesenhada (MAIS-02): se o painel "Mais campos"
+  // estava aberto e quais campos têm texto diferente do que veio do cadastro. `campos` é uma lista
+  // de { id, value, defaultValue } (o defaultValue de um input é o atributo value do HTML, ou seja,
+  // o valor do cadastro). Devolve null quando não há nada a guardar.
+  function rascunhoDoCard(campos, aberto) {
+    const valores = {};
+    (campos || []).forEach((c) => {
+      if (c && c.id && String(c.value) !== String(c.defaultValue)) valores[c.id] = c.value;
+    });
+    if (!aberto && !Object.keys(valores).length) return null;
+    return { aberto: !!aberto, valores };
+  }
+
+  const api = { natCmp, normCod, norm, escapeRe_, fmtDate, ymd, esc, fmtDateTime, fmtUnidade, criarLimitador, rascunhoDoCard };
 
   // No navegador: vira global, como era antes. No Node: vira export.
   Object.assign(global, api);
