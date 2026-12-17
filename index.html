@@ -380,6 +380,10 @@
       <input type="text" id="import-solic" placeholder="Ex.: Chefe da limpeza" list="lista-solic" autocomplete="off">
       <datalist id="lista-solic"></datalist>
     </div>
+    <label class="btn btn-fields" style="display:block;text-align:center;margin:0 0 12px">📷 Ler requisição por foto
+      <input type="file" accept="image/*" style="display:none" onchange="lerRequisicaoFoto(this)">
+    </label>
+    <p class="hint" id="import-foto-msg" role="status"></p>
     <label class="imp-lbl">Códigos dos itens</label>
     <textarea id="import-cods" rows="6" placeholder="001414002&#10;001449011&#10;005320004"></textarea>
     <label class="imp-lbl">Quantidades</label>
@@ -481,17 +485,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=53"></script>
-<script src="./js/search.js?v=53"></script>
-<script src="./js/sync.js?v=53"></script>
-<script src="./js/regras.js?v=53"></script>
-<script src="./js/rota.js?v=53"></script>
-<script src="./js/consumo.js?v=53"></script>
+<script src="./js/utils.js?v=54"></script>
+<script src="./js/search.js?v=54"></script>
+<script src="./js/sync.js?v=54"></script>
+<script src="./js/regras.js?v=54"></script>
+<script src="./js/rota.js?v=54"></script>
+<script src="./js/consumo.js?v=54"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v53';
+const APP_VERSION = 'v54';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1432,6 +1436,37 @@ function _fotoOcupado(on){
 
 // Fluxo: tira a foto → comprime → manda ao backend → a IA devolve palavras → a busca procura.
 // Espelha o scanSearch() (ler código → preencher a busca), com a IA no meio.
+// Foto da requisição → preenche Códigos e Quantidades. Nada entra na lista sem a pessoa conferir.
+let _reqFotoSeq=0;
+async function lerRequisicaoFoto(input){
+  const file=input.files && input.files[0]; input.value='';
+  if(!file) return;
+  const aviso=t=>{ document.getElementById('import-foto-msg').textContent=t; };
+  if(!navigator.onLine){ aviso('A leitura por foto precisa de internet.'); return; }
+  const seq=++_reqFotoSeq;
+  aviso('Lendo a requisição…');
+  const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(), 60000);
+  try{
+    const data=(await compress(file, 2000, 0.8)).split(',')[1];   // texto miúdo pede imagem maior
+    const res=await fetch(scriptUrl,{ method:'POST', signal:ctl.signal,
+      body:JSON.stringify({ action:'lerRequisicao', token:authToken(), image:{ data, mime:'image/jpeg' } }) });
+    const json=await res.json();
+    if(seq!==_reqFotoSeq) return;
+    if(!json.ok){
+      if(isAuthError(json)){ handleAuthError(json); return; }
+      aviso(/desconhecida/i.test(json.error||'') ? 'O Apps Script ainda não foi atualizado para ler fotos.' : (json.error||'Falha na leitura.'));
+      return;
+    }
+    // Acrescenta ao que já houver: uma requisição longa pode vir em duas fotos.
+    const juntar=(id, linhas)=>{ const el=document.getElementById(id); el.value=[el.value.trim()].concat(linhas).filter(Boolean).join('\n'); };
+    juntar('import-cods', json.itens.map(i=>i.codigo));
+    juntar('import-qts', json.itens.map(i=>String(i.quantidade)));
+    aviso(json.itens.length+' item(ns) lido(s)'+(json.ilegiveis?', '+json.ilegiveis+' linha(s) ilegível(is)':'')+'. Confira com o papel antes de adicionar.');
+  }catch(e){
+    if(seq===_reqFotoSeq) aviso('A leitura falhou (rede lenta?). Tente de novo.');
+  }finally{ clearTimeout(timer); }
+}
+
 async function buscarPorFoto(input){
   const file = input && input.files && input.files[0];
   if(input) input.value='';            // permite escolher a MESMA foto de novo depois
@@ -1552,6 +1587,7 @@ async function addToPick(codigo){
 
 /* ---------- Importar requisição (duas colunas: códigos e quantidades) ---------- */
 function openImport(target){
+  _reqFotoSeq++; document.getElementById('import-foto-msg').textContent='';
   importTarget = target || 'pick';
   document.getElementById('import-cods').value='';
   document.getElementById('import-qts').value='';

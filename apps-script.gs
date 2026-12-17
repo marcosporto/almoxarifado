@@ -717,6 +717,8 @@ function doPost(e) {
     // fica FORA do lock, e o waitLock só acontece depois daqui: segurar o lock durante uma
     // busca travaria a sincronização de todos os outros usuários enquanto a IA responde.
     if (action === 'buscarPorFoto') return jsonOut_(buscarPorFoto_(body));
+    // Leitura da requisição por foto: também não grava nada.
+    if (action === 'lerRequisicao') return jsonOut_(lerRequisicao_(body));
     // Relato de erro do app: só acrescenta uma linha na aba Erros, então também fica fora do lock.
     if (action === 'logErro') return jsonOut_(logErroApp_(body));
     // Foto: o tratamento por IA pode levar minutos. uploadImages_ pega o lock por conta
@@ -2110,4 +2112,51 @@ function gerarDadosFicticiosMenu() {
       'Só funciona na planilha de TESTE. Continuar?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
   var r = gerarDadosFicticios_();
   ui.alert('Gerar dados fictícios', r.ok ? r.itens + ' itens fictícios criados.' : r.error, ui.ButtonSet.OK);
+}
+
+/* ------------------------------------------------------------------ */
+/* Requisição por foto — lê "Cód. Bem" e "Qtd. Solicitada"            */
+/* ------------------------------------------------------------------ */
+
+var PROMPT_REQUISICAO = 'A imagem mostra uma requisição de materiais em forma de tabela. ' +
+  'Para cada linha de item, copie o código da coluna "Cód. Bem" (só dígitos, mantendo os zeros ' +
+  'à esquerda) e o número da coluna "Qtd. Solicitada". Não use "Qtd. Autorizada", "Qtd. Liberada", ' +
+  'consumo nem valores. Se um código ou quantidade estiver ilegível, pule a linha e some 1 em ' +
+  '"ilegiveis". Nunca invente. Responda só com JSON: ' +
+  '{"itens":[{"codigo":"006092003","quantidade":1}],"ilegiveis":0}';
+
+function lerRequisicao_(body) {
+  var img = body.image;
+  if (!img || !img.data) return { ok: false, error: 'Nenhuma foto recebida.' };
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('GEMINI_API_KEY');
+  if (!key) return { ok: false, error: 'Leitura por foto indisponível: falta a GEMINI_API_KEY.' };
+  var model = props.getProperty('GEMINI_VISION_MODEL') || GEMINI_TEXT_MODEL;
+  var falha = { ok: false, error: 'Não consegui ler a requisição. Tire outra foto, mais de perto e sem reflexo.' };
+
+  var resp = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({
+      contents: [{ parts: [{ text: PROMPT_REQUISICAO }, { inline_data: { mime_type: img.mime || 'image/jpeg', data: img.data } }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0 }
+    })
+  });
+  if (resp.getResponseCode() !== 200) return falha;
+
+  var obj;
+  try {
+    var json = JSON.parse(resp.getContentText());
+    obj = JSON.parse(primeiroObjetoJson_(json.candidates[0].content.parts[0].text));
+  } catch (e) { return falha; }
+
+  var itens = [], ilegiveis = Number(obj && obj.ilegiveis) || 0;
+  ((obj && obj.itens) || []).forEach(function (it) {
+    var codigo = String((it && it.codigo) || '').replace(/\s+/g, '');
+    var qtd = Number(it && it.quantidade);
+    if (/^\d+$/.test(codigo) && qtd > 0) itens.push({ codigo: codigo, quantidade: qtd });
+    else ilegiveis++;
+  });
+  if (!itens.length) return falha;
+  return { ok: true, itens: itens, ilegiveis: ilegiveis };
 }
