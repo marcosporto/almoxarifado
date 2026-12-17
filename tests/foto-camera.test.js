@@ -12,8 +12,11 @@ test('botão de câmera abre a câmera, sem multiple (CAM-01)', () => {
   assert.ok(!/\smultiple\b/.test(camera[0]));
 });
 
-test('botão de galeria aceita várias imagens (CAM-02)', () => {
-  const galeria = inputs.filter((i) => !i.includes('capture'));
-  assert.strictEqual(galeria.length, 1);
-  assert.ok(/\smultiple\b/.test(galeria[0]));
+test('o cartão não tem botão de galeria (CAM-02)', () => {
+  assert.strictEqual(inputs.length, 1);
+});
+
+test('ler requisição por foto abre a câmera (CAM-03)', () => {
+  const req = html.match(/<input type="file"[^>]*lerRequisicaoFoto[^>]*>/)[0];
+  assert.ok(req.includes('capture="environment"'));
 });

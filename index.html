@@ -131,11 +131,11 @@
   .obs-input:focus{ border-color:var(--verde); }
 
   .actions{ display:flex; gap:8px; align-items:stretch; }
-  .qty-input{ flex:1; min-width:0; padding:12px 4px; border:1.5px solid var(--cinza-300); border-radius:10px; font-size:18px; text-align:center; outline:none; font-family:inherit; }
+  .qty-input{ flex:1; min-width:0; padding:12px; border:1.5px solid var(--cinza-300); border-radius:10px; font-size:18px; text-align:center; outline:none; font-family:inherit; }
   .qty-input:focus{ border-color:var(--verde); }
   .btn{ border:none; border-radius:10px; font-size:14px; font-weight:bold; cursor:pointer; font-family:inherit; }
-  .btn-photo{ flex:0 0 auto; width:44px; background:var(--cinza-50); border:1.5px solid var(--cinza-300); font-size:20px; display:flex; align-items:center; justify-content:center; }
-  .btn-conf{ flex:0 0 auto; padding:0 12px; background:var(--verde-acao); color:#fff; }
+  .btn-photo{ flex:0 0 auto; width:52px; background:var(--cinza-50); border:1.5px solid var(--cinza-300); font-size:20px; display:flex; align-items:center; justify-content:center; }
+  .btn-conf{ flex:0 0 auto; padding:0 18px; background:var(--verde-acao); color:#fff; }
   .btn-conf.done{ background:var(--verde-escuro); }
   .card-msg{ font-size:13px; color:var(--cinza-500); text-align:center; min-height:15px; margin-top:6px; }
 
@@ -381,7 +381,7 @@
       <datalist id="lista-solic"></datalist>
     </div>
     <label class="btn btn-fields" style="display:block;text-align:center;margin:0 0 12px">📷 Ler requisição por foto
-      <input type="file" accept="image/*" style="display:none" onchange="lerRequisicaoFoto(this)">
+      <input type="file" accept="image/*" capture="environment" style="display:none" onchange="lerRequisicaoFoto(this)">
     </label>
     <p class="hint" id="import-foto-msg" role="status"></p>
     <label class="imp-lbl">Códigos dos itens</label>
@@ -485,17 +485,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=56"></script>
-<script src="./js/search.js?v=56"></script>
-<script src="./js/sync.js?v=56"></script>
-<script src="./js/regras.js?v=56"></script>
-<script src="./js/rota.js?v=56"></script>
-<script src="./js/consumo.js?v=56"></script>
+<script src="./js/utils.js?v=57"></script>
+<script src="./js/search.js?v=57"></script>
+<script src="./js/sync.js?v=57"></script>
+<script src="./js/regras.js?v=57"></script>
+<script src="./js/rota.js?v=57"></script>
+<script src="./js/consumo.js?v=57"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v56';
+const APP_VERSION = 'v57';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1010,9 +1010,6 @@ function card(it){
       <input class="qty-input" id="qty-${esc(it.codigo)}" type="number" inputmode="numeric" min="0" placeholder="Conferido" value="${fisico==null?'':fisico}">
       <label class="btn btn-photo" title="Tirar foto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
         <input type="file" accept="image/*" capture="environment" style="display:none" data-act="pickPhotos" data-codigo="${esc(it.codigo)}">
-      </label>
-      <label class="btn btn-photo" title="Escolher da galeria"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg>
-        <input type="file" accept="image/*" multiple style="display:none" data-act="pickPhotos" data-codigo="${esc(it.codigo)}">
       </label>
       <button class="btn btn-conf${it.inventariado?' done':''}" data-act="confirmInv" data-codigo="${esc(it.codigo)}">${it.inventariado?'✓ Feito':'Confirmar'}</button>
     </div>
