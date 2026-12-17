@@ -72,12 +72,10 @@
   }
 
   // "1.0 - PECA" -> "Unid.: PECA" (mostra só o nome da unidade de distribuição).
-  // Pega o trecho DEPOIS do último hífen — ver a ressalva em tests/utils.test.js
-  // sobre unidades cujo próprio nome contém hífen.
+  // Tira só o código numérico do começo: hífen que faz parte do nome ("CAIXA C-10") fica.
   function fmtUnidade(u) {
     if (!u) return '';
-    const p = String(u).split('-');
-    const nome = (p.length > 1 ? p[p.length - 1] : p[0]).trim();
+    const nome = String(u).replace(/^\s*(\d+([.,]\d+)?)?\s*-/, '').trim();
     return nome ? 'Unid.: ' + nome : '';
   }
 
