@@ -233,6 +233,35 @@ describe('fotos — enviar e excluir', () => {
     assert.equal(cel(2, 'Imagens'), a.urls[0]);
   });
 
+  test('a IA trata a foto SEM o lock: outro aparelho grava no meio do envio', () => {
+    const { g, gs, enviar, cel } = ambiente({ estoque: [RODO] });
+    let durante;
+    gs.tratarImagemIA_ = () => {
+      durante = {
+        presos: g.trava.pegas - g.trava.soltas,
+        outro: enviar({ action: 'pushItem', codigo: '14591011', estoqueFisico: 7 }),
+        reenvio: enviar({ action: 'uploadImages', codigo: '14591011', images: [FOTO], opKey: 'k1' })
+      };
+      return null;
+    };
+    const r = enviar({ action: 'uploadImages', codigo: '14591011', images: [FOTO], opKey: 'k1' });
+    assert.equal(durante.presos, 0);
+    assert.equal(durante.outro.ok, true);
+    assert.equal(durante.reenvio.ok, false);   // o mesmo envio não é salvo duas vezes
+    assert.equal(r.ok, true);
+    assert.equal(cel(2, 'Conferido'), 7);
+    assert.equal(cel(2, 'Imagens'), r.urls[0]);
+    assert.equal(Object.keys(g.drive.arquivos).length, 1);
+  });
+
+  test('item que sai da planilha durante o tratamento: o arquivo vai para a lixeira', () => {
+    const { g, gs, est, enviar } = ambiente({ estoque: [RODO] });
+    gs.tratarImagemIA_ = () => { est().deleteRow(2); return null; };
+    const r = enviar({ action: 'uploadImages', codigo: '14591011', images: [FOTO], opKey: 'k3' });
+    assert.equal(r.ok, false);
+    assert.deepEqual(Object.values(g.drive.arquivos).map(x => x.lixeira), [true]);
+  });
+
   test('código inexistente é recusado ANTES de criar arquivo no Drive', () => {
     const { g, enviar } = ambiente({ estoque: [RODO] });
     const r = enviar({ action: 'uploadImages', codigo: '999', images: [FOTO], opKey: 'k2' });

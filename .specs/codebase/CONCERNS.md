@@ -63,9 +63,9 @@ Achados reais que ficaram fora dos lotes v40–v42 (os corrigidos estão no `STA
   transforma `0012345678905` em número (perde os zeros; acima de 15 dígitos perde precisão)
   e `3/4` em data; texto começando com `=` vira fórmula. Correção: `setNumberFormat('@')`
   antes de gravar essas colunas.~~
-- **`uploadImages_` segura o lock durante a IA** (com `TRATAR_FOTO=sim`, 10–60 s por foto):
-  os outros usuários podem tomar "Lock timeout". Correção: chamar a IA e criar o arquivo
-  antes do lock; travar só para gravar a célula e o cache.
+- ~~**`uploadImages_` segura o lock durante a IA**~~ — ✅ corrigido no código em 2026-12-17: o
+  lock é pego só para ler e gravar a planilha. Vale depois de publicar a nova versão no Apps
+  Script. (Houve "Lock timeout" real em 01 e 02/12.)
 - **Fila não é amarrada ao usuário:** quem sai deixa a fila; o próximo a entrar a envia
   com o próprio e-mail na autoria.
 - **Foto guardada ~3 vezes no IndexedDB** (base64 na fila, preview na fila, `pendingImages`

@@ -686,10 +686,12 @@ function doPost(e) {
     if (action === 'buscarPorFoto') return jsonOut_(buscarPorFoto_(body));
     // Relato de erro do app: só acrescenta uma linha na aba Erros, então também fica fora do lock.
     if (action === 'logErro') return jsonOut_(logErroApp_(body));
+    // Foto: o tratamento por IA pode levar minutos. uploadImages_ pega o lock por conta
+    // própria, só nos instantes em que lê e grava a planilha.
+    if (action === 'uploadImages') return jsonOut_(uploadImages_(body));
 
     lock.waitLock(30000);
     if (action === 'pushItem')      return jsonOut_(pushItem_(body));
-    if (action === 'uploadImages')  return jsonOut_(uploadImages_(body));
     if (action === 'deleteImage')   return jsonOut_(deleteImage_(body));
     if (action === 'addConsumo')    return jsonOut_(addConsumo_(body));
     if (action === 'deleteConsumo') return jsonOut_(deleteConsumo_(body));
@@ -934,26 +936,41 @@ function tratarImagemIA_(base64, mime) {
 function uploadImages_(body) {
   if (!body.images || !body.images.length) return { ok: false, error: 'Nenhuma imagem recebida.' };
 
+  // Três passos, para a IA não segurar os outros aparelhos: (1) com lock, confere o envio e
+  // marca "em andamento"; (2) SEM lock, trata e salva no Drive; (3) com lock, anota os links.
+
   // Idempotência: se este mesmo envio (mesma "etiqueta") já foi processado, devolve as
   // URLs guardadas SEM salvar de novo — evita foto duplicada quando o app reenvia por ter
   // perdido a resposta numa rede móvel instável.
   var cache = CacheService.getScriptCache();
   var cacheKey = body.opKey ? ('img_' + body.opKey) : null;
-  if (cacheKey) {
-    var hit = cache.get(cacheKey);
-    if (hit) return { ok: true, codigo: String(body.codigo), urls: JSON.parse(hit), cached: true };
-  }
+  var andamentoKey = cacheKey ? (cacheKey + '_andamento') : null;
 
-  // Acha o item ANTES de criar arquivos: com o código fora da planilha, as fotos ficavam
+  var inicio = comLock_(function () {
+    if (cacheKey) {
+      var hit = cache.get(cacheKey);
+      if (hit) return { resposta: { ok: true, codigo: String(body.codigo), urls: JSON.parse(hit), cached: true } };
+      // Reenvio enquanto o primeiro ainda trata a foto: não salva duas vezes.
+      if (cache.get(andamentoKey)) return { resposta: { ok: false, error: 'Este envio ainda está em andamento.' } };
+    }
+
+    // Acha o item ANTES de criar arquivos: com o código fora da planilha, as fotos ficavam
   // soltas no Drive, sem vínculo com nada, e o app recebia ok e esquecia o envio.
-  var sheet = getSheet_();
-  var col = buildColMap_(sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]);
-  var rowIndex = col.codigo !== undefined ? findRowByCodigo_(sheet, col, body.codigo) : -1;
-  if (col.imagens === undefined) return { ok: false, error: 'Coluna "Imagens" não encontrada.' };
-  if (rowIndex < 0) return { ok: false, error: 'Código não encontrado: ' + body.codigo };
+    var alvo = acharCelulaImagens_(body.codigo);
+    if (alvo.erro) return { resposta: { ok: false, error: alvo.erro } };
 
-  var folder = getImageFolder_();
+    var pasta = getImageFolder_();
+    // 6 min é o teto de uma execução do Apps Script: se ela morrer, a marca expira sozinha.
+    if (andamentoKey) cache.put(andamentoKey, '1', 360);
+    return { folder: pasta };
+  });
+  if (inicio.resposta) return inicio.resposta;
+
+  var folder = inicio.folder;
   var urls = [];
+  var arquivos = [];
+  var gravou = false;
+  try {
 
   var debugIA = []; // por foto: 'OK <modelo> — US$ <custo>' ou o motivo de ter usado a original
 
@@ -976,6 +993,7 @@ function uploadImages_(body) {
     var name = (img.name || (body.codigo + '_' + Date.now() + '_' + i)) + '.' + ext;
     var blob = Utilities.newBlob(Utilities.base64Decode(data), mime, name);
     var file = folder.createFile(blob);
+    arquivos.push(file);
     try {
       file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     } catch (shareErr) {
@@ -984,15 +1002,46 @@ function uploadImages_(body) {
     urls.push('https://drive.google.com/file/d/' + file.getId() + '/view');
   });
 
-  // Anexa às imagens já existentes do item (linha achada no início; estamos dentro do lock)
-  var cell = sheet.getRange(rowIndex, col.imagens + 1);
-  var existing = String(cell.getValue() || '').split(',').map(function (s) { return s.trim(); }).filter(String);
-  cell.setValue(existing.concat(urls).join(', '));
+    return comLock_(function () {
+      // Acha a linha de novo: a planilha pode ter mudado enquanto a IA trabalhava.
+      var alvo = acharCelulaImagens_(body.codigo);
+      if (alvo.erro) return { ok: false, error: alvo.erro };
+      var existing = String(alvo.celula.getValue() || '').split(',').map(function (s) { return s.trim(); }).filter(String);
+      alvo.celula.setValue(existing.concat(urls).join(', '));
+      gravou = true;
 
-  // Lembra o resultado desta etiqueta por 6h (cobre qualquer retentativa do app).
-  if (cacheKey) cache.put(cacheKey, JSON.stringify(urls), 21600);
+      // Lembra o resultado desta etiqueta por 6h (cobre qualquer retentativa do app).
+      if (cacheKey) cache.put(cacheKey, JSON.stringify(urls), 21600);
 
-  return { ok: true, codigo: String(body.codigo), urls: urls, _debugIA: debugIA };
+      return { ok: true, codigo: String(body.codigo), urls: urls, _debugIA: debugIA };
+    });
+  } finally {
+    // Sem o link na planilha, o arquivo ficaria solto no Drive (o app reenvia depois).
+    if (!gravou) arquivos.forEach(function (f) { try { f.setTrashed(true); } catch (e) {} });
+    if (andamentoKey) cache.remove(andamentoKey);
+  }
+}
+
+// Célula "Imagens" do item, lida na hora. Devolve { celula } ou { erro }.
+function acharCelulaImagens_(codigo) {
+  var sheet = getSheet_();
+  var col = buildColMap_(sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]);
+  if (col.imagens === undefined) return { erro: 'Coluna "Imagens" não encontrada.' };
+  var rowIndex = col.codigo !== undefined ? findRowByCodigo_(sheet, col, codigo) : -1;
+  if (rowIndex < 0) return { erro: 'Código não encontrado: ' + codigo };
+  return { celula: sheet.getRange(rowIndex, col.imagens + 1) };
+}
+
+// Roda fn com o lock do script. O flush vem ANTES de soltar (ver doPost).
+function comLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    return fn();
+  } finally {
+    try { SpreadsheetApp.flush(); } catch (e1) {}
+    try { lock.releaseLock(); } catch (e2) {}
+  }
 }
 
 /* ------------------------------------------------------------------ */
