@@ -198,7 +198,7 @@
   .confirm-sheet{ border-radius:16px; max-width:420px; max-height:none; padding:22px 20px 20px; }
   .confirm-sheet h2{ margin-bottom:8px; }
   .confirm-sheet .hint{ margin-bottom:18px; }
-  #confirm-msg{ white-space:pre-line; }   /* respeita quebras de linha das mensagens */
+  #confirm-msg{ white-space:pre-line; max-height:55vh; overflow-y:auto; }   /* respeita quebras de linha das mensagens */
   #reader{ width:100%; border-radius:12px; overflow:hidden; }
 
   /* Picking list */
@@ -485,17 +485,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=54"></script>
-<script src="./js/search.js?v=54"></script>
-<script src="./js/sync.js?v=54"></script>
-<script src="./js/regras.js?v=54"></script>
-<script src="./js/rota.js?v=54"></script>
-<script src="./js/consumo.js?v=54"></script>
+<script src="./js/utils.js?v=55"></script>
+<script src="./js/search.js?v=55"></script>
+<script src="./js/sync.js?v=55"></script>
+<script src="./js/regras.js?v=55"></script>
+<script src="./js/rota.js?v=55"></script>
+<script src="./js/consumo.js?v=55"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v54';
+const APP_VERSION = 'v55';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1035,6 +1035,7 @@ function card(it){
       </div>
       <div class="field"><label>Data de validade</label><input id="val-${esc(it.codigo)}" type="date" value="${esc(it.validade)}"></div>
       <button class="btn btn-fields" data-act="salvarCampos" data-codigo="${esc(it.codigo)}">Salvar campos</button>
+      <button class="btn btn-grey" style="width:100%;padding:11px;margin-top:8px" data-act="verHistorico" data-codigo="${esc(it.codigo)}">Ver histórico</button>
     </details>
 `;
   return d;
@@ -1465,6 +1466,18 @@ async function lerRequisicaoFoto(input){
   }catch(e){
     if(seq===_reqFotoSeq) aviso('A leitura falhou (rede lenta?). Tente de novo.');
   }finally{ clearTimeout(timer); }
+}
+
+async function verHistorico(codigo){
+  const titulo={ title:'Histórico do item '+codigo };
+  if(!navigator.onLine){ alertDialog('O histórico precisa de internet.', titulo); return; }
+  try{
+    const res=await fetch(scriptUrl+'?action=historico&codigo='+encodeURIComponent(codigo)+'&token='+encodeURIComponent(authToken()), { method:'GET' });
+    const json=await res.json();
+    if(!json.ok){ if(isAuthError(json)){ handleAuthError(json); return; } throw new Error(json.error); }
+    // backend antigo ignora a ação e devolve o estoque inteiro, sem "historico"
+    alertDialog(json.historico ? textoHistorico(json.historico) : 'O Apps Script ainda não foi atualizado para o histórico.', titulo);
+  }catch(e){ alertDialog('Não consegui carregar o histórico. Tente de novo.', titulo); }
 }
 
 async function buscarPorFoto(input){
@@ -1980,6 +1993,7 @@ function setupDelegation(){
     delPendingImage:   d=>delPendingImage(d.codigo, Number(d.opid)),
     scanInto:          d=>scanInto(d.input, d.kind),
     salvarCampos:      d=>salvarCampos(d.codigo),
+    verHistorico:      d=>verHistorico(d.codigo),
     confirmInv:        d=>confirmInv(d.codigo)
   });
   // a seleção de fotos é um <input type=file> (evento change, não click)

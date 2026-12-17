@@ -112,7 +112,17 @@
     return Number(sessao.exp) - agoraSeg < 29 * 86400;
   }
 
-  const api = { precisaRenovar, natCmp, normCod, norm, escapeRe_, fmtDate, ymd, esc, fmtDateTime, fmtUnidade, criarLimitador, rascunhoDoCard };
+  // Histórico do item em texto, para o aviso na tela.
+  function textoHistorico(lista) {
+    if (!lista || !lista.length) return 'Nenhuma alteração registrada para este item.';
+    return lista.map(h => {
+      const quem = String(h.usuario || '').split('@')[0] || 'desconhecido';
+      const mudou = h.campo === 'Fotos' ? h.depois : (h.antes || '(vazio)') + ' → ' + (h.depois || '(vazio)');
+      return h.quando + ' · ' + quem + '\n' + h.campo + ': ' + mudou;
+    }).join('\n\n');
+  }
+
+  const api = { textoHistorico, precisaRenovar, natCmp, normCod, norm, escapeRe_, fmtDate, ymd, esc, fmtDateTime, fmtUnidade, criarLimitador, rascunhoDoCard };
 
   // No navegador: vira global, como era antes. No Node: vira export.
   Object.assign(global, api);

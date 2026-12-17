@@ -265,7 +265,7 @@ function getSheet_() {
   if (!sheet) {
     // Compatibilidade: usa a primeira aba que não seja de sistema e a renomeia para "Estoque".
     // Nunca as abas de sistema: renomear a "Autorizados" trancaria todo mundo fora do app.
-    var sistema = [CONSUMO_SHEET, AUTORIZADOS_SHEET, IMPORTAR_SHEET, ERROS_SHEET];
+    var sistema = [CONSUMO_SHEET, AUTORIZADOS_SHEET, IMPORTAR_SHEET, ERROS_SHEET, HISTORICO_SHEET];
     var all = ss.getSheets();
     for (var i = 0; i < all.length; i++) {
       if (sistema.indexOf(all[i].getName()) < 0) { sheet = all[i]; break; }
@@ -600,6 +600,7 @@ function doGet(e) {
     var p = (e && e.parameter) ? e.parameter : {};
     requireAuth_(p.token);                       // bloqueia leitura sem crachá válido + autorizado
     if (p.action === 'consumo') return jsonOut_(getConsumo_());
+    if (p.action === 'historico') return jsonOut_(getHistorico_(p.codigo));
     var sheet = getSheet_();
     var values = sheet.getDataRange().getValues();
     if (values.length < 1) return jsonOut_({ ok: true, rows: [], ambiente: ambiente_() });
@@ -771,6 +772,9 @@ function pushItem_(body) {
   var rowIndex = findRowByCodigo_(sheet, col, body.codigo);
   if (rowIndex < 0) return { ok: false, error: 'Código não encontrado: ' + body.codigo };
 
+  var larguraLinha = sheet.getLastColumn();
+  var linhaAntes = sheet.getRange(rowIndex, 1, 1, larguraLinha).getValues()[0];
+
   // grava cada campo SÓ se ele veio no corpo (atualização parcial)
   function setIf(key, colIdx, value) {
     if (colIdx !== undefined && body[key] !== undefined) {
@@ -827,6 +831,16 @@ function pushItem_(body) {
     sheet.getRange(rowIndex, col.conferidoPor + 1).setValue(body._email);
   }
 
+  // Histórico: só o que mudou de fato, então um reenvio não repete linhas.
+  var linhaDepois = sheet.getRange(rowIndex, 1, 1, larguraLinha).getValues()[0];
+  var mudancas = [];
+  CAMPOS_HISTORICO_.forEach(function (c) {
+    if (col[c[0]] === undefined) return;
+    var antes = textoHistorico_(linhaAntes[col[c[0]]]), depois = textoHistorico_(linhaDepois[col[c[0]]]);
+    if (antes !== depois) mudancas.push([c[1], antes, depois]);
+  });
+  registrarHistorico_(body._email, body.codigo, mudancas);
+
   return { ok: true, codigo: String(body.codigo) };
 }
 
@@ -863,7 +877,10 @@ function deleteImage_(body) {
         .filter(function (u) { return u; });
       var kept = antes.filter(function (u) { return driveIdFromUrl_(u) !== id; });
       eraDoItem = kept.length < antes.length;
-      if (eraDoItem) cell.setValue(kept.join(', '));
+      if (eraDoItem) {
+        cell.setValue(kept.join(', '));
+        registrarHistorico_(body._email, body.codigo, [['Fotos', body.url, 'foto excluída']]);
+      }
     }
   }
   if (eraDoItem) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {} }
@@ -1044,6 +1061,7 @@ function uploadImages_(body) {
       var existing = String(alvo.celula.getValue() || '').split(',').map(function (s) { return s.trim(); }).filter(String);
       alvo.celula.setValue(existing.concat(urls).join(', '));
       gravou = true;
+      registrarHistorico_(body._email, body.codigo, [['Fotos', '', urls.length + ' foto(s) adicionada(s)']]);
 
       // Lembra o resultado desta etiqueta por 6h (cobre qualquer retentativa do app).
       if (cacheKey) cache.put(cacheKey, JSON.stringify(urls), 21600);
@@ -2159,4 +2177,65 @@ function lerRequisicao_(body) {
   });
   if (!itens.length) return falha;
   return { ok: true, itens: itens, ilegiveis: ilegiveis };
+}
+
+/* ------------------------------------------------------------------ */
+/* Histórico de alterações — quem mudou o quê (aba "Histórico")       */
+/* ------------------------------------------------------------------ */
+
+var HISTORICO_SHEET = 'Histórico';
+var HISTORICO_HEADERS = ['Data/Hora', 'Usuário', 'Código Interno', 'Campo', 'Valor antigo', 'Valor novo'];
+var CAMPOS_HISTORICO_ = [['estoqueFisico', 'Conferido'], ['inventariado', 'Status do Inventário'],
+  ['localizacao', 'Localização'], ['codigoBarras', 'Código de Barras'], ['estoqueMinimo', 'Estoque Mínimo'],
+  ['validade', 'Data de Validade'], ['diasAviso', 'Dias para Aviso de Validade'], ['observacoes', 'Observações']];
+
+function dataBr_(d, comHora) {
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  var dia = p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();
+  return comHora ? dia + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) : dia;
+}
+
+function textoHistorico_(v) {
+  if (v === null || v === undefined) return '';
+  if (Object.prototype.toString.call(v) === '[object Date]') return dataBr_(v, false);
+  return String(v);
+}
+
+// mudancas: [[campo, antes, depois]]. Falha aqui NUNCA impede o salvamento do item.
+// Chamar com o lock do script preso.
+function registrarHistorico_(usuario, codigo, mudancas) {
+  if (!mudancas.length) return;
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName(HISTORICO_SHEET);
+    if (!sh) {
+      sh = ss.insertSheet(HISTORICO_SHEET);
+      sh.getRange(1, 1, 1, HISTORICO_HEADERS.length).setValues([HISTORICO_HEADERS]);
+      sh.setFrozenRows(1);
+    }
+    var agora = dataBr_(new Date(), true);
+    var linhas = mudancas.map(function (m) {
+      return [agora, String(usuario || ''), String(codigo), m[0], String(m[1]), String(m[2])];
+    });
+    var alvo = sh.getRange(sh.getLastRow() + 1, 1, linhas.length, HISTORICO_HEADERS.length);
+    alvo.setNumberFormat('@');   // código com zero à esquerda, e "=..." não vira fórmula
+    alvo.setValues(linhas);
+  } catch (e) {
+    console.warn('Histórico não gravado: ' + e);
+  }
+}
+
+// As 15 alterações mais recentes de um item.
+function getHistorico_(codigo) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HISTORICO_SHEET);
+  var lista = [];
+  if (sh && sh.getLastRow() > 1) {
+    var vals = sh.getRange(2, 1, sh.getLastRow() - 1, HISTORICO_HEADERS.length).getValues();
+    for (var i = vals.length - 1; i >= 0 && lista.length < 15; i--) {
+      if (String(vals[i][2]) !== String(codigo)) continue;
+      lista.push({ quando: textoHistorico_(vals[i][0]), usuario: String(vals[i][1]), campo: String(vals[i][3]),
+        antes: String(vals[i][4]), depois: String(vals[i][5]) });
+    }
+  }
+  return { ok: true, historico: lista };
 }

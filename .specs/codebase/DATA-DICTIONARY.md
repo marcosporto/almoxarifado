@@ -107,3 +107,7 @@ No app, o efeito só aparece na próxima sincronização.
 > Elas são aplicadas quando a mesclagem roda; colar dados por cima apaga as notas, e a mesclagem
 > seguinte as reaplica. As instruções completas também aparecem no aviso do menu
 > **1) Preparar aba "Importar"**.
+
+## Aba `Histórico`
+
+Criada sozinha na primeira alteração: Data/Hora, Usuário, Código Interno, Campo, Valor antigo, Valor novo. Não editar à mão (`features/historico/`).
