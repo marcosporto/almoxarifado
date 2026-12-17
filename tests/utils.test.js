@@ -242,13 +242,9 @@ describe('fmtUnidade — "1.0 - PECA" para "Unid.: PECA"', () => {
     assert.equal(fmtUnidade('-'), '');
   });
 
-  // ⚠️ DEFEITO CONHECIDO — ver .specs/codebase/CONCERNS.md.
-  // A função pega tudo depois do ÚLTIMO hífen. Se o nome da unidade tiver hífen,
-  // só o pedaço final aparece: "1.0 - CAIXA C-10" vira "Unid.: 10", que engana
-  // quem está conferindo estoque. Corrigir = cortar no PRIMEIRO hífen. Não mudei
-  // junto com a extração de propósito: refatoração não deve alterar comportamento.
-  test('DEFEITO: perde parte do nome quando a unidade contém hífen', () => {
-    assert.equal(fmtUnidade('1.0 - CAIXA C-10'), 'Unid.: 10');   // deveria ser "CAIXA C-10"
+  test('mantém o hífen que faz parte do nome da unidade', () => {
+    assert.equal(fmtUnidade('1.0 - CAIXA C-10'), 'Unid.: CAIXA C-10');
+    assert.equal(fmtUnidade('CAIXA C-10'), 'Unid.: CAIXA C-10');   // sem código na frente
   });
 });
 

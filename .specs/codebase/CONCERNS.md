@@ -93,17 +93,8 @@ Achados reais que ficaram fora dos lotes v40–v42 (os corrigidos estão no `STA
   zeros ("0", "000") vira string vazia e passa a casar com código vazio. Corrigir isso
   é decisão de produto — o teste documenta o comportamento atual, não o aprova.
 
-**Unidade com hífen no nome aparece cortada na tela:**
-
-- Symptoms: um item com unidade `"1.0 - CAIXA C-10"` é exibido como `"Unid.: 10"`.
-- Files: `js/utils.js` → `fmtUnidade()`.
-- Root cause: a função corta no **último** hífen, não no primeiro.
-- Impact: quem confere estoque lê a unidade errada. Silencioso — não dá erro.
-- Fix approach: cortar no primeiro hífen. Antes de mudar, conferir na planilha real
-  se alguma unidade cadastrada tem hífen no nome (se nenhuma tiver, o defeito é
-  latente e a correção é barata).
-- Descoberto em 2026-09-26 ao escrever `tests/utils.test.js`; o teste atual fixa o
-  comportamento errado de propósito, para a correção aparecer como mudança consciente.
+~~**Unidade com hífen no nome aparece cortada na tela**~~ — ✅ corrigido em 2026-12-17 (v49):
+`fmtUnidade()` tira só o código numérico do começo.
 
 ## Dependencies at Risk
 
