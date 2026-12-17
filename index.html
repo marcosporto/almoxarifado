@@ -21,13 +21,14 @@
     --cinza-50:     #f3f5f4;
     --cinza-100:    #e7ebe9;
     --cinza-300:    #c4cdc8;
-    --cinza-500:    #6c7872;
+    --cinza-500:    #5b665f;
     --laranja:      #d98a00;  /* alerta de validade   */
     --branco:       #ffffff;
+    --verde-acao:   #0f7a42;  /* verde de botão com texto branco: 5,4:1 (o --verde da marca dá 3,7:1) */
   }
   *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
   /* Myriad Pro -> substituto oficial do manual: Verdana */
-  body{ font-family:Verdana,Geneva,'Segoe UI',sans-serif; background:var(--cinza-50); color:var(--preto); min-height:100vh; padding-bottom:84px; }
+  body{ font-family:Verdana,Geneva,'Segoe UI',sans-serif; background:var(--cinza-50); color:var(--preto); min-height:100vh; padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
   /* "Hero" (títulos condensados) -> aproximação com narrow/bold + caixa-alta */
   .titulo{ font-family:'Arial Narrow','Roboto Condensed',Impact,sans-serif; font-weight:bold; text-transform:uppercase; letter-spacing:.5px; }
 
@@ -39,20 +40,25 @@
   /* Ambiente de teste (AMB-02): faixa vermelha impossível de confundir com a produção */
   #selo-teste{ display:none; }
   body.ambiente-teste header{ background:#8b1a1a; }
-  body.ambiente-teste #selo-teste{ display:inline-block; background:#fff; color:#8b1a1a; font:bold 11px Verdana,sans-serif; letter-spacing:1px; padding:3px 7px; border-radius:4px; margin-left:8px; vertical-align:middle; }
-  header h1 small{ display:block; font-size:10px; font-weight:normal; letter-spacing:1px; opacity:.85; font-family:Verdana,sans-serif; text-transform:none; margin-top:3px; }
-  .icon-btn{ margin-left:auto; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.35); color:#fff; width:38px; height:38px; border-radius:9px; font-size:17px; cursor:pointer; flex:0 0 auto; }
+  body.ambiente-teste #selo-teste{ display:inline-block; background:#fff; color:#8b1a1a; font:bold 12px Verdana,sans-serif; letter-spacing:1px; padding:3px 7px; border-radius:4px; margin-left:8px; vertical-align:middle; }
+  header h1 small{ display:block; font-size:12px; font-weight:normal; letter-spacing:1px; opacity:.85; font-family:Verdana,sans-serif; text-transform:none; margin-top:3px; }
+  .icon-btn{ margin-left:auto; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.35); color:#fff; width:44px; height:44px; border-radius:10px; font-size:17px; cursor:pointer; flex:0 0 auto; }
+
+  .icon-btn{ display:flex; align-items:center; justify-content:center; padding:0; }
+  .icon-btn .ico{ width:24px; height:24px; }
+  /* No celular o subtítulo institucional não cabe com o botão de 44px; a logo já diz UDESC. */
+  @media (max-width:520px){ header h1 small{ display:none; } }
 
   /* IMPORTANTE: só o campo e os dois botões moram aqui. A barra de aviso da busca por foto
      fica FORA — se ficar dentro, o wrap cresce quando ela aparece e o "top:50%" dos botões
      passa a ser o meio do conjunto inteiro, jogando os botões por cima do aviso. */
   .search-wrap{ position:relative; margin-top:10px; }
-  #search-box{ width:100%; padding:12px 96px 12px 14px; border-radius:10px; border:none; font-size:16px; outline:none; font-family:inherit; }
+  #search-box{ width:100%; padding:16px 108px 16px 14px; border-radius:10px; border:none; font-size:16px; outline:none; font-family:inherit; }
   /* O "x" de limpar é do navegador e nasce pequeno demais para usar com a mão no almoxarifado. */
   #search-box::-webkit-search-cancel-button{ transform:scale(1.7); transform-origin:center; margin-left:12px; cursor:pointer; }
-  .search-scan{ position:absolute; right:6px; top:50%; transform:translateY(-50%); width:38px; height:38px; border:none; background:var(--verde); color:#fff; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .search-scan{ position:absolute; right:4px; top:50%; transform:translateY(-50%); width:44px; height:44px; border:none; background:var(--verde); color:#fff; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
   /* Buscar por foto: fica à esquerda do leitor de código, com o mesmo tamanho e cor. */
-  .search-foto{ position:absolute; right:50px; top:50%; transform:translateY(-50%); width:38px; height:38px; border:none; background:var(--verde); color:#fff; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .search-foto{ position:absolute; right:52px; top:50%; transform:translateY(-50%); width:44px; height:44px; border:none; background:var(--verde); color:#fff; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .search-foto.off{ opacity:.4; cursor:not-allowed; }      /* sem internet: a IA está na nuvem */
   .search-foto.busy{ opacity:.55; cursor:progress; }
   #foto-aviso{ margin-top:8px; font-size:13px; line-height:1.35; background:rgba(255,255,255,.16); color:#fff; padding:8px 10px; border-radius:8px; display:flex; gap:8px; align-items:flex-start; }
@@ -64,12 +70,12 @@
   .net-on{ background:var(--verde); } .net-off{ background:var(--vermelho); }
   #status-text{ color:var(--cinza-500); }
   #status-text b{ color:var(--verde-escuro); }
-  #sync-btn{ margin-left:auto; background:var(--verde); color:#fff; border:none; padding:8px 14px; border-radius:8px; font-size:13px; font-weight:bold; cursor:pointer; }
+  #sync-btn{ margin-left:auto; background:var(--verde-acao); color:#fff; border:none; padding:0 16px; min-height:44px; border-radius:10px; font-size:14px; font-weight:bold; cursor:pointer; }
   #sync-btn:disabled{ opacity:.5; }
-  .badge-pend{ background:var(--vermelho); color:#fff; border-radius:10px; padding:1px 7px; font-size:11px; font-weight:bold; }
+  .badge-pend{ background:var(--vermelho); color:#fff; border-radius:10px; padding:1px 7px; font-size:12px; font-weight:bold; }
   /* Resumo para requisição (ver .specs/features/resumo-requisicao) */
-  .badge-env{ background:var(--verde-escuro); color:#fff; border-radius:10px; padding:1px 7px; font-size:11px; font-weight:bold; }
-  .btn-zap{ background:#1f9e52; color:#fff; }
+  .badge-env{ background:var(--verde-escuro); color:#fff; border-radius:10px; padding:1px 7px; font-size:12px; font-weight:bold; }
+  .btn-zap{ background:var(--verde-acao); color:#fff; }
   .rel-modo{ display:flex; flex-direction:column; gap:6px; margin:10px 0; font-size:14px; }
   .rel-modo input{ width:auto; margin:0 6px 0 0; }
   #rel-previa{ margin:10px 0; max-height:260px; overflow-y:auto; border:1px solid var(--cinza-100); border-radius:8px; }
@@ -84,7 +90,7 @@
 
   /* ====== Filtros ====== */
   #filters{ display:flex; gap:8px; padding:10px 14px; overflow-x:auto; background:#fff; border-bottom:1px solid var(--cinza-100); }
-  .chip{ flex:0 0 auto; background:var(--cinza-50); border:1.5px solid var(--cinza-100); color:var(--cinza-500); padding:8px 14px; border-radius:20px; font-size:13px; font-weight:bold; cursor:pointer; white-space:nowrap; }
+  .chip{ flex:0 0 auto; background:var(--cinza-50); border:1.5px solid var(--cinza-100); color:var(--cinza-500); min-height:44px; padding:0 16px; border-radius:22px; font-size:14px; font-weight:bold; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; }
   .chip.active{ background:var(--verde-escuro); border-color:var(--verde-escuro); color:#fff; }
   .chip.loc.active{ background:var(--verde); border-color:var(--verde); }
 
@@ -94,21 +100,22 @@
   .card.done{ border-left-color:var(--verde); background:#f1faf4; }
   .card.alert-min{ border-left-color:var(--vermelho); }
   .card-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
-  .codes{ font-size:11px; color:var(--cinza-500); }
+  .codes{ font-size:12px; color:var(--cinza-500); }
   .codes b{ color:var(--verde-escuro); }
-  .loc-tag{ background:var(--verde-escuro); color:#fff; font-size:11px; font-weight:bold; padding:3px 9px; border-radius:6px; white-space:nowrap; flex:0 0 auto; }
-  .desc{ font-size:15.5px; font-weight:bold; line-height:1.3; margin:6px 0; }
-  .unit{ font-size:12px; color:var(--cinza-500); }
+  .loc-tag{ background:var(--verde-escuro); color:#fff; font-size:13px; font-weight:bold; padding:8px 12px; border-radius:8px; white-space:nowrap; flex:0 0 auto; position:relative; cursor:pointer; }
+  .loc-tag::after{ content:''; position:absolute; inset:-6px; }   /* área de toque de 44px sem engordar o selo */
+  .desc{ font-size:16px; font-weight:bold; line-height:1.3; margin:6px 0; }
+  .unit{ font-size:13px; color:var(--cinza-500); }
 
   .badges{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
-  .badge{ font-size:11px; font-weight:bold; padding:3px 9px; border-radius:6px; }
+  .badge{ font-size:12px; font-weight:bold; padding:4px 9px; border-radius:6px; }
   .badge.min{ background:#fdecec; color:var(--vermelho); }
-  .badge.val{ background:#fff4e0; color:var(--laranja); }
+  .badge.val{ background:#fff4e0; color:#8a5300; }   /* o laranja da marca dava 2,5:1 sobre este fundo */
   .badge.ok{ background:#e8f6ee; color:var(--verde-escuro); }
 
   .stocks{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:10px 0; }
   .sbox{ background:var(--cinza-50); border-radius:9px; padding:8px 4px; text-align:center; }
-  .sbox .lbl{ font-size:10px; color:var(--cinza-500); }
+  .sbox .lbl{ font-size:12px; color:var(--cinza-500); }
   .sbox .val{ font-size:20px; font-weight:bold; }
   .diff-neg .val{ color:var(--vermelho); }   /* falta */
   .diff-pos .val{ color:var(--verde); }       /* sobra */
@@ -120,7 +127,7 @@
   .thumb-wrap{ position:relative; display:inline-block; }
   .thumb-del{ position:absolute; top:-7px; right:-7px; width:23px; height:23px; padding:0; border-radius:50%; background:var(--vermelho); color:#fff; border:2px solid #fff; font-size:12px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(0,0,0,.3); }
 
-  .obs-input{ width:100%; padding:9px 11px; border:1.5px solid var(--cinza-300); border-radius:9px; font-size:14px; font-family:inherit; outline:none; margin-bottom:8px; }
+  .obs-input{ width:100%; padding:12px; border:1.5px solid var(--cinza-300); border-radius:10px; font-size:16px; font-family:inherit; outline:none; margin-bottom:8px; }
   .obs-input:focus{ border-color:var(--verde); }
 
   .actions{ display:flex; gap:8px; align-items:stretch; }
@@ -128,25 +135,25 @@
   .qty-input:focus{ border-color:var(--verde); }
   .btn{ border:none; border-radius:10px; font-size:14px; font-weight:bold; cursor:pointer; font-family:inherit; }
   .btn-photo{ flex:0 0 auto; width:52px; background:var(--cinza-50); border:1.5px solid var(--cinza-300); font-size:20px; display:flex; align-items:center; justify-content:center; }
-  .btn-conf{ flex:0 0 auto; padding:0 18px; background:var(--verde); color:#fff; }
+  .btn-conf{ flex:0 0 auto; padding:0 18px; background:var(--verde-acao); color:#fff; }
   .btn-conf.done{ background:var(--verde-escuro); }
-  .card-msg{ font-size:12px; color:var(--cinza-500); text-align:center; min-height:15px; margin-top:6px; }
+  .card-msg{ font-size:13px; color:var(--cinza-500); text-align:center; min-height:15px; margin-top:6px; }
 
-  .more{ margin:8px 0; border-top:1px dashed var(--cinza-100); padding-top:8px; }
-  .more>summary{ font-size:13px; font-weight:bold; color:var(--verde-escuro); cursor:pointer; list-style:none; padding:4px 0; }
+  .more{ margin:8px 0 0; border-top:1px dashed var(--cinza-100); padding-top:4px; scroll-margin-top:136px; }
+  .more>summary{ font-size:14px; font-weight:bold; color:var(--verde-escuro); cursor:pointer; list-style:none; min-height:44px; display:flex; align-items:center; }
   .more>summary::-webkit-details-marker{ display:none; }
-  .more>summary::before{ content:'▸ '; }
-  .more[open]>summary::before{ content:'▾ '; }
+  .more>summary::before{ content:'▸'; margin-right:8px; }
+  .more[open]>summary::before{ content:'▾'; }
   .more .field{ margin-top:8px; }
-  .more .field label{ display:block; font-size:11px; color:var(--cinza-500); margin-bottom:3px; }
-  .more .field input{ width:100%; padding:9px 11px; border:1.5px solid var(--cinza-300); border-radius:9px; font-size:14px; font-family:inherit; outline:none; }
+  .more .field label{ display:block; font-size:12px; color:var(--cinza-500); margin-bottom:3px; }
+  .more .field input{ width:100%; padding:12px; border:1.5px solid var(--cinza-300); border-radius:10px; font-size:16px; font-family:inherit; outline:none; }
   .more .field input:focus{ border-color:var(--verde); }
   .more .row2{ display:flex; gap:8px; }
   .more .row2 .field{ flex:1; min-width:0; }
-  .btn-fields{ margin-top:10px; width:100%; padding:11px; background:var(--verde-escuro); color:#fff; }
+  .btn-fields{ margin-top:12px; width:100%; padding:14px; background:var(--verde-escuro); color:#fff; }
   .field-scan{ display:flex; gap:8px; }
   .field-scan input{ flex:1; min-width:0; }
-  .scan-btn{ flex:0 0 auto; width:46px; border:1.5px solid var(--cinza-300); background:var(--cinza-50); border-radius:9px; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .scan-btn{ flex:0 0 auto; width:48px; border:1.5px solid var(--cinza-300); background:var(--cinza-50); border-radius:9px; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
   .ico{ width:22px; height:22px; display:inline-block; vertical-align:middle; fill:currentColor; }
 
   #modal-img{ align-items:center; justify-content:center; background:rgba(0,0,0,.92); padding:12px; }
@@ -154,7 +161,7 @@
 
   /* ====== Bottom nav ====== */
   #bottom{ position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--cinza-100); display:flex; z-index:130; box-shadow:0 -2px 8px rgba(0,0,0,.06); }
-  #bottom button{ flex:1; background:none; border:none; padding:12px 4px 14px; font-size:11px; color:var(--cinza-500); font-weight:bold; cursor:pointer; font-family:inherit; position:relative; }
+  #bottom button{ flex:1; background:none; border:none; padding:10px 4px calc(12px + env(safe-area-inset-bottom)); font-size:12px; color:var(--cinza-500); font-weight:bold; cursor:pointer; font-family:inherit; position:relative; }
   #bottom button .i{ display:block; font-size:21px; margin-bottom:2px; }
   #bottom button .i .ico{ width:23px; height:23px; }
   #bottom button.scan{ color:var(--verde); }
@@ -165,22 +172,25 @@
   /* ====== Modais ====== */
   .modal{ display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:100; align-items:flex-end; justify-content:center; }
   .modal.open{ display:flex; }
-  .sheet{ background:#fff; border-radius:18px 18px 0 0; width:100%; max-width:560px; max-height:92vh; overflow-y:auto; padding:20px 18px 80px; }
+  .sheet{ background:#fff; border-radius:18px 18px 0 0; width:100%; max-width:560px; max-height:92vh; overflow-y:auto; padding:20px 18px calc(80px + env(safe-area-inset-bottom)); }
   body.modal-open{ overflow:hidden; }   /* trava o scroll do fundo enquanto um modal está aberto */
   .sheet h2{ font-size:18px; color:var(--verde-escuro); margin-bottom:4px; }
   .sheet p.hint{ font-size:13px; color:var(--cinza-500); margin-bottom:14px; line-height:1.5; }
-  .sheet input[type=url], .sheet input[type=text], .sheet input[type=number], .sheet input[type=date], .sheet input[type=datetime-local], .sheet select{ width:100%; padding:12px; border:1.5px solid var(--cinza-300); border-radius:10px; font-size:15px; font-family:inherit; outline:none; margin-bottom:12px; }
+  .sheet input[type=url], .sheet input[type=text], .sheet input[type=number], .sheet input[type=date], .sheet input[type=datetime-local], .sheet select{ width:100%; padding:12px; border:1.5px solid var(--cinza-300); border-radius:10px; font-size:16px; font-family:inherit; outline:none; margin-bottom:12px; }
   .sheet input:focus, .sheet select:focus{ border-color:var(--verde); }
   .sheet select{ background:#fff; }
   #rel-marcar{ padding:13px; }
   #rel-marcar:disabled{ background:var(--cinza-300); cursor:default; }
-  .sheet textarea{ width:100%; padding:12px; border:1.5px solid var(--cinza-300); border-radius:10px; font-size:15px; font-family:inherit; outline:none; margin-bottom:12px; resize:vertical; line-height:1.5; }
+  .sheet textarea{ width:100%; padding:12px; border:1.5px solid var(--cinza-300); border-radius:10px; font-size:16px; font-family:inherit; outline:none; margin-bottom:12px; resize:vertical; line-height:1.5; }
   .sheet textarea:focus{ border-color:var(--verde); }
   .imp-lbl{ display:block; font-size:12px; font-weight:bold; color:var(--cinza-500); margin-bottom:4px; }
   .row-btns{ display:flex; gap:10px; }
-  .row-btns .btn{ flex:1; padding:13px; }
+  .row-btns .btn{ flex:1; padding:15px; }
   .btn-grey{ background:var(--cinza-50); color:var(--cinza-500); border:1.5px solid var(--cinza-100); }
-  .btn-green{ background:var(--verde); color:#fff; }
+  .btn-green{ background:var(--verde-acao); color:#fff; }
+  /* Resposta ao toque e foco visível (antes não havia nenhum dos dois) */
+  .btn:active, .chip:active, .icon-btn:active, #sync-btn:active, .scan-btn:active, #bottom button:active{ filter:brightness(.9); }
+  :focus-visible{ outline:3px solid #1b73e8; outline-offset:2px; }
   .btn-danger{ background:var(--vermelho); color:#fff; }
 
   /* Caixa de confirmação (substitui o confirm() nativo) */
@@ -197,18 +207,18 @@
   .pick-item.checked .pk-desc{ text-decoration:line-through; }
   .pk-check{ width:30px; height:30px; flex:0 0 auto; accent-color:var(--verde); }
   .pk-body{ flex:1; min-width:0; }
-  .pk-loc{ font-size:11px; font-weight:bold; color:#fff; background:var(--verde); padding:2px 8px; border-radius:5px; display:inline-block; margin-bottom:3px; }
+  .pk-loc{ font-size:12px; font-weight:bold; color:#fff; background:var(--verde); padding:2px 8px; border-radius:5px; display:inline-block; margin-bottom:3px; }
   .pk-desc{ font-size:14px; font-weight:bold; line-height:1.25; }
   .pk-qty{ font-size:12px; color:var(--cinza-500); }
   /* Rota de separação: paradas numeradas (ver .specs/features/rota-separacao) */
   .rota-ordem{ display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:12px; color:var(--cinza-500); }
-  .rota-ordem input{ flex:1; margin:0; padding:6px 8px; font-size:13px; }
+  .rota-ordem input{ flex:1; margin:0; padding:10px 12px; font-size:16px; }
   .rota-resumo{ font-size:12px; color:var(--cinza-500); margin:0 0 4px; }
   .pk-parada{ display:flex; align-items:center; gap:8px; margin-top:12px; padding:6px 8px; background:var(--cinza-100); border-radius:6px; font-size:13px; font-weight:bold; color:var(--verde-escuro); }
   .pk-parada .num{ background:var(--verde-escuro); color:#fff; border-radius:12px; min-width:24px; text-align:center; padding:1px 7px; font-size:12px; }
   .pk-parada.ok{ opacity:.55; }
   .pk-parada.sem{ background:#fff4e5; color:#8a5300; }
-  .pk-del{ background:none; border:none; color:var(--vermelho); cursor:pointer; padding:6px; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+  .pk-del{ background:none; border:none; color:var(--vermelho); cursor:pointer; padding:11px; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
 
   #loading{ text-align:center; padding:50px 20px; color:var(--cinza-500); }
   #empty{ text-align:center; padding:40px 20px; color:var(--cinza-300); font-size:15px; }
@@ -221,7 +231,7 @@
   .login-card{ width:100%; max-width:360px; }
   .login-logo{ width:auto; height:78px; margin-bottom:18px; }
   .login-title{ font-size:30px; }
-  .login-sub{ font-size:11px; letter-spacing:1px; opacity:.85; margin-top:4px; }
+  .login-sub{ font-size:12px; letter-spacing:.5px; opacity:.85; margin-top:4px; }
   .login-hint{ font-size:14px; line-height:1.5; opacity:.9; margin:22px 0; }
   #gbtn{ display:flex; justify-content:center; min-height:44px; }
   .login-error{ color:#ffd5d5; font-size:13.5px; line-height:1.5; margin-top:18px; min-height:18px; }
@@ -233,10 +243,10 @@
   <div class="bar-top">
     <img class="logo" src="./logo.svg" alt="UDESC">
     <h1 class="titulo">Almoxarifado<span id="selo-teste" title="Este app está ligado à planilha de TESTE, com dados fictícios">TESTE</span><small>UNIVERSIDADE DO ESTADO DE SANTA CATARINA</small></h1>
-    <button class="icon-btn" onclick="openModal('config')" title="Configurar">⚙️</button>
+    <button class="icon-btn" onclick="openModal('config')" title="Configurar" aria-label="Configurar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
   </div>
   <div class="search-wrap">
-    <input type="search" id="search-box" placeholder="Buscar: descrição, código, cód. de barras ou localização…" oninput="onSearchInput()">
+    <input type="search" id="search-box" placeholder="Buscar item, código ou local" oninput="onSearchInput()">
     <label class="search-foto" id="btn-foto-busca" title="Buscar item pela foto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
       <input type="file" accept="image/*" capture="environment" style="display:none" id="foto-busca-input" onchange="buscarPorFoto(this)">
     </label>
@@ -249,7 +259,7 @@
   <span class="net-dot net-on" id="net-dot"></span>
   <span id="status-text">—</span>
   <button id="sync-btn" onclick="syncNow()">Sincronizar</button>
-  <span id="appver" style="opacity:.45;font-size:11px;margin-left:8px"></span>
+  <span id="appver" style="opacity:.7;font-size:12px;margin-left:8px"></span>
 </div>
 <div class="progress-wrap" id="prog-wrap" style="display:none"><div class="progress-bar" id="prog-bar"></div></div>
 
@@ -471,17 +481,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=49"></script>
-<script src="./js/search.js?v=49"></script>
-<script src="./js/sync.js?v=49"></script>
-<script src="./js/regras.js?v=49"></script>
-<script src="./js/rota.js?v=49"></script>
-<script src="./js/consumo.js?v=49"></script>
+<script src="./js/utils.js?v=50"></script>
+<script src="./js/search.js?v=50"></script>
+<script src="./js/sync.js?v=50"></script>
+<script src="./js/regras.js?v=50"></script>
+<script src="./js/rota.js?v=50"></script>
+<script src="./js/consumo.js?v=50"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v49';
+const APP_VERSION = 'v50';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -914,15 +924,42 @@ function render(){
       true);
   }
 
+  const rasc=capturarRascunhos_();     // MAIS-02: o que estava aberto/digitado sobrevive ao redesenho
   const el=document.getElementById('item-list'); el.innerHTML='';
   list.forEach(it=> el.appendChild(card(it)));
+  restaurarRascunhos_(rasc);
   document.getElementById('empty').style.display = list.length? 'none':'block';
   updateProgress();
+}
+
+// MAIS-02/03: antes de redesenhar a lista, guarda de cada card se o "Mais campos" estava aberto e
+// o que foi digitado e ainda não salvo; depois do redesenho devolve. O card que acabou de ser
+// salvo/confirmado (_semRascunho_) começa limpo, como antes.
+let _semRascunho_=null;
+function capturarRascunhos_(){
+  const out={};
+  document.querySelectorAll('#item-list .card[data-codigo]').forEach(c=>{
+    const cod=c.dataset.codigo; if(cod===_semRascunho_) return;
+    const campos=[...c.querySelectorAll('input[id]:not([type=file])')].map(i=>({ id:i.id, value:i.value, defaultValue:i.defaultValue }));
+    const det=c.querySelector('details.more');
+    const r=rascunhoDoCard(campos, !!(det && det.open));
+    if(r) out[cod]=r;
+  });
+  _semRascunho_=null;
+  return out;
+}
+function restaurarRascunhos_(rasc){
+  document.querySelectorAll('#item-list .card[data-codigo]').forEach(c=>{
+    const r=rasc[c.dataset.codigo]; if(!r) return;
+    const det=c.querySelector('details.more'); if(det && r.aberto) det.open=true;
+    Object.keys(r.valores).forEach(id=>{ const el=document.getElementById(id); if(el) el.value=r.valores[id]; });
+  });
 }
 
 function card(it){
   const d=document.createElement('div');
   d.className='card'+(it.inventariado?' done':'')+(belowMin(it)?' alert-min':'');
+  d.dataset.codigo=it.codigo;   // para guardar o rascunho do card entre renders (MAIS-02)
   const fisico = it.estoqueFisico;
   const diff = fisico==null? null : fisico - it.estoqueSistema;     // Físico − Sistema
   const diffCls = diff==null?'':diff<0?'diff-neg':diff>0?'diff-pos':'diff-zero';
@@ -950,6 +987,14 @@ function card(it){
       <div class="sbox ${diffCls}"><div class="lbl">Diferença</div><div class="val">${diffTxt}</div></div>
     </div>
     ${(serverThumbs||pendThumbs)?`<div class="thumbs">${serverThumbs}${pendThumbs}</div>`:''}
+    <div class="actions">
+      <input class="qty-input" id="qty-${esc(it.codigo)}" type="number" inputmode="numeric" min="0" placeholder="Conferido" value="${fisico==null?'':fisico}">
+      <label class="btn btn-photo" title="Adicionar fotos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
+        <input type="file" accept="image/*" capture="environment" multiple style="display:none" data-act="pickPhotos" data-codigo="${esc(it.codigo)}">
+      </label>
+      <button class="btn btn-conf${it.inventariado?' done':''}" data-act="confirmInv" data-codigo="${esc(it.codigo)}">${it.inventariado?'✓ Feito':'Confirmar'}</button>
+    </div>
+    <div class="card-msg" id="msg-${esc(it.codigo)}"></div>
     <details class="more">
       <summary>Mais campos</summary>
       <div class="field"><label>Observações</label><input class="obs-input" id="obs-${esc(it.codigo)}" placeholder="Observações…" value="${esc(it.observacoes)}"></div>
@@ -972,18 +1017,11 @@ function card(it){
       <div class="field"><label>Data de validade</label><input id="val-${esc(it.codigo)}" type="date" value="${esc(it.validade)}"></div>
       <button class="btn btn-fields" data-act="salvarCampos" data-codigo="${esc(it.codigo)}">Salvar campos</button>
     </details>
-    <div class="actions">
-      <input class="qty-input" id="qty-${esc(it.codigo)}" type="number" inputmode="numeric" min="0" placeholder="Conferido" value="${fisico==null?'':fisico}">
-      <label class="btn btn-photo" title="Adicionar fotos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
-        <input type="file" accept="image/*" capture="environment" multiple style="display:none" data-act="pickPhotos" data-codigo="${esc(it.codigo)}">
-      </label>
-      <button class="btn btn-conf${it.inventariado?' done':''}" data-act="confirmInv" data-codigo="${esc(it.codigo)}">${it.inventariado?'✓ Feito':'Confirmar'}</button>
-    </div>
-    <div class="card-msg" id="msg-${esc(it.codigo)}"></div>`;
+`;
   return d;
 }
 
-function setLoc(loc){ locFilter=loc; const c=document.getElementById('chip-loc'); c.style.display='inline-block'; document.getElementById('loc-name').textContent=loc; render(); window.scrollTo(0,0); }
+function setLoc(loc){ locFilter=loc; const c=document.getElementById('chip-loc'); c.style.display='inline-flex'; document.getElementById('loc-name').textContent=loc; render(); window.scrollTo(0,0); }
 
 /* ---------- Ações de inventário (gravam local + enfileiram) ---------- */
 function elVal(id){ const e=document.getElementById(id); return e?e.value:undefined; }
@@ -1014,6 +1052,7 @@ async function confirmInv(codigo){
   applyFields(it,f); it.inventariado=true;
   await saveSnapshot();
   await enqueue(Object.assign({ type:'item', codigo, inventariado:true }, mud));
+  _semRascunho_=codigo;
   render();
   msg(codigo, navigator.onLine?'Salvo. Sincronizando…':'Salvo localmente (offline).');
   if(navigator.onLine) syncNow();
@@ -1030,6 +1069,7 @@ async function salvarCampos(codigo){
   // SEM 'inventariado': mandar o status daqui desfazia a conferência feita por outra
   // pessoa e trocava o "Conferido por" de quem só editou uma observação.
   await enqueue(Object.assign({ type:'item', codigo }, mud));
+  _semRascunho_=codigo;
   render();
   msg(codigo, navigator.onLine?'Campos salvos. Sincronizando…':'Campos salvos (offline).');
   if(navigator.onLine) syncNow();
@@ -1898,6 +1938,13 @@ function setupDelegation(){
   bindClick('saida-res',           { selSaida:d=>selSaida(d.codigo) });
   bindClick('consumo-list',        { delConsumo:d=>delConsumo(d.id), desmarcarConsumo:d=>desmarcarConsumo(d.id) });
   bindClick('cfg-parados',         { retomarOp:d=>retomarOp_(Number(d.opid)), descartarOp:d=>descartarOp_(Number(d.opid)) });
+  // MAIS-04: ao ABRIR "Mais campos" (toque da pessoa, não a reabertura de um rascunho), leva o
+  // painel para a vista. O clique já alternou o <details> quando o setTimeout roda.
+  document.getElementById('item-list').addEventListener('click', e=>{
+    const sm=e.target.closest('details.more > summary'); if(!sm) return;
+    const det=sm.parentElement;
+    setTimeout(()=>{ if(det.open) det.scrollIntoView({ block:'start', behavior:'smooth' }); }, 50);
+  });
   // render adiado enquanto a pessoa digitava num card (ver renderSeguro_)
   document.getElementById('item-list').addEventListener('focusout', ()=>{
     if(!_renderAdiado) return;
