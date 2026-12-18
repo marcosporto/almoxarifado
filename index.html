@@ -211,8 +211,6 @@
   .pk-desc{ font-size:14px; font-weight:bold; line-height:1.25; }
   .pk-qty{ font-size:12px; color:var(--cinza-500); }
   /* Rota de separação: paradas numeradas (ver .specs/features/rota-separacao) */
-  .rota-ordem{ display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:12px; color:var(--cinza-500); }
-  .rota-ordem input{ flex:1; margin:0; padding:10px 12px; font-size:16px; }
   .rota-resumo{ font-size:12px; color:var(--cinza-500); margin:0 0 4px; }
   .sep-card{ border:1px solid var(--cinza-300); border-radius:10px; padding:10px 12px; margin-bottom:8px; background:#fff; cursor:pointer; }
   .sep-card .t{ font-weight:bold; font-size:15px; }
@@ -349,19 +347,14 @@
     <p class="hint">Ficam na planilha e aparecem no celular de todos. Uma pessoa separa cada requisição.</p>
     <div id="sep-lista"></div>
     <button class="btn btn-fields" style="margin-top:4px;margin-bottom:22px" onclick="openImport('sep')">Nova requisição compartilhada</button>
-    <h3 class="titulo" style="font-size:14px; color:var(--verde-escuro); margin-bottom:4px">Lista só deste aparelho</h3>
-    <p class="hint">Adicione itens e quantidades. A rota mostra as paradas na ordem do caminho: corredor (letra) e depois o número do espaço.</p>
-    <button class="btn btn-fields" style="margin-top:0;margin-bottom:14px" onclick="openImport()">Importar requisição</button>
+    <h3 class="titulo" style="font-size:14px; color:var(--verde-escuro); margin-bottom:4px">Separação avulsa (só neste aparelho)</h3>
+    <p class="hint">Para pedidos sem requisição: busque ou leia o código, informe a quantidade e marque. A ordem é por corredor (letra) e número do espaço.</p>
     <div class="field-scan" style="margin-bottom:12px">
       <input type="text" id="pick-search" placeholder="Buscar por descrição, código, cód. de barras ou localização…" oninput="renderPickSearch()" autocomplete="off" style="margin-bottom:0">
       <button class="scan-btn" type="button" onclick="scanIntoSearch('pick-search', renderPickSearch)" title="Ler QR / código de barras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg></button>
     </div>
     <div id="pick-search-results" style="max-height:180px; overflow-y:auto; margin-bottom:12px"></div>
-    <h3 class="titulo" style="font-size:14px; color:var(--verde-escuro); margin-bottom:6px">Rota de coleta (<span id="pick-count">0</span>)</h3>
-    <div class="rota-ordem">
-      <label for="rota-ordem">Ordem dos corredores</label>
-      <input type="text" id="rota-ordem" placeholder="Ex.: P, E, B" autocomplete="off" onchange="salvarOrdemRota()" title="Letras das localizações, na ordem em que você anda pelo almoxarifado. Em branco = ordem alfabética.">
-    </div>
+    <h3 class="titulo" style="font-size:14px; color:var(--verde-escuro); margin-bottom:6px">Itens da separação avulsa (<span id="pick-count">0</span>)</h3>
     <div id="pick-list"></div>
     <div class="row-btns" style="margin-top:16px">
       <button class="btn btn-grey" onclick="clearPick()">Limpar</button>
@@ -524,17 +517,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=60"></script>
-<script src="./js/search.js?v=60"></script>
-<script src="./js/sync.js?v=60"></script>
-<script src="./js/regras.js?v=60"></script>
-<script src="./js/rota.js?v=60"></script>
-<script src="./js/consumo.js?v=60"></script>
+<script src="./js/utils.js?v=61"></script>
+<script src="./js/search.js?v=61"></script>
+<script src="./js/sync.js?v=61"></script>
+<script src="./js/regras.js?v=61"></script>
+<script src="./js/rota.js?v=61"></script>
+<script src="./js/consumo.js?v=61"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v60';
+const APP_VERSION = 'v61';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1693,22 +1686,14 @@ async function doImportConsumo(){
   closeModal('import');
   if(entries.length) await enqueueConsumo(entries);
 }
-// Ordem das letras dos corredores (ex.: "P, E, B"), guardada neste aparelho (ROTA-02).
-const ROTA_ORDEM_KEY='almox.rotaOrdem';
-function salvarOrdemRota(){
-  localStorage.setItem(ROTA_ORDEM_KEY, document.getElementById('rota-ordem').value.trim());
-  renderPick();
-}
 // Rota de coleta: paradas numeradas na ordem física (montarRota em js/rota.js, testada).
 // A lista `pick` NÃO é reordenada: marcar um item não embaralha o caminho (ROTA-07).
 function renderPick(){
   const el=document.getElementById('pick-list'); el.innerHTML='';
   document.getElementById('pick-count').textContent=pick.length;
-  const campoOrdem=document.getElementById('rota-ordem');
-  if(document.activeElement!==campoOrdem) campoOrdem.value=localStorage.getItem(ROTA_ORDEM_KEY)||'';
   if(!pick.length){ el.innerHTML='<p class="hint">Nenhum item na lista ainda.</p>'; return; }
   // ROTA-06: localização atual do cadastro (pode ter mudado depois da importação)
-  const rota=montarRota(pick, campoOrdem.value, p=>{ const it=items.find(i=>i.codigo===p.codigo); return it?it.localizacao:undefined; });
+  const rota=montarRota(pick, '', p=>{ const it=items.find(i=>i.codigo===p.codigo); return it?it.localizacao:undefined; });
   const linha=(p,local)=>{
     const idx=pick.indexOf(p);
     const d=document.createElement('div'); d.className='pick-item'+(p.checked?' checked':'');
@@ -1803,7 +1788,7 @@ async function renderSepDetalhe(){
     const it=items.find(x=>x.codigo===i.codigo);
     return { codigo:i.codigo, descricao:it?it.descricao:'(item não está no estoque)', localizacao:it?it.localizacao:'', qtd:i.quantidade, checked:i.separado, pendente:i.pendente, por:i.separadoPor };
   });
-  const rota=montarRota(entradas, localStorage.getItem(ROTA_ORDEM_KEY)||'', e=>{ const it=items.find(x=>x.codigo===e.codigo); return it?it.localizacao:undefined; });
+  const rota=montarRota(entradas, '', e=>{ const it=items.find(x=>x.codigo===e.codigo); return it?it.localizacao:undefined; });
   const linha=(e,temLocal)=>{
     const d=document.createElement('div'); d.className='pick-item'+(e.checked?' checked':'');
     d.innerHTML='<input type="checkbox" class="pk-check" data-act="sepMarcar" data-codigo="'+esc(e.codigo)+'" '+(e.checked?'checked':'')+' '+(habilita?'':'disabled')+'>'

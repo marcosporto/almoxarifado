@@ -95,7 +95,7 @@ describe('Tamanhos, toque e contraste', () => {
   });
 
   test('DSG-02: campos de digitação com 16px ou mais', () => {
-    for (const sel of ['#search-box', '.obs-input', '.more .field input', '.qty-input', '.rota-ordem input', '.sheet textarea', '.sheet select']) {
+    for (const sel of ['#search-box', '.obs-input', '.more .field input', '.qty-input', '.sheet textarea', '.sheet select']) {
       assert.ok(px(regra(sel), 'font-size') >= 16, sel + ' abaixo de 16px');
     }
   });
