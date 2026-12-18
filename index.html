@@ -346,18 +346,8 @@
     <h3 class="titulo" style="font-size:14px; color:var(--verde-escuro); margin-bottom:4px">Requisições compartilhadas</h3>
     <p class="hint">Ficam na planilha e aparecem no celular de todos. Uma pessoa separa cada requisição.</p>
     <div id="sep-lista"></div>
-    <button class="btn btn-fields" style="margin-top:4px;margin-bottom:22px" onclick="openImport('sep')">Nova requisição compartilhada</button>
-    <h3 class="titulo" style="font-size:14px; color:var(--verde-escuro); margin-bottom:4px">Separação avulsa (só neste aparelho)</h3>
-    <p class="hint">Para pedidos sem requisição: busque ou leia o código, informe a quantidade e marque. A ordem é por corredor (letra) e número do espaço.</p>
-    <div class="field-scan" style="margin-bottom:12px">
-      <input type="text" id="pick-search" placeholder="Buscar por descrição, código, cód. de barras ou localização…" oninput="renderPickSearch()" autocomplete="off" style="margin-bottom:0">
-      <button class="scan-btn" type="button" onclick="scanIntoSearch('pick-search', renderPickSearch)" title="Ler QR / código de barras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg></button>
-    </div>
-    <div id="pick-search-results" style="max-height:180px; overflow-y:auto; margin-bottom:12px"></div>
-    <h3 class="titulo" style="font-size:14px; color:var(--verde-escuro); margin-bottom:6px">Itens da separação avulsa (<span id="pick-count">0</span>)</h3>
-    <div id="pick-list"></div>
+    <button class="btn btn-fields" style="margin-top:4px" onclick="openImport('sep')">Nova requisição compartilhada</button>
     <div class="row-btns" style="margin-top:16px">
-      <button class="btn btn-grey" onclick="clearPick()">Limpar</button>
       <button class="btn btn-green" onclick="closeModal('pick')">Fechar</button>
     </div>
   </div>
@@ -517,17 +507,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=61"></script>
-<script src="./js/search.js?v=61"></script>
-<script src="./js/sync.js?v=61"></script>
-<script src="./js/regras.js?v=61"></script>
-<script src="./js/rota.js?v=61"></script>
-<script src="./js/consumo.js?v=61"></script>
+<script src="./js/utils.js?v=62"></script>
+<script src="./js/search.js?v=62"></script>
+<script src="./js/sync.js?v=62"></script>
+<script src="./js/regras.js?v=62"></script>
+<script src="./js/rota.js?v=62"></script>
+<script src="./js/consumo.js?v=62"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v61';
+const APP_VERSION = 'v62';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -577,9 +567,8 @@ let items = [];                 // dados em memória (snapshot mesclado com edi�
 let filter = 'todos';
 let locFilter = null;           // localização selecionada via QR/filtro
 let pendingCount = 0;
-let pick = [];                  // lista de separação
 let consumo = [];               // lançamentos de saída (servidor + pendentes)
-let importTarget = 'pick';      // destino da importação: 'pick' ou 'consumo'
+let importTarget = 'sep';       // destino da importação: 'sep' (requisição compartilhada) ou 'consumo'
 let saidaSel = null;            // item selecionado no formulário de saída avulsa
 let fotoReview = null;          // fotos aguardando revisão/giro antes do envio
 
@@ -605,7 +594,6 @@ function idbPut(store, val){ return tx(store,'readwrite').then(s => new Promise(
 function idbDel(store, key){ return tx(store,'readwrite').then(s => new Promise((res,rej)=>{ const r=s.delete(key); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); })); }
 
 const saveSnapshot = () => idbPut('kv', { k:'snapshot', items });
-const savePick     = () => idbPut('kv', { k:'pick', pick });
 
 /* ---------- Modais (com suporte ao botão Voltar do Android) ---------- */
 // Cada modal aberto empilha um estado no histórico. Assim o "Voltar" do
@@ -623,7 +611,7 @@ function openModalEx(id, pushHistory){
   el.style.zIndex = (fullscreen?200:100) + modalStack.length;   // o último aberto fica sempre na frente
   document.body.classList.add('modal-open');                    // trava o scroll do fundo
   if(pushHistory) history.pushState({ modal:id }, '');
-  if(id==='pick'){ renderPick(); loadSeps(); }
+  if(id==='pick') loadSeps();
   if(id==='consumo') refreshConsumo();
   if(id==='config'){ renderCfgUser(); renderParados_(); }
   updateNavActive();
@@ -1611,31 +1599,10 @@ async function stopScan(){
   if(qr){ try{ await qr.stop(); qr.clear(); }catch(e){} qr=null; }
 }
 
-/* ---------- Lista de separação ---------- */
-function renderPickSearch(){
-  const q=norm(document.getElementById('pick-search').value);
-  const box=document.getElementById('pick-search-results'); box.innerHTML='';
-  if(!q) return;
-  searchFilter_(items, q)
-    .slice(0,8).forEach(it=>{
-      const d=document.createElement('div'); d.className='pick-item';
-      d.innerHTML=`<div class="pk-body"><span class="pk-loc">${esc(it.localizacao)||'s/ local'}</span><div class="pk-desc">${esc(it.descricao)}</div></div><button class="btn btn-green" style="padding:8px 12px" data-act="addToPick" data-codigo="${esc(it.codigo)}">+</button>`;
-      box.appendChild(d);
-    });
-}
-async function addToPick(codigo){
-  const it=items.find(i=>i.codigo===codigo); if(!it) return;
-  let p=pick.find(x=>x.codigo===codigo);
-  const qtd=await promptDialog(it.descricao, p?p.qtd:'1', {title:'Quantidade solicitada', type:'number', inputmode:'numeric', okText:'Adicionar'});
-  if(qtd===null || String(qtd).trim()==='') return;
-  if(p) p.qtd=Number(qtd); else pick.push({ codigo, descricao:it.descricao, localizacao:it.localizacao, qtd:Number(qtd), checked:false });
-  savePick(); document.getElementById('pick-search').value=''; document.getElementById('pick-search-results').innerHTML=''; renderPick();
-}
-
 /* ---------- Importar requisição (duas colunas: códigos e quantidades) ---------- */
 function openImport(target){
   _reqFotoSeq++; document.getElementById('import-foto-msg').textContent='';
-  importTarget = target || 'pick';
+  importTarget = target || 'sep';
   document.getElementById('import-cods').value='';
   document.getElementById('import-qts').value='';
   const wrap=document.getElementById('import-solic-wrap');
@@ -1646,7 +1613,7 @@ function openImport(target){
     wrap.style.display=''; document.getElementById('import-solic').value='Chefe da limpeza';
     title.textContent='Lançar requisição da limpeza';
   }else{
-    wrap.style.display='none'; title.textContent = importTarget==='sep' ? 'Nova requisição compartilhada' : 'Importar requisição';
+    wrap.style.display='none'; title.textContent='Nova requisição compartilhada';
   }
   openModal('import');
 }
@@ -1657,22 +1624,7 @@ function parseImport(){
   return parseRequisicao(document.getElementById('import-cods').value, document.getElementById('import-qts').value, items);
 }
 function doImport(){
-  if(importTarget==='consumo') return doImportConsumo();
-  if(importTarget==='sep') return doImportSep();
-  const p=parseImport();
-  if(p.error){ alertDialog(p.error, {title:'Importar requisição'}); return; }
-  let add=0, upd=0;
-  p.ok.forEach(({it,qtd})=>{
-    const ex=pick.find(x=>x.codigo===it.codigo);
-    if(ex){ ex.qtd=qtd; upd++; }
-    else { pick.push({ codigo:it.codigo, descricao:it.descricao, localizacao:it.localizacao, qtd, checked:false }); add++; }
-  });
-  savePick();
-  let msg=add+' item(ns) adicionado(s)'+(upd?' e '+upd+' atualizado(s)':'')+' na lista de separação.';
-  if(p.erros.length) msg+='\n\nNão importados:\n'+p.erros.join('\n');
-  _pendingAlert={ msg, opts:{ title:'Importação concluída' } };
-  closeModal('import');
-  renderPick();
+  return importTarget==='consumo' ? doImportConsumo() : doImportSep();
 }
 async function doImportConsumo(){
   const p=parseImport();
@@ -1686,46 +1638,6 @@ async function doImportConsumo(){
   closeModal('import');
   if(entries.length) await enqueueConsumo(entries);
 }
-// Rota de coleta: paradas numeradas na ordem física (montarRota em js/rota.js, testada).
-// A lista `pick` NÃO é reordenada: marcar um item não embaralha o caminho (ROTA-07).
-function renderPick(){
-  const el=document.getElementById('pick-list'); el.innerHTML='';
-  document.getElementById('pick-count').textContent=pick.length;
-  if(!pick.length){ el.innerHTML='<p class="hint">Nenhum item na lista ainda.</p>'; return; }
-  // ROTA-06: localização atual do cadastro (pode ter mudado depois da importação)
-  const rota=montarRota(pick, '', p=>{ const it=items.find(i=>i.codigo===p.codigo); return it?it.localizacao:undefined; });
-  const linha=(p,local)=>{
-    const idx=pick.indexOf(p);
-    const d=document.createElement('div'); d.className='pick-item'+(p.checked?' checked':'');
-    d.innerHTML=`<input type="checkbox" class="pk-check" ${p.checked?'checked':''} onchange="togglePick(${idx})">
-      <div class="pk-body">${local?'':'<span class="pk-loc" style="background:#c77700">sem local</span>'}<div class="pk-desc">${esc(p.descricao)}</div><div class="pk-qty">Cód. ${esc(p.codigo)} · Qtd: <b>${esc(p.qtd)}</b></div></div>
-      <button class="pk-del" onclick="delPick(${idx})" title="Remover item">${ICON_TRASH}</button>`;
-    el.appendChild(d);
-  };
-  const resumo=document.createElement('p'); resumo.className='rota-resumo';
-  resumo.textContent=rota.total+' parada(s) · '+rota.concluidas+' concluída(s)'+(rota.semLocal.length?' · '+rota.semLocal.length+' sem localização':'');
-  el.appendChild(resumo);
-  rota.paradas.forEach(par=>{
-    const h=document.createElement('div'); h.className='pk-parada'+(par.concluida?' ok':'');
-    h.innerHTML=`<span class="num">${par.numero}ª</span><span>${esc(par.local)}</span><span style="margin-left:auto">${par.concluida?'✓':par.itens.length+' item(ns)'}</span>`;
-    el.appendChild(h);
-    par.itens.forEach(p=>linha(p,true));
-  });
-  if(rota.semLocal.length){                                   // ROTA-04: no fim, destacados
-    const h=document.createElement('div'); h.className='pk-parada sem';
-    h.innerHTML='<span>Sem localização — procurar</span>';
-    el.appendChild(h);
-    rota.semLocal.forEach(p=>linha(p,false));
-  }
-}
-function togglePick(i){ pick[i].checked=!pick[i].checked; savePick(); renderPick(); }
-async function delPick(i){
-  const p=pick[i]; if(!p) return;
-  if(!await confirmDialog('Remover "'+p.descricao+'" da lista de separação?', {title:'Remover item', okText:'Remover', danger:true})) return;
-  const idx=pick.indexOf(p); if(idx>=0){ pick.splice(idx,1); savePick(); renderPick(); }
-}
-async function clearPick(){ if(await confirmDialog('Isso vai remover todos os itens da lista de separação.', {title:'Limpar lista', okText:'Limpar', danger:true})){ pick=[]; savePick(); renderPick(); } }
-
 /* ---------- Separação compartilhada (requisições na planilha — SEP-09) ---------- */
 // `seps` guarda o que veio do servidor; o que ainda está na fila deste aparelho (marcações,
 // conclusão) é aplicado por cima em sepsComFila_(), então tudo vale na hora, até sem internet.
@@ -2196,7 +2108,6 @@ function setupDelegation(){
   document.getElementById('item-list').addEventListener('change', e=>{
     const t=e.target.closest('[data-act="pickPhotos"]'); if(t) pickPhotos(t.dataset.codigo, e.target.files);
   });
-  bindClick('pick-search-results', { addToPick:d=>addToPick(d.codigo) });
   bindClick('saida-res',           { selSaida:d=>selSaida(d.codigo) });
   bindClick('consumo-list',        { delConsumo:d=>delConsumo(d.id), desmarcarConsumo:d=>desmarcarConsumo(d.id) });
   bindClick('sep-lista',           { abrirSep:d=>abrirSep(d.req) });
@@ -2228,7 +2139,6 @@ window.onload = async ()=>{
   marcarAmbiente_();
   if('serviceWorker' in navigator){ try{ await navigator.serviceWorker.register('./sw.js'); }catch(e){} }
   setupDelegation();
-  const sp=await idbGet('kv','pick'); if(sp&&sp.pick) pick=sp.pick;
   const ssp=await idbGet('kv','seps'); if(ssp&&ssp.seps) seps=ssp.seps;
   await refreshPending();
   document.getElementById('cfg-url').value=scriptUrl;
