@@ -188,7 +188,10 @@
   .row-btns .btn{ flex:1; padding:15px; }
   .btn-grey{ background:var(--cinza-50); color:var(--cinza-500); border:1.5px solid var(--cinza-100); }
   .btn-green{ background:var(--verde-acao); color:#fff; }
-  .btn-ler{ display:flex; align-items:center; justify-content:center; gap:10px; font-size:17px; padding:18px 15px; }
+  #modal-sep .sheet{ padding-bottom:0; }
+  #sep-fim-espaco{ height:calc(80px + env(safe-area-inset-bottom)); }
+  #sep-ler:not(:empty){ position:sticky; bottom:calc(66px + env(safe-area-inset-bottom)); background:#fff; padding:10px 0 4px; margin-top:6px; z-index:2; }
+  .btn-ler{ width:100%; display:flex; align-items:center; justify-content:center; gap:10px; font-size:17px; padding:18px 15px; }
   .btn-ler .ico{ width:26px; height:26px; fill:currentColor; }
   /* Resposta ao toque e foco visível (antes não havia nenhum dos dois) */
   .btn:active, .chip:active, .icon-btn:active, #sync-btn:active, .scan-btn:active, #bottom button:active{ filter:brightness(.9); }
@@ -363,11 +366,13 @@
     <div class="row-btns" id="sep-acoes"></div>
     <div id="sep-leitura"></div>
     <div id="sep-itens"></div>
+    <div id="sep-ler"></div>
     <div class="row-btns" id="sep-fim" style="margin-top:16px"></div>
     <div class="row-btns" style="margin-top:16px">
       <button class="btn btn-grey" data-act="sepExcluir">Excluir</button>
       <button class="btn btn-green" onclick="closeModal('sep')">Fechar</button>
     </div>
+    <div id="sep-fim-espaco"></div>
   </div>
 </div>
 
@@ -513,21 +518,22 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=64"></script>
-<script src="./js/search.js?v=64"></script>
-<script src="./js/sync.js?v=64"></script>
-<script src="./js/regras.js?v=64"></script>
-<script src="./js/rota.js?v=64"></script>
-<script src="./js/consumo.js?v=64"></script>
+<script src="./js/utils.js?v=66"></script>
+<script src="./js/search.js?v=66"></script>
+<script src="./js/sync.js?v=66"></script>
+<script src="./js/regras.js?v=66"></script>
+<script src="./js/rota.js?v=66"></script>
+<script src="./js/consumo.js?v=66"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v64';
+const APP_VERSION = 'v66';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
 /* Ícones de leitura (SVG inline, herdam a cor via currentColor) */
+const ICON_BARRAS = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h2v14H3zM7 5h1v14H7zM10 5h3v14h-3zM15 5h1v14h-1zM18 5h3v14h-3z"/></svg>';
 const ICON_QR = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg>';
 const ICON_TRASH = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z"/></svg>';
 const URL_KEY = 'almox_script_url';
@@ -1698,8 +1704,9 @@ async function renderSepDetalhe(){
     : 'Com '+(meu?'você':nomeSep_(r.responsavel));
   document.getElementById('sep-info').textContent=(r.solicitante?'Para '+r.solicitante+' · ':'')+quem+' · '+p.feitos+' de '+p.total+' itens'+(r.pendente?' · aguardando sincronizar':'');
   document.getElementById('sep-acoes').innerHTML = fim ? ''
-    : meu ? '<button class="btn btn-green btn-ler" data-act="sepLer">'+ICON_QR+'<span>Ler código do item</span></button>'
+    : meu ? ''
     : '<button class="btn btn-green" data-act="sepAssumir">'+(r.responsavel?'Assumir mesmo assim':'Assumir e separar')+'</button>';
+  document.getElementById('sep-ler').innerHTML = meu && !fim ? '<button class="btn btn-green btn-ler" data-act="sepLer">'+ICON_BARRAS+'<span>Ler código de barras</span></button>' : '';
   document.getElementById('sep-fim').innerHTML = meu && !fim ? '<button class="btn btn-fields" style="margin:0" data-act="sepConcluir">Concluir requisição</button>' : '';
   const habilita=meu && !fim;
   const el=document.getElementById('sep-itens'); el.innerHTML='';
@@ -1730,7 +1737,7 @@ async function renderSepDetalhe(){
 }
 // Leitura de código dentro da requisição (SEP-12): diz se o item é desta lista antes de marcar.
 function sepLer_(){
-  startScan(text=>sepMostrarLeitura_(text), { title:'Ler item da requisição', hint:'Aponte para o código de barras ou QR do item que você pegou na prateleira.' });
+  startScan(text=>sepMostrarLeitura_(text), { title:'Ler código de barras do item', hint:'Aponte para o código de barras do item que você pegou na prateleira.' });
 }
 async function sepMostrarLeitura_(texto){
   const r=(await sepsComFila_()).find(x=>x.req===sepAberta); if(!r) return;
