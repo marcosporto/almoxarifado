@@ -439,24 +439,27 @@
 <div class="modal" id="modal-saida">
   <div class="sheet">
     <h2 class="titulo">Registrar saída avulsa</h2>
+    <p class="hint">Quem pediu fica uma vez só. Leia ou busque cada item, informe a quantidade e toque em "Adicionar à lista". No fim, registre tudo de uma vez.</p>
+    <label class="imp-lbl">Solicitante</label>
+    <input type="text" id="saida-solic" placeholder="Nome de quem solicitou" list="lista-solic" autocomplete="off">
     <label class="imp-lbl">Item</label>
     <div class="field-scan" style="margin-bottom:8px">
       <input type="text" id="saida-busca" placeholder="Buscar por descrição, código, cód. de barras ou localização…" oninput="renderSaidaBusca()" autocomplete="off" style="margin-bottom:0">
-      <button class="scan-btn" type="button" onclick="scanIntoSearch('saida-busca', renderSaidaBusca)" title="Ler QR / código de barras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg></button>
+      <button class="scan-btn" type="button" onclick="scanSaida()" title="Ler QR / código de barras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg></button>
     </div>
     <div id="saida-res" style="max-height:160px;overflow-y:auto;margin-bottom:8px"></div>
     <div id="saida-sel" class="hint" style="margin-bottom:10px">Nenhum item selecionado.</div>
     <label class="imp-lbl">Quantidade</label>
     <input type="number" id="saida-qtd" inputmode="numeric" min="0" placeholder="Quantidade retirada">
-    <label class="imp-lbl">Solicitante</label>
-    <input type="text" id="saida-solic" placeholder="Nome de quem solicitou" list="lista-solic" autocomplete="off">
+    <button class="btn btn-fields" style="margin-top:0;margin-bottom:10px" onclick="addSaidaLote()">Adicionar à lista</button>
+    <div id="saida-lote"></div>
     <label class="imp-lbl">Data e hora da retirada</label>
     <input type="datetime-local" id="saida-data">
     <label class="imp-lbl">Observação (opcional)</label>
     <input type="text" id="saida-obs" placeholder="Observação">
     <div class="row-btns" style="margin-top:6px">
       <button class="btn btn-grey" onclick="closeModal('saida')">Cancelar</button>
-      <button class="btn btn-green" onclick="salvarSaida()">Registrar saída</button>
+      <button class="btn btn-green" id="saida-ok" onclick="salvarSaida()">Registrar saída</button>
     </div>
   </div>
 </div>
@@ -507,17 +510,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=62"></script>
-<script src="./js/search.js?v=62"></script>
-<script src="./js/sync.js?v=62"></script>
-<script src="./js/regras.js?v=62"></script>
-<script src="./js/rota.js?v=62"></script>
-<script src="./js/consumo.js?v=62"></script>
+<script src="./js/utils.js?v=63"></script>
+<script src="./js/search.js?v=63"></script>
+<script src="./js/sync.js?v=63"></script>
+<script src="./js/regras.js?v=63"></script>
+<script src="./js/rota.js?v=63"></script>
+<script src="./js/consumo.js?v=63"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v62';
+const APP_VERSION = 'v63';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1909,6 +1912,7 @@ function openSaida(){
   document.getElementById('saida-solic').value='';
   document.getElementById('saida-obs').value='';
   document.getElementById('saida-data').value=nowLocal();
+  saidaLote=[]; renderSaidaLote();
   openModal('saida');
 }
 function renderSaidaBusca(){
@@ -1929,17 +1933,46 @@ function selSaida(cod){
   document.getElementById('saida-res').innerHTML='';
   document.getElementById('saida-busca').value='';
 }
-async function salvarSaida(){
-  if(!saidaSel){ alertDialog('Escolha o item da saída na busca.', {title:'Saída avulsa'}); return; }
+// Saída em lote: a lista fica em memória até o "Registrar"; cada linha vira uma saída com o mesmo
+// solicitante, data e observação. Vale também para um item só (um toque a menos que antes).
+let saidaLote=[];
+function renderSaidaLote(){
+  const box=document.getElementById('saida-lote');
+  box.innerHTML=saidaLote.map((l,i)=>'<div class="pick-item"><div class="pk-body"><div class="pk-desc">'+esc(l.it.descricao)+'</div><div class="pk-qty">Cód. '+esc(l.it.codigo)+' · Qtd: <b>'+esc(l.qtd)+'</b></div></div>'
+    +'<button class="pk-del" data-act="delSaidaLote" data-i="'+i+'" title="Tirar da lista">'+ICON_TRASH+'</button></div>').join('');
+  const n=saidaLote.length;
+  document.getElementById('saida-ok').textContent = n>1 ? 'Registrar '+n+' saídas' : 'Registrar saída';
+}
+function addSaidaLote(){
+  if(!saidaSel){ alertDialog('Escolha o item na busca ou leia o código dele.', {title:'Saída avulsa'}); return false; }
   const qtd=Number(document.getElementById('saida-qtd').value);
-  if(!isFinite(qtd) || qtd<=0){ alertDialog('Informe uma quantidade válida.', {title:'Saída avulsa'}); return; }
+  if(!isFinite(qtd) || qtd<=0){ alertDialog('Informe uma quantidade válida.', {title:'Saída avulsa'}); return false; }
+  saidaLote=somarLote(saidaLote, saidaSel, qtd);
+  saidaSel=null; document.getElementById('saida-sel').textContent='Nenhum item selecionado.'; document.getElementById('saida-qtd').value='';
+  renderSaidaLote();
+  return true;
+}
+// Lê o código e, se for um item do estoque, já o seleciona e leva o cursor para a quantidade.
+function scanSaida(){
+  startScan(text=>{
+    const box=document.getElementById('saida-busca'); box.value=text.trim(); renderSaidaBusca();
+    const c=conferirLeitura(text, items, []);
+    if(c.item){ selSaida(c.item.codigo); setTimeout(()=>{ const q=document.getElementById('saida-qtd'); if(q) q.focus(); }, 300); }
+  }, SCAN_TEXTS.busca);
+}
+async function salvarSaida(){
+  // item escolhido e quantidade já digitada, mas ainda sem "Adicionar": entra junto
+  if(saidaSel || document.getElementById('saida-qtd').value.trim()!==''){ if(!addSaidaLote()) return; }
+  if(!saidaLote.length){ alertDialog('Escolha pelo menos um item e a quantidade.', {title:'Saída avulsa'}); return; }
   const solic=document.getElementById('saida-solic').value.trim();
   const obs=document.getElementById('saida-obs').value.trim();
   const dataVal=document.getElementById('saida-data').value || nowLocal();
-  const entry=novaSaida(saidaSel, qtd, solic, obs, dataVal);
-  _pendingAlert={ msg:'Saída registrada: '+entry.descricao+' (Qtd: '+qtd+').', opts:{ title:'Saída avulsa' } };
+  const entries=saidaLote.map(l=>novaSaida(l.it, l.qtd, solic, obs, dataVal));
+  _pendingAlert={ msg: entries.length===1 ? 'Saída registrada: '+entries[0].descricao+' (Qtd: '+entries[0].quantidade+').'
+    : entries.length+' saídas registradas'+(solic?' para '+solic:'')+'.', opts:{ title:'Saída avulsa' } };
+  saidaLote=[];
   closeModal('saida');
-  await enqueueConsumo([entry]);
+  await enqueueConsumo(entries);
 }
 
 /* ---------- Gerar planilha (Excel) ---------- */
@@ -2115,6 +2148,7 @@ function setupDelegation(){
   document.getElementById('sep-itens').addEventListener('change', e=>{
     const t=e.target.closest('[data-act="sepMarcar"]'); if(t) sepMarcar_(t.dataset.codigo, t.checked);
   });
+  bindClick('saida-lote',          { delSaidaLote:d=>{ saidaLote.splice(Number(d.i),1); renderSaidaLote(); } });
   bindClick('cfg-parados',         { retomarOp:d=>retomarOp_(Number(d.opid)), descartarOp:d=>descartarOp_(Number(d.opid)) });
   // MAIS-04: ao ABRIR "Mais campos" (toque da pessoa, não a reabertura de um rascunho), leva o
   // painel para a vista. O clique já alternou o <details> quando o setTimeout roda.

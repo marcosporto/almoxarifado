@@ -79,7 +79,18 @@
     ].filter((l, i, arr) => !(l === '' && arr[i - 1] === '')).join('\n');
   }
 
-  const api = { chaveSolicitante, solicitantes, resumirSaidas, textoResumo };
+  // Saída em lote (CONS-LOTE): monta a lista de itens retirados antes de registrar. Item repetido
+  // soma a quantidade (não cria linha dupla). Devolve uma lista nova; a original não muda.
+  function somarLote(lote, item, qtd) {
+    const n = Number(qtd);
+    if (!item || !(n > 0)) return (lote || []).slice();
+    const novo = (lote || []).map(l => Object.assign({}, l));
+    const ja = novo.find(l => l.it.codigo === item.codigo);
+    if (ja) ja.qtd += n; else novo.push({ it: item, qtd: n });
+    return novo;
+  }
+
+  const api = { chaveSolicitante, solicitantes, resumirSaidas, textoResumo, somarLote };
 
   Object.assign(global, api);
   if (typeof module === 'object' && module.exports) module.exports = api;
