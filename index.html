@@ -403,6 +403,8 @@
     <div id="import-req-wrap" style="display:none">
       <label class="imp-lbl">Número da requisição</label>
       <input type="text" id="import-req" placeholder="Ex.: 35365" autocomplete="off">
+      <label class="imp-lbl">Quem pediu (para quem entregar)</label>
+      <input type="text" id="import-quem" placeholder="Ex.: Maria, Secretaria" autocomplete="off">
     </div>
     <div id="import-solic-wrap" style="display:none">
       <label class="imp-lbl">Solicitante</label>
@@ -514,17 +516,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=58"></script>
-<script src="./js/search.js?v=58"></script>
-<script src="./js/sync.js?v=58"></script>
-<script src="./js/regras.js?v=58"></script>
-<script src="./js/rota.js?v=58"></script>
-<script src="./js/consumo.js?v=58"></script>
+<script src="./js/utils.js?v=59"></script>
+<script src="./js/search.js?v=59"></script>
+<script src="./js/sync.js?v=59"></script>
+<script src="./js/regras.js?v=59"></script>
+<script src="./js/rota.js?v=59"></script>
+<script src="./js/consumo.js?v=59"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v58';
+const APP_VERSION = 'v59';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1638,7 +1640,7 @@ function openImport(target){
   const wrap=document.getElementById('import-solic-wrap');
   const title=document.getElementById('import-title');
   document.getElementById('import-req-wrap').style.display = importTarget==='sep' ? '' : 'none';
-  if(importTarget==='sep') document.getElementById('import-req').value='';
+  if(importTarget==='sep'){ document.getElementById('import-req').value=''; document.getElementById('import-quem').value=''; }
   if(importTarget==='consumo'){
     wrap.style.display=''; document.getElementById('import-solic').value='Chefe da limpeza';
     title.textContent='Lançar requisição da limpeza';
@@ -1770,7 +1772,7 @@ async function renderSeps(){
         : r.situacao==='Aberta' ? '<span class="sep-tag">Livre</span>'
         : '<span class="sep-tag'+(meu?' eu':'')+'">'+(meu?'Com você':'Com '+esc(nomeSep_(r.responsavel)))+'</span>';
       return '<div class="sep-card" data-act="abrirSep" data-req="'+esc(r.req)+'"><div class="t">Requisição '+esc(r.req)+tag+'</div>'
-        +'<div class="m">'+p.feitos+' de '+p.total+' itens separados'+(r.criadaEm?' · criada '+esc(r.criadaEm):'')+'</div></div>';
+        +'<div class="m">'+(r.solicitante?'Para '+esc(r.solicitante)+' · ':'')+p.feitos+' de '+p.total+' itens separados'+(r.criadaEm?' · criada '+esc(r.criadaEm):'')+'</div></div>';
     }).join('') : '<p class="hint">Nenhuma requisição compartilhada ainda.</p>';
   }
   if(sepAberta && document.getElementById('modal-sep').classList.contains('open')) await renderSepDetalhe();
@@ -1783,7 +1785,7 @@ async function renderSepDetalhe(){
   const quem = fim ? 'Concluída'+(r.concluidaEm?' em '+r.concluidaEm:'')+(r.responsavel?' por '+nomeSep_(r.responsavel):'')
     : r.situacao==='Aberta' ? 'Livre: ninguém assumiu ainda'
     : 'Com '+(meu?'você':nomeSep_(r.responsavel));
-  document.getElementById('sep-info').textContent=quem+' · '+p.feitos+' de '+p.total+' itens'+(r.pendente?' · aguardando sincronizar':'');
+  document.getElementById('sep-info').textContent=(r.solicitante?'Para '+r.solicitante+' · ':'')+quem+' · '+p.feitos+' de '+p.total+' itens'+(r.pendente?' · aguardando sincronizar':'');
   document.getElementById('sep-acoes').innerHTML = fim ? ''
     : meu ? '<button class="btn btn-green" data-act="sepConcluir">Concluir requisição</button>'
     : '<button class="btn btn-green" data-act="sepAssumir">'+(r.responsavel?'Assumir mesmo assim':'Assumir e separar')+'</button>';
@@ -1855,7 +1857,7 @@ async function doImportSep(){
   if(p.error){ alertDialog(p.error, {title:'Nova requisição'}); return; }
   if(!p.ok.length){ alertDialog('Nenhum item da lista foi reconhecido.'+(p.erros.length?'\n\n'+p.erros.join('\n'):''), {title:'Nova requisição'}); return; }
   _sepOcupado=true;
-  const res=await sepChamar_({ action:'separacaoCriar', req, itens:p.ok.map(({it,qtd})=>({ codigo:it.codigo, quantidade:qtd })) });
+  const res=await sepChamar_({ action:'separacaoCriar', req, solicitante:document.getElementById('import-quem').value, itens:p.ok.map(({it,qtd})=>({ codigo:it.codigo, quantidade:qtd })) });
   _sepOcupado=false;
   if(!res.ok){ alertDialog(res.error||'Não foi possível salvar a requisição.', {title:'Nova requisição'}); return; }
   let msg='Requisição '+req+' salva com '+res.itens+' item(ns). Ela já aparece nos outros aparelhos.';

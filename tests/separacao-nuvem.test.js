@@ -141,3 +141,25 @@ describe('separação compartilhada — o que o app mostra e envia', () => {
     assert.deepEqual(buildPayload({ type: 'sepConcluir', req: '35365', id: 5 }), { action: 'separacaoConcluir', req: '35365' });
   });
 });
+
+describe('separação compartilhada — quem pediu', () => {
+  test('SEP-11: guarda o solicitante e devolve na lista', () => {
+    const { ana, lista } = ambiente();
+    ana(Object.assign({}, CRIA, { solicitante: '  Maria   da Secretaria ' }));
+    ana(Object.assign({}, CRIA, { req: '2' }));
+    assert.deepEqual(lista().map(r => r.solicitante).sort(), ['', 'Maria da Secretaria']);
+  });
+
+  test('SEP-11: aba antiga sem a coluna ganha o cabeçalho e não perde linhas', () => {
+    const g = googleFalso({
+      abas: { Estoque: [['Código Interno']], Autorizados: [['E-mail'], ['ana@udesc.br']],
+        'Requisições': [['Requisição', 'Situação', 'Responsável', 'Criada em', 'Criada por', 'Assumida em', 'Concluída em'], ['10', 'Aberta', '', '17/12/2026', 'ana@udesc.br', '', '']] },
+      tokens: { ana: { email: 'ana@udesc.br' } }
+    });
+    const gs = carregarGs(g.servicos);
+    assert.equal(post(gs, Object.assign({ token: 'ana' }, CRIA, { solicitante: 'João' })).ok, true);
+    const l = get(gs, { token: 'ana', action: 'separacoes' }).requisicoes;
+    assert.deepEqual(l.map(r => [r.req, r.solicitante]).sort(), [['10', ''], ['35365', 'João']]);
+    assert.equal(g.ss.aba('Requisições').celula(1, 8), 'Solicitante');
+  });
+});

@@ -2251,7 +2251,7 @@ function getHistorico_(codigo) {
 /* ------------------------------------------------------------------ */
 
 var SEP_REQ_SHEET = 'Requisições';
-var SEP_REQ_HEADERS = ['Requisição', 'Situação', 'Responsável', 'Criada em', 'Criada por', 'Assumida em', 'Concluída em'];
+var SEP_REQ_HEADERS = ['Requisição', 'Situação', 'Responsável', 'Criada em', 'Criada por', 'Assumida em', 'Concluída em', 'Solicitante'];
 var SEP_ITENS_SHEET = 'Separação';
 var SEP_ITENS_HEADERS = ['Requisição', 'Código Interno', 'Quantidade', 'Separado', 'Separado por', 'Separado em'];
 var SEP_ABERTA = 'Aberta', SEP_EM_SEPARACAO = 'Em separação', SEP_CONCLUIDA = 'Concluída';
@@ -2270,6 +2270,11 @@ function sepAba_(nome, headers) {
     sh = ss.insertSheet(nome);
     sh.getRange(1, 1, 1, headers.length).setValues([headers]);
     sh.setFrozenRows(1);
+    sh.getRange(2, 1, Math.max(sh.getMaxRows() - 1, 1), headers.length).setNumberFormat('@');
+  }
+  // abas criadas antes de uma coluna nova existir: acrescenta o cabeçalho que falta (SEP-11)
+  if (sh.getLastColumn() < headers.length) {
+    sh.getRange(1, sh.getLastColumn() + 1, 1, headers.length - sh.getLastColumn()).setValues([headers.slice(sh.getLastColumn())]);
     sh.getRange(2, 1, Math.max(sh.getMaxRows() - 1, 1), headers.length).setNumberFormat('@');
   }
   return sh;
@@ -2308,7 +2313,7 @@ function separacaoCriar_(body) {
   var agora = dataBr_(new Date(), true);
   var linhaReq = shReq.getRange(shReq.getLastRow() + 1, 1, 1, SEP_REQ_HEADERS.length);
   linhaReq.setNumberFormat('@');
-  linhaReq.setValues([[req, SEP_ABERTA, '', agora, String(body._email || ''), '', '']]);
+  linhaReq.setValues([[req, SEP_ABERTA, '', agora, String(body._email || ''), '', '', String(body.solicitante || '').replace(/\s+/g, ' ').trim().slice(0, 80)]]);
 
   var linhas = ordem.map(function (c) { return [req, c, soma[c], '', '', '']; });
   var alvo = shIt.getRange(shIt.getLastRow() + 1, 1, linhas.length, SEP_ITENS_HEADERS.length);
@@ -2406,7 +2411,7 @@ function getSeparacoes_() {
     var v = reqs[i], sit = String(v[1]);
     if (sit === SEP_CONCLUIDA && ++concluidas > 10) continue;
     lista.push({ req: String(v[0]), situacao: sit, responsavel: String(v[2]), criadaEm: textoHistorico_(v[3]),
-      criadaPor: String(v[4]), assumidaEm: textoHistorico_(v[5]), concluidaEm: textoHistorico_(v[6]),
+      criadaPor: String(v[4]), assumidaEm: textoHistorico_(v[5]), concluidaEm: textoHistorico_(v[6]), solicitante: String(v[7] || ''),
       itens: porReq[String(v[0])] || [] });
   }
   return { ok: true, requisicoes: lista };

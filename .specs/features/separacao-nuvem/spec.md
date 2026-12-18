@@ -18,3 +18,4 @@ SIPAC); quem pediu a requisição fica de fora.
 - **SEP-08** WHEN as abas ainda não existem THEN a leitura SHALL devolver lista vazia sem criar nada.
 - **SEP-09** WHEN o app (celular) mostra a lista THEN SHALL oferecer assumir, marcar (funciona sem internet, vai pela fila) e concluir, na ordem da rota.
 - **SEP-10** WHEN a requisição é cadastrada pelo app THEN o número SHALL ser obrigatório.
+- **SEP-11** WHEN a requisição é cadastrada com o nome de quem pediu THEN o backend SHALL guardá-lo (coluna "Solicitante", opcional) e o app SHALL mostrá-lo na lista e na requisição ("Para …"); WHEN a aba já existia sem essa coluna THEN o cabeçalho SHALL ser acrescentado sem mexer nas linhas existentes.
