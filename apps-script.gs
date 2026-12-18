@@ -265,7 +265,7 @@ function getSheet_() {
   if (!sheet) {
     // Compatibilidade: usa a primeira aba que não seja de sistema e a renomeia para "Estoque".
     // Nunca as abas de sistema: renomear a "Autorizados" trancaria todo mundo fora do app.
-    var sistema = [CONSUMO_SHEET, AUTORIZADOS_SHEET, IMPORTAR_SHEET, ERROS_SHEET, HISTORICO_SHEET];
+    var sistema = [CONSUMO_SHEET, AUTORIZADOS_SHEET, IMPORTAR_SHEET, ERROS_SHEET, HISTORICO_SHEET, SEP_REQ_SHEET, SEP_ITENS_SHEET];
     var all = ss.getSheets();
     for (var i = 0; i < all.length; i++) {
       if (sistema.indexOf(all[i].getName()) < 0) { sheet = all[i]; break; }
@@ -601,6 +601,7 @@ function doGet(e) {
     requireAuth_(p.token);                       // bloqueia leitura sem crachá válido + autorizado
     if (p.action === 'consumo') return jsonOut_(getConsumo_());
     if (p.action === 'historico') return jsonOut_(getHistorico_(p.codigo));
+    if (p.action === 'separacoes') return jsonOut_(getSeparacoes_());
     var sheet = getSheet_();
     var values = sheet.getDataRange().getValues();
     if (values.length < 1) return jsonOut_({ ok: true, rows: [], ambiente: ambiente_() });
@@ -732,6 +733,11 @@ function doPost(e) {
     if (action === 'addConsumo')    return jsonOut_(addConsumo_(body));
     if (action === 'deleteConsumo') return jsonOut_(deleteConsumo_(body));
     if (action === 'marcarEnviado') return jsonOut_(marcarEnviado_(body));
+    if (action === 'separacaoCriar')    return jsonOut_(separacaoCriar_(body));
+    if (action === 'separacaoAssumir')  return jsonOut_(separacaoAssumir_(body));
+    if (action === 'separacaoMarcar')   return jsonOut_(separacaoMarcar_(body));
+    if (action === 'separacaoConcluir') return jsonOut_(separacaoConcluir_(body));
+    if (action === 'separacaoExcluir')  return jsonOut_(separacaoExcluir_(body));
 
     return jsonOut_({ ok: false, error: 'Ação desconhecida: ' + action });
   } catch (err) {
@@ -2238,4 +2244,170 @@ function getHistorico_(codigo) {
     }
   }
   return { ok: true, historico: lista };
+}
+
+/* ------------------------------------------------------------------ */
+/* Separação compartilhada — requisições na nuvem (feature separacao-nuvem) */
+/* ------------------------------------------------------------------ */
+
+var SEP_REQ_SHEET = 'Requisições';
+var SEP_REQ_HEADERS = ['Requisição', 'Situação', 'Responsável', 'Criada em', 'Criada por', 'Assumida em', 'Concluída em'];
+var SEP_ITENS_SHEET = 'Separação';
+var SEP_ITENS_HEADERS = ['Requisição', 'Código Interno', 'Quantidade', 'Separado', 'Separado por', 'Separado em'];
+var SEP_ABERTA = 'Aberta', SEP_EM_SEPARACAO = 'Em separação', SEP_CONCLUIDA = 'Concluída';
+
+// Número da requisição: o que o SIPAC mostra (ex.: 35365). Sem espaços.
+function sepReq_(v) {
+  var r = String(v == null ? '' : v).replace(/\s+/g, '');
+  return /^[A-Za-z0-9._\/-]{1,30}$/.test(r) ? r : '';
+}
+
+// Cria a aba (com cabeçalho e formato de texto) se ainda não existir. Só chamar ao gravar.
+function sepAba_(nome, headers) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(nome);
+  if (!sh) {
+    sh = ss.insertSheet(nome);
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sh.setFrozenRows(1);
+    sh.getRange(2, 1, Math.max(sh.getMaxRows() - 1, 1), headers.length).setNumberFormat('@');
+  }
+  return sh;
+}
+
+function sepLinhas_(sh, n) {
+  var last = sh.getLastRow();
+  return last >= 2 ? sh.getRange(2, 1, last - 1, n).getValues() : [];
+}
+
+// Linha (1-based) da requisição na aba Requisições, ou -1.
+function sepAcharReq_(sh, req) {
+  var v = sepLinhas_(sh, 1);
+  for (var i = 0; i < v.length; i++) if (String(v[i][0]) === req) return i + 2;
+  return -1;
+}
+
+// body: { req, itens: [{codigo, quantidade}] }. Códigos repetidos somam. Não sobrescreve.
+function separacaoCriar_(body) {
+  var req = sepReq_(body.req);
+  if (!req) return { ok: false, error: 'Informe o número da requisição (letras, números, ponto, hífen ou barra).' };
+  var soma = {}, ordem = [];
+  (body.itens || []).forEach(function (it) {
+    var cod = String((it && it.codigo) || '').replace(/\s+/g, '');
+    var qtd = Number(it && it.quantidade);
+    if (!cod || !(qtd > 0)) return;
+    if (soma[cod] === undefined) { soma[cod] = 0; ordem.push(cod); }
+    soma[cod] += qtd;
+  });
+  if (!ordem.length) return { ok: false, error: 'Nenhum item válido na requisição.' };
+
+  var shReq = sepAba_(SEP_REQ_SHEET, SEP_REQ_HEADERS);
+  if (sepAcharReq_(shReq, req) > 0) return { ok: false, existe: true, error: 'A requisição ' + req + ' já está cadastrada.' };
+  var shIt = sepAba_(SEP_ITENS_SHEET, SEP_ITENS_HEADERS);
+
+  var agora = dataBr_(new Date(), true);
+  var linhaReq = shReq.getRange(shReq.getLastRow() + 1, 1, 1, SEP_REQ_HEADERS.length);
+  linhaReq.setNumberFormat('@');
+  linhaReq.setValues([[req, SEP_ABERTA, '', agora, String(body._email || ''), '', '']]);
+
+  var linhas = ordem.map(function (c) { return [req, c, soma[c], '', '', '']; });
+  var alvo = shIt.getRange(shIt.getLastRow() + 1, 1, linhas.length, SEP_ITENS_HEADERS.length);
+  alvo.setNumberFormat('@');
+  alvo.setValues(linhas);
+  return { ok: true, req: req, itens: ordem.length };
+}
+
+// Assume a requisição. Já com outra pessoa → recusa e diz quem (a menos que body.forcar).
+function separacaoAssumir_(body) {
+  var req = sepReq_(body.req), sh = sepAba_(SEP_REQ_SHEET, SEP_REQ_HEADERS);
+  var r = sepAcharReq_(sh, req);
+  if (r < 0) return { ok: false, error: 'Requisição não encontrada: ' + req };
+  var linha = sh.getRange(r, 1, 1, SEP_REQ_HEADERS.length).getValues()[0];
+  var eu = String(body._email || '');
+  if (String(linha[1]) === SEP_CONCLUIDA) return { ok: false, error: 'A requisição ' + req + ' já foi concluída.' };
+  var dono = String(linha[2]);
+  if (dono && dono !== eu && !body.forcar) {
+    return { ok: false, ocupada: true, responsavel: dono, error: 'A requisição ' + req + ' já está com ' + dono + '.' };
+  }
+  sh.getRange(r, 2, 1, 2).setValues([[SEP_EM_SEPARACAO, eu]]);
+  sh.getRange(r, 6).setValue(dono === eu ? String(linha[5]) : dataBr_(new Date(), true));
+  return { ok: true, responsavel: eu };
+}
+
+// Só quem assumiu marca. Regravar o mesmo valor não muda nada (reenvio da fila é seguro).
+// body: { req, codigo, separado }
+function separacaoMarcar_(body) {
+  var req = sepReq_(body.req);
+  var shReq = sepAba_(SEP_REQ_SHEET, SEP_REQ_HEADERS);
+  var r = sepAcharReq_(shReq, req);
+  if (r < 0) return { ok: false, error: 'Requisição não encontrada: ' + req };
+  var linha = shReq.getRange(r, 1, 1, SEP_REQ_HEADERS.length).getValues()[0];
+  var eu = String(body._email || '');
+  if (String(linha[1]) === SEP_CONCLUIDA) return { ok: false, error: 'A requisição ' + req + ' já foi concluída.' };
+  if (String(linha[2]) !== eu) {
+    return { ok: false, error: 'A requisição ' + req + ' está com ' + (linha[2] || 'ninguém') + '. Assuma antes de marcar.' };
+  }
+  var shIt = sepAba_(SEP_ITENS_SHEET, SEP_ITENS_HEADERS);
+  var v = sepLinhas_(shIt, SEP_ITENS_HEADERS.length);
+  var alvo = norm_(body.codigo);
+  for (var i = 0; i < v.length; i++) {
+    if (String(v[i][0]) !== req || norm_(v[i][1]) !== alvo) continue;
+    var ja = String(v[i][3]) === 'Sim';
+    if (!!body.separado === ja) return { ok: true, igual: true };
+    var cel = shIt.getRange(i + 2, 4, 1, 3);
+    cel.setValues(body.separado ? [['Sim', eu, dataBr_(new Date(), true)]] : [['', '', '']]);
+    return { ok: true };
+  }
+  return { ok: false, error: 'Item ' + body.codigo + ' não está na requisição ' + req + '.' };
+}
+
+function separacaoConcluir_(body) {
+  var req = sepReq_(body.req), sh = sepAba_(SEP_REQ_SHEET, SEP_REQ_HEADERS);
+  var r = sepAcharReq_(sh, req);
+  if (r < 0) return { ok: false, error: 'Requisição não encontrada: ' + req };
+  var linha = sh.getRange(r, 1, 1, SEP_REQ_HEADERS.length).getValues()[0];
+  if (String(linha[1]) === SEP_CONCLUIDA) return { ok: true, igual: true };
+  var eu = String(body._email || '');
+  if (String(linha[2]) !== eu) {
+    return { ok: false, error: 'A requisição ' + req + ' está com ' + (linha[2] || 'ninguém') + '. Só quem assumiu conclui.' };
+  }
+  sh.getRange(r, 2).setValue(SEP_CONCLUIDA);
+  sh.getRange(r, 7).setValue(dataBr_(new Date(), true));
+  return { ok: true };
+}
+
+// Remove a requisição e seus itens (cadastro errado). Não mexe no estoque.
+function separacaoExcluir_(body) {
+  var req = sepReq_(body.req), sh = sepAba_(SEP_REQ_SHEET, SEP_REQ_HEADERS);
+  var r = sepAcharReq_(sh, req);
+  if (r < 0) return { ok: true, igual: true };
+  sh.deleteRow(r);
+  var shIt = sepAba_(SEP_ITENS_SHEET, SEP_ITENS_HEADERS);
+  var v = sepLinhas_(shIt, 1);
+  for (var i = v.length - 1; i >= 0; i--) if (String(v[i][0]) === req) shIt.deleteRow(i + 2);
+  return { ok: true };
+}
+
+// Requisições abertas ou em separação + as 10 concluídas mais recentes, com seus itens.
+function getSeparacoes_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var shReq = ss.getSheetByName(SEP_REQ_SHEET), shIt = ss.getSheetByName(SEP_ITENS_SHEET);
+  if (!shReq || shReq.getLastRow() < 2) return { ok: true, requisicoes: [] };
+  var reqs = sepLinhas_(shReq, SEP_REQ_HEADERS.length);
+  var itens = shIt ? sepLinhas_(shIt, SEP_ITENS_HEADERS.length) : [];
+  var porReq = {};
+  itens.forEach(function (v) {
+    var k = String(v[0]);
+    (porReq[k] = porReq[k] || []).push({ codigo: String(v[1]), quantidade: Number(v[2]) || 0,
+      separado: String(v[3]) === 'Sim', separadoPor: String(v[4]) });
+  });
+  var lista = [], concluidas = 0;
+  for (var i = reqs.length - 1; i >= 0; i--) {            // mais recentes primeiro
+    var v = reqs[i], sit = String(v[1]);
+    if (sit === SEP_CONCLUIDA && ++concluidas > 10) continue;
+    lista.push({ req: String(v[0]), situacao: sit, responsavel: String(v[2]), criadaEm: textoHistorico_(v[3]),
+      criadaPor: String(v[4]), assumidaEm: textoHistorico_(v[5]), concluidaEm: textoHistorico_(v[6]),
+      itens: porReq[String(v[0])] || [] });
+  }
+  return { ok: true, requisicoes: lista };
 }

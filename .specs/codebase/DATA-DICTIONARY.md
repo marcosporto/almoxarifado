@@ -111,3 +111,16 @@ No app, o efeito só aparece na próxima sincronização.
 ## Aba `Histórico`
 
 Criada sozinha na primeira alteração: Data/Hora, Usuário, Código Interno, Campo, Valor antigo, Valor novo. Não editar à mão (`features/historico/`).
+
+## Abas `Requisições` e `Separação`
+
+Criadas sozinhas na primeira requisição compartilhada (`features/separacao-nuvem/`). Não editar à mão
+enquanto alguém separa.
+
+- `Requisições` (uma linha por requisição): Requisição (número do SIPAC, texto), Situação (Aberta,
+  Em separação, Concluída), Responsável (e-mail de quem assumiu), Criada em, Criada por, Assumida em,
+  Concluída em.
+- `Separação` (uma linha por item): Requisição, Código Interno (texto), Quantidade, Separado (Sim ou
+  vazio), Separado por, Separado em.
+
+Não alteram o estoque: a baixa continua vindo da reimportação do SIPAC.

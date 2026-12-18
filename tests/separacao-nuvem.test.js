@@ -1,0 +1,143 @@
+const { describe, test } = require('node:test');
+const assert = require('node:assert/strict');
+const { carregarGs } = require('./helpers/carregar-gs.js');
+const { googleFalso, post, get } = require('./helpers/google-falso.js');
+
+function ambiente() {
+  const g = googleFalso({
+    abas: { Estoque: [['Código Interno', 'Descrição', 'Localização'], ['006092003', 'FITA', 'B - 001']],
+      Autorizados: [['E-mail'], ['ana@udesc.br'], ['beto@udesc.br']] },
+    tokens: { ana: { email: 'ana@udesc.br' }, beto: { email: 'beto@udesc.br' } }
+  });
+  const gs = carregarGs(g.servicos);
+  const como = quem => corpo => post(gs, Object.assign({ token: quem }, corpo));
+  const lista = () => get(gs, { token: 'ana', action: 'separacoes' }).requisicoes;
+  return { g, gs, ana: como('ana'), beto: como('beto'), lista };
+}
+const ITENS = [{ codigo: '006092003', quantidade: 1 }, { codigo: '008311002', quantidade: 2 }, { codigo: '006092003', quantidade: 3 }];
+const CRIA = { action: 'separacaoCriar', req: '35365', itens: ITENS };
+
+describe('separação compartilhada', () => {
+  test('SEP-01: cria a requisição aberta e soma códigos repetidos', () => {
+    const { ana, lista } = ambiente();
+    assert.equal(ana(CRIA).ok, true);
+    const [r] = lista();
+    assert.deepEqual([r.req, r.situacao, r.criadaPor, r.responsavel], ['35365', 'Aberta', 'ana@udesc.br', '']);
+    assert.deepEqual(r.itens.map(i => [i.codigo, i.quantidade, i.separado]), [['006092003', 4, false], ['008311002', 2, false]]);
+  });
+
+  test('SEP-02: número repetido é recusado sem mudar nada', () => {
+    const { ana, lista } = ambiente();
+    ana(CRIA);
+    const r = ana(Object.assign({}, CRIA, { itens: [{ codigo: '1', quantidade: 9 }] }));
+    assert.equal(r.ok, false); assert.equal(r.existe, true);
+    assert.equal(lista().length, 1); assert.equal(lista()[0].itens.length, 2);
+  });
+
+  test('SEP-10: número é obrigatório', () => {
+    const { ana, lista } = ambiente();
+    assert.equal(ana(Object.assign({}, CRIA, { req: '  ' })).ok, false);
+    assert.equal(lista().length, 0);
+  });
+
+  test('SEP-03: assumir, recusa com outra pessoa e assumir mesmo assim', () => {
+    const { ana, beto, lista } = ambiente();
+    ana(CRIA);
+    assert.equal(ana({ action: 'separacaoAssumir', req: '35365' }).ok, true);
+    assert.equal(lista()[0].situacao, 'Em separação');
+    const r = beto({ action: 'separacaoAssumir', req: '35365' });
+    assert.equal(r.ok, false); assert.equal(r.responsavel, 'ana@udesc.br'); assert.equal(r.ocupada, true);
+    assert.equal(lista()[0].responsavel, 'ana@udesc.br');
+    assert.equal(beto({ action: 'separacaoAssumir', req: '35365', forcar: true }).ok, true);
+    assert.equal(lista()[0].responsavel, 'beto@udesc.br');
+  });
+
+  test('SEP-04: só o responsável marca; reenvio é inofensivo; desmarcar limpa', () => {
+    const { ana, beto, lista } = ambiente();
+    ana(CRIA); ana({ action: 'separacaoAssumir', req: '35365' });
+    const M = { action: 'separacaoMarcar', req: '35365', codigo: '008311002', separado: true };
+    assert.equal(beto(M).ok, false);
+    assert.equal(ana(M).ok, true);
+    assert.equal(ana(M).igual, true);
+    const i = lista()[0].itens.find(x => x.codigo === '008311002');
+    assert.deepEqual([i.separado, i.separadoPor], [true, 'ana@udesc.br']);
+    ana(Object.assign({}, M, { separado: false }));
+    assert.equal(lista()[0].itens.find(x => x.codigo === '008311002').separado, false);
+    assert.equal(ana(Object.assign({}, M, { codigo: '999' })).ok, false);
+  });
+
+  test('SEP-05: concluir exige ser o responsável e trava as marcações', () => {
+    const { ana, beto, lista } = ambiente();
+    ana(CRIA); ana({ action: 'separacaoAssumir', req: '35365' });
+    assert.equal(beto({ action: 'separacaoConcluir', req: '35365' }).ok, false);
+    assert.equal(ana({ action: 'separacaoConcluir', req: '35365' }).ok, true);
+    assert.equal(ana({ action: 'separacaoConcluir', req: '35365' }).ok, true);
+    assert.equal(lista()[0].situacao, 'Concluída');
+    assert.equal(ana({ action: 'separacaoMarcar', req: '35365', codigo: '008311002', separado: true }).ok, false);
+    assert.equal(beto({ action: 'separacaoAssumir', req: '35365', forcar: true }).ok, false);
+  });
+
+  test('SEP-06: excluir remove as duas abas e não toca no estoque', () => {
+    const { g, ana, lista } = ambiente();
+    ana(CRIA); ana(Object.assign({}, CRIA, { req: '35366' }));
+    ana({ action: 'separacaoExcluir', req: '35365' });
+    assert.deepEqual(lista().map(r => r.req), ['35366']);
+    assert.equal(g.ss.aba('Separação').getLastRow(), 3);
+    assert.equal(g.ss.aba('Estoque').celula(2, 2), 'FITA');
+  });
+
+  test('SEP-07: lista abertas e só as 10 concluídas mais recentes', () => {
+    const { ana, lista } = ambiente();
+    for (let n = 1; n <= 12; n++) {
+      ana(Object.assign({}, CRIA, { req: 'R' + n }));
+      ana({ action: 'separacaoAssumir', req: 'R' + n });
+      if (n <= 11) ana({ action: 'separacaoConcluir', req: 'R' + n });
+    }
+    const l = lista();
+    assert.equal(l.filter(r => r.situacao === 'Concluída').length, 10);
+    assert.ok(l.some(r => r.req === 'R12' && r.situacao === 'Em separação'));
+    assert.ok(!l.some(r => r.req === 'R1'));
+  });
+
+  test('SEP-08: sem as abas, a leitura devolve vazio e não cria nada', () => {
+    const { g, lista } = ambiente();
+    assert.deepEqual(lista(), []);
+    assert.ok(g.ss.aba('Requisições') == null);
+  });
+
+  test('códigos e número ficam como texto (zero à esquerda)', () => {
+    const { g, ana } = ambiente();
+    ana(Object.assign({}, CRIA, { req: '00123' }));
+    assert.equal(g.ss.aba('Requisições').celula(2, 1), '00123');
+    assert.equal(g.ss.aba('Separação').celula(2, 2), '006092003');
+  });
+});
+
+describe('separação compartilhada — o que o app mostra e envia', () => {
+  const { aplicarFilaSeparacao, progressoSeparacao } = require('../js/regras.js');
+  const { buildPayload } = require('../js/sync.js');
+  const REQS = [{ req: '35365', situacao: 'Em separação', responsavel: 'a@x', itens: [
+    { codigo: '1', quantidade: 1, separado: false }, { codigo: '2', quantidade: 2, separado: true }] }];
+
+  test('SEP-09: a fila vale por cima do servidor, sem alterar o original', () => {
+    const fila = [{ type: 'sepMarcar', req: '35365', codigo: '1', separado: true },
+      { type: 'sepMarcar', req: '35365', codigo: '2', separado: false }];
+    const r = aplicarFilaSeparacao(REQS, fila)[0];
+    assert.deepEqual(r.itens.map(i => [i.separado, !!i.pendente]), [[true, true], [false, true]]);
+    assert.equal(REQS[0].itens[0].separado, false);
+    assert.equal(aplicarFilaSeparacao(REQS, [{ type: 'sepConcluir', req: '35365' }])[0].situacao, 'Concluída');
+    assert.equal(aplicarFilaSeparacao(REQS, [{ type: 'sepMarcar', req: 'outra', codigo: '1', separado: true }])[0].itens[0].separado, false);
+  });
+
+  test('SEP-09: progresso conta os itens separados', () => {
+    assert.deepEqual(progressoSeparacao(REQS[0]), { total: 2, feitos: 1, completa: false });
+    assert.equal(progressoSeparacao({ itens: [{ separado: true }] }).completa, true);
+    assert.equal(progressoSeparacao({ itens: [] }).completa, false);
+  });
+
+  test('SEP-09: as operações da fila viram as ações do backend', () => {
+    assert.deepEqual(buildPayload({ type: 'sepMarcar', req: '35365', codigo: '1', separado: true, trava: 'sep:35365', id: 4 }),
+      { action: 'separacaoMarcar', req: '35365', codigo: '1', separado: true });
+    assert.deepEqual(buildPayload({ type: 'sepConcluir', req: '35365', id: 5 }), { action: 'separacaoConcluir', req: '35365' });
+  });
+});

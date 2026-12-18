@@ -1,0 +1,20 @@
+# Separação compartilhada na nuvem — fase 1 (2026-12-18)
+
+Hoje a lista de separação fica só no aparelho onde foi importada. Passa a ficar na planilha
+(abas "Requisições" e "Separação"), com o número da requisição do SIPAC, uma pessoa
+responsável e os itens marcados, visível no celular de quem vai separar.
+
+Decisões do usuário: uma pessoa por requisição; manter o número da requisição; registrar
+quem separa; **sem baixa automática de estoque** (a baixa oficial vem da reimportação do
+SIPAC); quem pediu a requisição fica de fora.
+
+- **SEP-01** WHEN uma requisição é criada com número e itens THEN o backend SHALL gravá-la como "Aberta", com quem criou e quando, e os itens (códigos repetidos somam).
+- **SEP-02** WHEN o número já existe THEN o backend SHALL recusar sem alterar nada.
+- **SEP-03** WHEN alguém assume uma requisição livre THEN ela SHALL ficar "Em separação" com essa pessoa como responsável; WHEN já está com outra THEN o backend SHALL recusar e dizer com quem; WHEN a pessoa confirma assumir mesmo assim (`forcar`) THEN SHALL passar para ela.
+- **SEP-04** WHEN o responsável marca ou desmarca um item THEN o backend SHALL gravar quem e quando; reenviar o mesmo valor SHALL não mudar nada; quem não é o responsável SHALL ser recusado.
+- **SEP-05** WHEN o responsável conclui THEN a situação SHALL virar "Concluída" e marcações SHALL ser recusadas; concluir de novo SHALL ser inofensivo.
+- **SEP-06** WHEN uma requisição é excluída THEN suas linhas nas duas abas SHALL sumir, sem tocar no estoque.
+- **SEP-07** WHEN o app pede a lista THEN o backend SHALL devolver as abertas e em separação e as 10 concluídas mais recentes, com itens e marcações.
+- **SEP-08** WHEN as abas ainda não existem THEN a leitura SHALL devolver lista vazia sem criar nada.
+- **SEP-09** WHEN o app (celular) mostra a lista THEN SHALL oferecer assumir, marcar (funciona sem internet, vai pela fila) e concluir, na ordem da rota.
+- **SEP-10** WHEN a requisição é cadastrada pelo app THEN o número SHALL ser obrigatório.

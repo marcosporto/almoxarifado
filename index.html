@@ -214,6 +214,12 @@
   .rota-ordem{ display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:12px; color:var(--cinza-500); }
   .rota-ordem input{ flex:1; margin:0; padding:10px 12px; font-size:16px; }
   .rota-resumo{ font-size:12px; color:var(--cinza-500); margin:0 0 4px; }
+  .sep-card{ border:1px solid var(--cinza-300); border-radius:10px; padding:10px 12px; margin-bottom:8px; background:#fff; cursor:pointer; }
+  .sep-card .t{ font-weight:bold; font-size:15px; }
+  .sep-card .m{ font-size:12px; color:var(--cinza-500); margin-top:3px; }
+  .sep-tag{ font-size:12px; font-weight:bold; padding:2px 8px; border-radius:10px; margin-left:8px; background:var(--cinza-100); color:var(--cinza-500); }
+  .sep-tag.eu{ background:var(--verde); color:#fff; }
+  .sep-tag.fim{ opacity:.7; }
   .pk-parada{ display:flex; align-items:center; gap:8px; margin-top:12px; padding:6px 8px; background:var(--cinza-100); border-radius:6px; font-size:13px; font-weight:bold; color:var(--verde-escuro); }
   .pk-parada .num{ background:var(--verde-escuro); color:#fff; border-radius:12px; min-width:24px; text-align:center; padding:1px 7px; font-size:12px; }
   .pk-parada.ok{ opacity:.55; }
@@ -332,6 +338,11 @@
 <div class="modal" id="modal-pick">
   <div class="sheet">
     <h2 class="titulo">Lista de separação</h2>
+    <h3 class="titulo" style="font-size:14px; color:var(--verde-escuro); margin-bottom:4px">Requisições compartilhadas</h3>
+    <p class="hint">Ficam na planilha e aparecem no celular de todos. Uma pessoa separa cada requisição.</p>
+    <div id="sep-lista"></div>
+    <button class="btn btn-fields" style="margin-top:4px;margin-bottom:22px" onclick="openImport('sep')">Nova requisição compartilhada</button>
+    <h3 class="titulo" style="font-size:14px; color:var(--verde-escuro); margin-bottom:4px">Lista só deste aparelho</h3>
     <p class="hint">Adicione itens e quantidades. A rota mostra as paradas na ordem do caminho: corredor (letra) e depois o número do espaço.</p>
     <button class="btn btn-fields" style="margin-top:0;margin-bottom:14px" onclick="openImport()">Importar requisição</button>
     <div class="field-scan" style="margin-bottom:12px">
@@ -348,6 +359,20 @@
     <div class="row-btns" style="margin-top:16px">
       <button class="btn btn-grey" onclick="clearPick()">Limpar</button>
       <button class="btn btn-green" onclick="closeModal('pick')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: requisição compartilhada (assumir, marcar, concluir) -->
+<div class="modal" id="modal-sep">
+  <div class="sheet">
+    <h2 class="titulo" id="sep-titulo">Requisição</h2>
+    <p class="hint" id="sep-info"></p>
+    <div class="row-btns" id="sep-acoes"></div>
+    <div id="sep-itens"></div>
+    <div class="row-btns" style="margin-top:16px">
+      <button class="btn btn-grey" data-act="sepExcluir">Excluir</button>
+      <button class="btn btn-green" onclick="closeModal('sep')">Fechar</button>
     </div>
   </div>
 </div>
@@ -375,6 +400,10 @@
   <div class="sheet">
     <h2 class="titulo" id="import-title">Importar requisição</h2>
     <p class="hint">Cole a coluna de <b>códigos</b> e, abaixo, a de <b>quantidades</b> — na mesma ordem, uma por linha. As duas precisam ter o mesmo número de linhas.</p>
+    <div id="import-req-wrap" style="display:none">
+      <label class="imp-lbl">Número da requisição</label>
+      <input type="text" id="import-req" placeholder="Ex.: 35365" autocomplete="off">
+    </div>
     <div id="import-solic-wrap" style="display:none">
       <label class="imp-lbl">Solicitante</label>
       <input type="text" id="import-solic" placeholder="Ex.: Chefe da limpeza" list="lista-solic" autocomplete="off">
@@ -485,17 +514,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=57"></script>
-<script src="./js/search.js?v=57"></script>
-<script src="./js/sync.js?v=57"></script>
-<script src="./js/regras.js?v=57"></script>
-<script src="./js/rota.js?v=57"></script>
-<script src="./js/consumo.js?v=57"></script>
+<script src="./js/utils.js?v=58"></script>
+<script src="./js/search.js?v=58"></script>
+<script src="./js/sync.js?v=58"></script>
+<script src="./js/regras.js?v=58"></script>
+<script src="./js/rota.js?v=58"></script>
+<script src="./js/consumo.js?v=58"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v57';
+const APP_VERSION = 'v58';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -591,7 +620,7 @@ function openModalEx(id, pushHistory){
   el.style.zIndex = (fullscreen?200:100) + modalStack.length;   // o último aberto fica sempre na frente
   document.body.classList.add('modal-open');                    // trava o scroll do fundo
   if(pushHistory) history.pushState({ modal:id }, '');
-  if(id==='pick') renderPick();
+  if(id==='pick'){ renderPick(); loadSeps(); }
   if(id==='consumo') refreshConsumo();
   if(id==='config'){ renderCfgUser(); renderParados_(); }
   updateNavActive();
@@ -1241,12 +1270,13 @@ async function syncOnce_(){
   const travados=new Set();
   let parados=0, novosParados=0;
   for(const op of queue){
-    if(op.codigo!=null && travados.has(op.codigo)) continue;
+    const chave=op.trava!=null ? op.trava : op.codigo;
+    if(chave!=null && travados.has(chave)) continue;
     // Operação que falhou MAX_FALHAS vezes seguidas por erro do servidor (ex.: "Código não
     // encontrado" de um item que saiu da planilha) não é mais reenviada a cada sincronização,
     // nem gera alerta toda vez: espera a pessoa decidir no ⚙️ (Tentar de novo / Descartar).
     // As seguintes do mesmo item também esperam, para não passar na frente dela.
-    if((op.falhas||0)>=MAX_FALHAS){ parados++; if(op.codigo!=null) travados.add(op.codigo); continue; }
+    if((op.falhas||0)>=MAX_FALHAS){ parados++; if(chave!=null) travados.add(chave); continue; }
     try{
       const payload=buildPayload(op);
       payload.token = authToken();
@@ -1270,7 +1300,7 @@ async function syncOnce_(){
       failed++; lastErr=e.message||String(e);
       if(/failed to fetch|networkerror|load failed/i.test(lastErr)){ netDown=true; break; } // rede caiu: para
       // erro de servidor num item: mantém na fila e SEGUE para os próximos (de outros itens)
-      if(op.codigo!=null) travados.add(op.codigo);
+      if(chave!=null) travados.add(chave);
       op.falhas=(op.falhas||0)+1; op.ultimoErro=lastErr;
       if(op.falhas>=MAX_FALHAS){
         novosParados++; parados++;
@@ -1287,6 +1317,7 @@ async function afterSync_({ lastErr, failed, netDown, authProblem, novosParados 
   renderSeguro_();
   if(document.getElementById('modal-config').classList.contains('open')) renderParados_();
   if(document.getElementById('modal-consumo').classList.contains('open')) refreshConsumo();
+  if(document.getElementById('modal-pick').classList.contains('open')) loadSeps();
   if(authProblem){ showLogin('Sua sessão expirou. Entre novamente para sincronizar.'); return; }
   renovarSessao_();
   if(failed){
@@ -1315,9 +1346,9 @@ function renderSeguro_(){
 
 // Operações que pararam de ser reenviadas (ver MAX_FALHAS em syncOnce_): lista no ⚙️.
 function descreverOp_(op){
-  const nomes={ item:'Dados do item', images:'Envio de foto', deleteImage:'Exclusão de foto', consumo:'Saída de consumo', deleteConsumo:'Remoção de saída', marcarEnviado:'Marcação de envio para requisição' };
+  const nomes={ item:'Dados do item', images:'Envio de foto', deleteImage:'Exclusão de foto', consumo:'Saída de consumo', deleteConsumo:'Remoção de saída', marcarEnviado:'Marcação de envio para requisição', sepMarcar:'Marcação de item na requisição compartilhada', sepConcluir:'Conclusão de requisição compartilhada' };
   const it=op.codigo!=null ? items.find(i=>i.codigo===op.codigo) : null;
-  return (nomes[op.type]||op.type) + (op.codigo!=null ? ' — '+op.codigo+(it?' '+it.descricao:'') : '');
+  return (nomes[op.type]||op.type) + (op.req ? ' — requisição '+op.req+(op.codigo!=null?', item '+op.codigo:'') : '') + (op.codigo!=null && !op.req ? ' — '+op.codigo+(it?' '+it.descricao:'') : '');
 }
 async function renderParados_(){
   const el=document.getElementById('cfg-parados'); if(!el) return;
@@ -1606,11 +1637,13 @@ function openImport(target){
   document.getElementById('import-qts').value='';
   const wrap=document.getElementById('import-solic-wrap');
   const title=document.getElementById('import-title');
+  document.getElementById('import-req-wrap').style.display = importTarget==='sep' ? '' : 'none';
+  if(importTarget==='sep') document.getElementById('import-req').value='';
   if(importTarget==='consumo'){
     wrap.style.display=''; document.getElementById('import-solic').value='Chefe da limpeza';
     title.textContent='Lançar requisição da limpeza';
   }else{
-    wrap.style.display='none'; title.textContent='Importar requisição';
+    wrap.style.display='none'; title.textContent = importTarget==='sep' ? 'Nova requisição compartilhada' : 'Importar requisição';
   }
   openModal('import');
 }
@@ -1622,6 +1655,7 @@ function parseImport(){
 }
 function doImport(){
   if(importTarget==='consumo') return doImportConsumo();
+  if(importTarget==='sep') return doImportSep();
   const p=parseImport();
   if(p.error){ alertDialog(p.error, {title:'Importar requisição'}); return; }
   let add=0, upd=0;
@@ -1696,6 +1730,140 @@ async function delPick(i){
   const idx=pick.indexOf(p); if(idx>=0){ pick.splice(idx,1); savePick(); renderPick(); }
 }
 async function clearPick(){ if(await confirmDialog('Isso vai remover todos os itens da lista de separação.', {title:'Limpar lista', okText:'Limpar', danger:true})){ pick=[]; savePick(); renderPick(); } }
+
+/* ---------- Separação compartilhada (requisições na planilha — SEP-09) ---------- */
+// `seps` guarda o que veio do servidor; o que ainda está na fila deste aparelho (marcações,
+// conclusão) é aplicado por cima em sepsComFila_(), então tudo vale na hora, até sem internet.
+let seps=[], sepAberta=null, _sepOcupado=false;
+function nomeSep_(email){ return String(email||'').split('@')[0]; }
+function euSep_(r){ return !!(session && session.email) && String(r.responsavel||'').toLowerCase()===session.email; }
+// Chamadas que precisam da resposta do servidor na hora (criar, assumir, excluir).
+async function sepChamar_(payload){
+  if(!navigator.onLine || !scriptUrl) return { ok:false, error:'Sem internet. Tente de novo quando tiver sinal.' };
+  try{
+    const res=await fetch(scriptUrl,{ method:'POST', body:JSON.stringify(Object.assign({ token:authToken() }, payload)) });
+    const json=await res.json();
+    if(!json.ok && isAuthError(json)){ handleAuthError(json); return { ok:false, error:'Sua sessão expirou. Entre novamente.' }; }
+    if(!json.ok && /desconhecida/i.test(json.error||'')) return { ok:false, error:'O Apps Script ainda não foi atualizado para a lista compartilhada.' };
+    return json;
+  }catch(e){ return { ok:false, error:'Não consegui falar com o servidor. Tente de novo.' }; }
+}
+async function loadSeps(){
+  if(navigator.onLine && scriptUrl){
+    try{
+      const res=await fetch(scriptUrl+'?action=separacoes&token='+encodeURIComponent(authToken()));
+      const json=await res.json();
+      if(json.ok){ seps=json.requisicoes||[]; await idbPut('kv',{ k:'seps', seps }); }
+      else if(isAuthError(json)) handleAuthError(json);
+    }catch(e){}
+  }
+  await renderSeps();
+}
+async function sepsComFila_(){ return aplicarFilaSeparacao(seps, await idbAll('queue')); }
+async function renderSeps(){
+  const vis=await sepsComFila_();
+  const box=document.getElementById('sep-lista');
+  if(box){
+    box.innerHTML = vis.length ? vis.map(r=>{
+      const p=progressoSeparacao(r), meu=euSep_(r);
+      const tag = r.situacao==='Concluída' ? '<span class="sep-tag fim">Concluída</span>'
+        : r.situacao==='Aberta' ? '<span class="sep-tag">Livre</span>'
+        : '<span class="sep-tag'+(meu?' eu':'')+'">'+(meu?'Com você':'Com '+esc(nomeSep_(r.responsavel)))+'</span>';
+      return '<div class="sep-card" data-act="abrirSep" data-req="'+esc(r.req)+'"><div class="t">Requisição '+esc(r.req)+tag+'</div>'
+        +'<div class="m">'+p.feitos+' de '+p.total+' itens separados'+(r.criadaEm?' · criada '+esc(r.criadaEm):'')+'</div></div>';
+    }).join('') : '<p class="hint">Nenhuma requisição compartilhada ainda.</p>';
+  }
+  if(sepAberta && document.getElementById('modal-sep').classList.contains('open')) await renderSepDetalhe();
+}
+function abrirSep(req){ sepAberta=req; openModal('sep'); renderSepDetalhe(); }
+async function renderSepDetalhe(){
+  const r=(await sepsComFila_()).find(x=>x.req===sepAberta); if(!r) return;
+  const meu=euSep_(r), fim=r.situacao==='Concluída', p=progressoSeparacao(r);
+  document.getElementById('sep-titulo').textContent='Requisição '+r.req;
+  const quem = fim ? 'Concluída'+(r.concluidaEm?' em '+r.concluidaEm:'')+(r.responsavel?' por '+nomeSep_(r.responsavel):'')
+    : r.situacao==='Aberta' ? 'Livre: ninguém assumiu ainda'
+    : 'Com '+(meu?'você':nomeSep_(r.responsavel));
+  document.getElementById('sep-info').textContent=quem+' · '+p.feitos+' de '+p.total+' itens'+(r.pendente?' · aguardando sincronizar':'');
+  document.getElementById('sep-acoes').innerHTML = fim ? ''
+    : meu ? '<button class="btn btn-green" data-act="sepConcluir">Concluir requisição</button>'
+    : '<button class="btn btn-green" data-act="sepAssumir">'+(r.responsavel?'Assumir mesmo assim':'Assumir e separar')+'</button>';
+  const habilita=meu && !fim;
+  const el=document.getElementById('sep-itens'); el.innerHTML='';
+  const entradas=r.itens.map(i=>{
+    const it=items.find(x=>x.codigo===i.codigo);
+    return { codigo:i.codigo, descricao:it?it.descricao:'(item não está no estoque)', localizacao:it?it.localizacao:'', qtd:i.quantidade, checked:i.separado, pendente:i.pendente, por:i.separadoPor };
+  });
+  const rota=montarRota(entradas, localStorage.getItem(ROTA_ORDEM_KEY)||'', e=>{ const it=items.find(x=>x.codigo===e.codigo); return it?it.localizacao:undefined; });
+  const linha=(e,temLocal)=>{
+    const d=document.createElement('div'); d.className='pick-item'+(e.checked?' checked':'');
+    d.innerHTML='<input type="checkbox" class="pk-check" data-act="sepMarcar" data-codigo="'+esc(e.codigo)+'" '+(e.checked?'checked':'')+' '+(habilita?'':'disabled')+'>'
+      +'<div class="pk-body">'+(temLocal?'':'<span class="pk-loc" style="background:#c77700">sem local</span>')
+      +'<div class="pk-desc">'+esc(e.descricao)+'</div><div class="pk-qty">Cód. '+esc(e.codigo)+' · Qtd: <b>'+esc(e.qtd)+'</b>'
+      +(e.checked&&e.por?' · '+esc(nomeSep_(e.por)):'')+(e.pendente?' · enviando…':'')+'</div></div>';
+    el.appendChild(d);
+  };
+  rota.paradas.forEach(par=>{
+    const h=document.createElement('div'); h.className='pk-parada'+(par.concluida?' ok':'');
+    h.innerHTML='<span class="num">'+par.numero+'ª</span><span>'+esc(par.local)+'</span><span style="margin-left:auto">'+(par.concluida?'✓':par.itens.length+' item(ns)')+'</span>';
+    el.appendChild(h);
+    par.itens.forEach(e=>linha(e,true));
+  });
+  if(rota.semLocal.length){
+    const h=document.createElement('div'); h.className='pk-parada sem'; h.innerHTML='<span>Sem localização — procurar</span>';
+    el.appendChild(h);
+    rota.semLocal.forEach(e=>linha(e,false));
+  }
+}
+async function sepAssumir_(){
+  const r=(await sepsComFila_()).find(x=>x.req===sepAberta); if(!r) return;
+  const forcar=!!(r.responsavel && !euSep_(r));
+  if(forcar && !await confirmDialog('Esta requisição está com '+nomeSep_(r.responsavel)+'. Assumir mesmo assim?', {title:'Assumir requisição', okText:'Assumir'})) return;
+  const res=await sepChamar_({ action:'separacaoAssumir', req:r.req, forcar });
+  if(!res.ok) await alertDialog(res.error||'Não foi possível assumir.', {title:'Assumir requisição'});
+  await loadSeps();
+}
+async function sepMarcar_(codigo, separado){
+  // a marcação vai pela fila (funciona sem internet); 'trava' mantém a ordem das operações da requisição
+  await enqueue({ type:'sepMarcar', req:sepAberta, codigo, separado, trava:'sep:'+sepAberta });
+  await renderSeps(); syncNow();
+}
+async function sepConcluir_(){
+  const r=(await sepsComFila_()).find(x=>x.req===sepAberta); if(!r) return;
+  const falta=r.itens.length-r.itens.filter(i=>i.separado).length;
+  const m=(falta ? 'Faltam '+falta+' item(ns) sem marcar. Concluir mesmo assim?' : 'Concluir a requisição '+r.req+'?')
+    +'\n\nO estoque não muda: a baixa vem quando você reimportar do SIPAC.';
+  if(!await confirmDialog(m, {title:'Concluir requisição', okText:'Concluir'})) return;
+  await enqueue({ type:'sepConcluir', req:r.req, trava:'sep:'+r.req });
+  await renderSeps(); syncNow();
+}
+async function sepExcluir_(){
+  const req=sepAberta; if(!req) return;
+  if(!await confirmDialog('Excluir a requisição '+req+' da lista compartilhada? Isso não altera o estoque.', {title:'Excluir requisição', okText:'Excluir', danger:true})) return;
+  const res=await sepChamar_({ action:'separacaoExcluir', req });
+  if(!res.ok){ await alertDialog(res.error||'Não foi possível excluir.', {title:'Excluir requisição'}); return; }
+  for(const op of await idbAll('queue')) if(op.req===req) await idbDel('queue', op.id);   // não sobra operação órfã
+  await refreshPending();
+  sepAberta=null; closeModal('sep');
+  await loadSeps();
+}
+// Nova requisição compartilhada: o número é o que o SIPAC mostra (ex.: 35365).
+async function doImportSep(){
+  if(_sepOcupado) return;
+  const req=document.getElementById('import-req').value.replace(/\s+/g,'');
+  if(!req){ alertDialog('Informe o número da requisição. É o "Código" que o SIPAC mostra no alto da tela.', {title:'Nova requisição'}); return; }
+  const p=parseImport();
+  if(p.error){ alertDialog(p.error, {title:'Nova requisição'}); return; }
+  if(!p.ok.length){ alertDialog('Nenhum item da lista foi reconhecido.'+(p.erros.length?'\n\n'+p.erros.join('\n'):''), {title:'Nova requisição'}); return; }
+  _sepOcupado=true;
+  const res=await sepChamar_({ action:'separacaoCriar', req, itens:p.ok.map(({it,qtd})=>({ codigo:it.codigo, quantidade:qtd })) });
+  _sepOcupado=false;
+  if(!res.ok){ alertDialog(res.error||'Não foi possível salvar a requisição.', {title:'Nova requisição'}); return; }
+  let msg='Requisição '+req+' salva com '+res.itens+' item(ns). Ela já aparece nos outros aparelhos.';
+  if(p.erros.length) msg+='\n\nNão importados:\n'+p.erros.join('\n');
+  _pendingAlert={ msg, opts:{ title:'Requisição salva' } };
+  closeModal('import');
+  await loadSeps();
+}
 
 /* ---------- Consumo (saídas de materiais) ---------- */
 // Carrega do servidor (com cache) e mescla com lançamentos pendentes da fila
@@ -2003,6 +2171,11 @@ function setupDelegation(){
   bindClick('pick-search-results', { addToPick:d=>addToPick(d.codigo) });
   bindClick('saida-res',           { selSaida:d=>selSaida(d.codigo) });
   bindClick('consumo-list',        { delConsumo:d=>delConsumo(d.id), desmarcarConsumo:d=>desmarcarConsumo(d.id) });
+  bindClick('sep-lista',           { abrirSep:d=>abrirSep(d.req) });
+  bindClick('modal-sep',           { sepAssumir:()=>sepAssumir_(), sepConcluir:()=>sepConcluir_(), sepExcluir:()=>sepExcluir_() });
+  document.getElementById('sep-itens').addEventListener('change', e=>{
+    const t=e.target.closest('[data-act="sepMarcar"]'); if(t) sepMarcar_(t.dataset.codigo, t.checked);
+  });
   bindClick('cfg-parados',         { retomarOp:d=>retomarOp_(Number(d.opid)), descartarOp:d=>descartarOp_(Number(d.opid)) });
   // MAIS-04: ao ABRIR "Mais campos" (toque da pessoa, não a reabertura de um rascunho), leva o
   // painel para a vista. O clique já alternou o <details> quando o setTimeout roda.
@@ -2028,6 +2201,7 @@ window.onload = async ()=>{
   if('serviceWorker' in navigator){ try{ await navigator.serviceWorker.register('./sw.js'); }catch(e){} }
   setupDelegation();
   const sp=await idbGet('kv','pick'); if(sp&&sp.pick) pick=sp.pick;
+  const ssp=await idbGet('kv','seps'); if(ssp&&ssp.seps) seps=ssp.seps;
   await refreshPending();
   document.getElementById('cfg-url').value=scriptUrl;
   await requireAuth();   // mostra a tela de login OU abre o app, conforme a sessão

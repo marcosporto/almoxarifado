@@ -55,7 +55,27 @@
     return { ok, erros };
   }
 
-  const api = { belowMin, nearExpiry, findItemByCodigoEm, parseRequisicao };
+  // Lista compartilhada (SEP-09): por cima do que veio do servidor, vale o que ainda está na
+  // fila deste aparelho, para marcar e concluir aparecerem na hora, mesmo sem internet.
+  function aplicarFilaSeparacao(requisicoes, fila) {
+    const copia = (requisicoes || []).map(r => Object.assign({}, r, { itens: (r.itens || []).map(i => Object.assign({}, i)) }));
+    (fila || []).forEach(op => {
+      const r = copia.find(x => x.req === op.req);
+      if (!r) return;
+      if (op.type === 'sepMarcar') {
+        const i = r.itens.find(x => String(x.codigo) === String(op.codigo));
+        if (i) { i.separado = !!op.separado; i.pendente = true; }
+      } else if (op.type === 'sepConcluir') { r.situacao = 'Concluída'; r.pendente = true; }
+    });
+    return copia;
+  }
+
+  function progressoSeparacao(r) {
+    const total = (r.itens || []).length, feitos = (r.itens || []).filter(i => i.separado).length;
+    return { total, feitos, completa: total > 0 && feitos === total };
+  }
+
+  const api = { belowMin, nearExpiry, findItemByCodigoEm, parseRequisicao, aplicarFilaSeparacao, progressoSeparacao };
 
   Object.assign(global, api);
   if (typeof module === 'object' && module.exports) module.exports = api;
