@@ -2,7 +2,7 @@
  * Cacheia o "app shell" para funcionamento offline.
  * Os dados do inventário NÃO passam por aqui: ficam no IndexedDB (ver index.html).
  */
-const CACHE = 'almox-udesc-v59';
+const CACHE = 'almox-udesc-v60';
 // Os js/ levam ?v= igual à versão: um HTML novo pede SEMPRE o js/ novo, em vez de receber
 // do cache (cache-first, abaixo) o js/ da versão anterior. tests/version.test.js confere
 // que CACHE, APP_VERSION e todos os ?v= batem.
@@ -12,12 +12,12 @@ const CACHE = 'almox-udesc-v59';
 const SHELL = [
   './',
   './index.html',
-  './js/utils.js?v=59',
-  './js/search.js?v=59',
-  './js/sync.js?v=59',
-  './js/regras.js?v=59',
-  './js/rota.js?v=59',
-  './js/consumo.js?v=59',
+  './js/utils.js?v=60',
+  './js/search.js?v=60',
+  './js/sync.js?v=60',
+  './js/regras.js?v=60',
+  './js/rota.js?v=60',
+  './js/consumo.js?v=60',
   './manifest.json',
   './icon.svg',
   './logo.svg',

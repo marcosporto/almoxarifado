@@ -75,7 +75,21 @@
     return { total, feitos, completa: total > 0 && feitos === total };
   }
 
-  const api = { belowMin, nearExpiry, findItemByCodigoEm, parseRequisicao, aplicarFilaSeparacao, progressoSeparacao };
+  // Conferência por leitura (SEP-12): o que o leitor viu é um item da requisição? Casa pelo código
+  // interno ou pelo código de barras. tipo: naLista | jaMarcado | foraDaLista | desconhecido.
+  function conferirLeitura(texto, items, itensReq) {
+    const lido = String(texto == null ? '' : texto).trim();
+    const alvo = normCod(lido);
+    if (!alvo) return { tipo: 'desconhecido', lido };
+    const item = (items || []).find(it => normCod(it.codigo) === alvo)
+      || (items || []).find(it => it.codigoBarras && normCod(it.codigoBarras) === alvo);
+    if (!item) return { tipo: 'desconhecido', lido };
+    const linha = (itensReq || []).find(i => normCod(i.codigo) === normCod(item.codigo));
+    if (!linha) return { tipo: 'foraDaLista', item, lido };
+    return { tipo: linha.separado ? 'jaMarcado' : 'naLista', item, linha, lido };
+  }
+
+  const api = { belowMin, nearExpiry, findItemByCodigoEm, parseRequisicao, aplicarFilaSeparacao, progressoSeparacao, conferirLeitura };
 
   Object.assign(global, api);
   if (typeof module === 'object' && module.exports) module.exports = api;

@@ -163,3 +163,23 @@ describe('separação compartilhada — quem pediu', () => {
     assert.equal(g.ss.aba('Requisições').celula(1, 8), 'Solicitante');
   });
 });
+
+describe('separação compartilhada — leitura de código', () => {
+  require('../js/utils.js');
+  const { conferirLeitura } = require('../js/regras.js');
+  const ESTOQUE = [{ codigo: '006092003', codigoBarras: '7891234567895', descricao: 'FITA' }, { codigo: '008311002', codigoBarras: '', descricao: 'REFLETOR' }, { codigo: '555', descricao: 'FORA' }];
+  const REQ = [{ codigo: '006092003', quantidade: 2, separado: false }, { codigo: '008311002', quantidade: 1, separado: true }];
+
+  test('SEP-12: casa pelo código de barras e pelo código interno (com ou sem zeros)', () => {
+    assert.equal(conferirLeitura('7891234567895', ESTOQUE, REQ).tipo, 'naLista');
+    assert.equal(conferirLeitura(' 006092003 ', ESTOQUE, REQ).linha.quantidade, 2);
+    assert.equal(conferirLeitura('6092003', ESTOQUE, REQ).item.descricao, 'FITA');
+  });
+  test('SEP-12: item já marcado, fora da lista e desconhecido', () => {
+    assert.equal(conferirLeitura('008311002', ESTOQUE, REQ).tipo, 'jaMarcado');
+    assert.equal(conferirLeitura('555', ESTOQUE, REQ).tipo, 'foraDaLista');
+    assert.equal(conferirLeitura('999999', ESTOQUE, REQ).tipo, 'desconhecido');
+    assert.equal(conferirLeitura('', ESTOQUE, REQ).tipo, 'desconhecido');
+    assert.equal(conferirLeitura('0000', ESTOQUE, REQ).tipo, 'desconhecido');
+  });
+});
