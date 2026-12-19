@@ -89,6 +89,21 @@
     return { tipo: linha.separado ? 'jaMarcado' : 'naLista', item, linha, lido };
   }
 
+  // Localização sem separadores nem zeros à esquerda: "E – 019", "E-019" e "e19" são o mesmo espaço.
+  function chaveLocal(s) {
+    return norm(s).replace(/[^a-z0-9]+/g, '').replace(/(^|[^0-9])0+(?=[0-9])/g, '$1');
+  }
+
+  // Leitura na tela de Itens (LER-01..03): o texto lido é de um item ou de um espaço (prateleira)?
+  function interpretarLeitura(texto, items) {
+    const c = conferirLeitura(texto, items, []);
+    if (c.item) return { tipo: 'item', item: c.item, lido: c.lido };
+    const k = chaveLocal(c.lido);
+    const noLocal = k && (items || []).find(it => chaveLocal(it.localizacao) === k);
+    if (noLocal) return { tipo: 'local', local: noLocal.localizacao, lido: c.lido };
+    return { tipo: 'nada', lido: c.lido };
+  }
+
   // Tabela única da requisição (TAB-01..03): cada linha é { cod, qtd }.
   // Acrescenta linhas lidas (foto) às que já existem; código repetido não entra de novo, para uma
   // segunda foto que repita a última linha da primeira não dobrar a quantidade.
@@ -122,7 +137,7 @@
     return { total: uteis.length, naoAchados };
   }
 
-  const api = { belowMin, nearExpiry, findItemByCodigoEm, parseRequisicao, aplicarFilaSeparacao, progressoSeparacao, conferirLeitura, juntarLinhas, linhasParaTextos, resumoLinhas };
+  const api = { belowMin, nearExpiry, findItemByCodigoEm, parseRequisicao, aplicarFilaSeparacao, progressoSeparacao, conferirLeitura, juntarLinhas, linhasParaTextos, resumoLinhas, chaveLocal, interpretarLeitura };
 
   Object.assign(global, api);
   if (typeof module === 'object' && module.exports) module.exports = api;

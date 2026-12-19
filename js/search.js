@@ -24,10 +24,12 @@
     const desc = norm(it.descricao), cod = norm(it.codigo), bar = norm(it.codigoBarras), kw = norm(it.palavrasChave);
     const hay = desc + ' ' + cod + ' ' + bar + ' ' + kw;
     const loc = localDoItem_(it);
+    // Código com ou sem zeros à esquerda é o mesmo (a planilha guarda sem; a etiqueta traz com).
+    const mesmoCod = t => /^\d+$/.test(t) && normCod(t) !== '' && (normCod(cod) === normCod(t) || (bar !== '' && normCod(bar) === normCod(t)));
     // E (AND): toda palavra precisa aparecer em algum campo — agora também na localização.
-    for (const t of tokens) { if (!hay.includes(t) && !casaLocal_(loc, t)) return -1; }
+    for (const t of tokens) { if (!hay.includes(t) && !casaLocal_(loc, t) && !mesmoCod(t)) return -1; }
     let s = 0;
-    if (cod === q || bar === q) s += 10000;                         // match único / definitivo
+    if (cod === q || bar === q || mesmoCod(q)) s += 10000;                         // match único / definitivo
     else if (cod.startsWith(q) || bar.startsWith(q)) s += 2000;     // digitou parte do código
     if (desc.startsWith(q)) s += 200;
     for (const t of tokens) {

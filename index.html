@@ -572,17 +572,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=73"></script>
-<script src="./js/search.js?v=73"></script>
-<script src="./js/sync.js?v=73"></script>
-<script src="./js/regras.js?v=73"></script>
-<script src="./js/rota.js?v=73"></script>
-<script src="./js/consumo.js?v=73"></script>
+<script src="./js/utils.js?v=74"></script>
+<script src="./js/search.js?v=74"></script>
+<script src="./js/sync.js?v=74"></script>
+<script src="./js/regras.js?v=74"></script>
+<script src="./js/rota.js?v=74"></script>
+<script src="./js/consumo.js?v=74"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v73';
+const APP_VERSION = 'v74';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -969,7 +969,7 @@ function setFilter(f){
 }
 function clearLoc(){ locFilter=null; document.getElementById('chip-loc').style.display='none'; render(); }
 
-function locMatch(it){ return !locFilter || norm(it.localizacao)===norm(locFilter); }
+function locMatch(it){ return !locFilter || chaveLocal(it.localizacao)===chaveLocal(locFilter); }
 function isAlert(it){ return belowMin(it) || nearExpiry(it); }
 // belowMin e nearExpiry ficam em js/regras.js (testadas).
 
@@ -1469,7 +1469,7 @@ const SCAN_TEXTS = {
 let qr=null, scanCb=null;
 async function startScan(onResult, texts, pushHistory){
   if(pushHistory===undefined) pushHistory=true;
-  scanCb = onResult || ((text)=>setLoc(text.trim()));   // sem argumento = filtra por localização
+  scanCb = onResult || lerNaTelaDeItens_;   // sem argumento = item ou espaço (LER-01)
   texts = texts || SCAN_TEXTS.loc;
   document.getElementById('scan-title').textContent = texts.title;
   document.getElementById('scan-hint').textContent  = texts.hint;
@@ -1495,11 +1495,19 @@ function scanIntoSearch(inputId, render){
 }
 // Lê um QR/código de barras e busca por ele (código do item ou código de barras)
 function scanSearch(){
-  startScan((text)=>{
-    const el=document.getElementById('search-box');
-    el.value=text.trim();
-    render();
-  }, SCAN_TEXTS.busca);
+  startScan(lerNaTelaDeItens_, SCAN_TEXTS.busca);
+}
+// Os dois leitores da tela de Itens: código de item mostra o item; QR de prateleira mostra
+// tudo o que está naquele espaço.
+function lerNaTelaDeItens_(texto){
+  const l=interpretarLeitura(texto, items);
+  const busca=document.getElementById('search-box');
+  if(l.tipo==='nada'){ alertDialog('Nenhum item nem espaço com este código: '+l.lido, {title:'Leitura'}); return; }
+  if(fotoModo){ fotoModo=null; avisoFoto(''); }
+  setFilter('todos');
+  if(l.tipo==='local'){ busca.value=''; setLoc(l.local); return; }
+  locFilter=null; document.getElementById('chip-loc').style.display='none';
+  busca.value=l.item.codigo; render(); window.scrollTo(0,0);
 }
 
 /* ---------- Buscar item pela foto (câmera + IA) ---------- */
