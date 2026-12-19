@@ -122,7 +122,16 @@
     }).join('\n\n');
   }
 
-  const api = { textoHistorico, precisaRenovar, natCmp, normCod, norm, escapeRe_, fmtDate, ymd, esc, fmtDateTime, fmtUnidade, criarLimitador, rascunhoDoCard };
+  // Quanto tempo já se espera, em texto curto para o indicador de carga (CARGA-02).
+  // Menos de 3 s não mostra nada (evita piscar); depois "5 s" e, a partir de 60 s, "1 min 05 s".
+  function rotuloEspera(segundos) {
+    const s = Math.floor(Number(segundos) || 0);
+    if (s < 3) return '';
+    if (s < 60) return s + ' s';
+    return Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s';
+  }
+
+  const api = { rotuloEspera, textoHistorico, precisaRenovar, natCmp, normCod, norm, escapeRe_, fmtDate, ymd, esc, fmtDateTime, fmtUnidade, criarLimitador, rascunhoDoCard };
 
   // No navegador: vira global, como era antes. No Node: vira export.
   Object.assign(global, api);

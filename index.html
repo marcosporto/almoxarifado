@@ -256,6 +256,13 @@
   #error{ margin:16px; background:#fdecec; color:var(--vermelho); padding:14px; border-radius:10px; font-size:14px; line-height:1.5; }
   .spin{ display:inline-block; width:22px; height:22px; border:3px solid var(--cinza-100); border-top-color:var(--verde); border-radius:50%; animation:sp 1s linear infinite; }
   @keyframes sp{ to{ transform:rotate(360deg); } }
+  .spin.mini{ width:14px; height:14px; border-width:2px; border-color:rgba(255,255,255,.4); border-top-color:#fff; vertical-align:-2px; margin-right:6px; }
+  #busy{ display:none; position:fixed; inset:0; z-index:400; background:rgba(255,255,255,.55); align-items:center; justify-content:center; padding:24px; }
+  #busy.on{ display:flex; }
+  #busy .caixa{ background:#fff; border:1px solid var(--cinza-300); border-radius:14px; padding:18px 20px; display:flex; align-items:center; gap:14px; max-width:320px; box-shadow:0 6px 24px rgba(0,0,0,.18); }
+  #busy .spin{ width:30px; height:30px; border-width:4px; flex:0 0 auto; }
+  #busy b{ display:block; font-size:15px; color:var(--verde-escuro); }
+  #busy small{ display:block; font-size:13px; color:var(--cinza-500); margin-top:3px; }
 
   /* ====== Tela de login ====== */
   #login-screen{ position:fixed; inset:0; z-index:250; display:none; flex-direction:column; align-items:center; justify-content:center; padding:28px; background:linear-gradient(160deg,var(--verde-escuro),#02331b); color:#fff; text-align:center; }
@@ -302,6 +309,7 @@
   <button class="chip loc" id="chip-loc" data-f="loc" style="display:none" onclick="clearLoc()">📍 <span id="loc-name"></span> ✕</button>
 </div>
 
+<div id="busy" role="status" aria-live="polite"><div class="caixa"><div class="spin" aria-hidden="true"></div><div><b id="busy-t"></b><small id="busy-s"></small></div></div></div>
 <div id="loading"><div class="spin"></div><p style="margin-top:12px">Carregando…</p></div>
 <div id="error" style="display:none"></div>
 <div id="item-list"></div>
@@ -365,6 +373,7 @@
     <h2 class="titulo">Lista de separação</h2>
     <h3 class="titulo" style="font-size:14px; color:var(--verde-escuro); margin-bottom:4px">Requisições compartilhadas</h3>
     <p class="hint">Ficam na planilha e aparecem no celular de todos. Uma pessoa separa cada requisição.</p>
+    <div id="sep-atualizando" class="hint" style="display:none"><span class="spin" style="width:14px;height:14px;border-width:2px;vertical-align:-2px;margin-right:6px"></span>Atualizando a lista…</div>
     <div id="sep-lista"></div>
     <button class="btn btn-fields" style="margin-top:4px" onclick="openImport('sep')">Nova requisição compartilhada</button>
     <div class="row-btns" style="margin-top:16px">
@@ -532,17 +541,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=68"></script>
-<script src="./js/search.js?v=68"></script>
-<script src="./js/sync.js?v=68"></script>
-<script src="./js/regras.js?v=68"></script>
-<script src="./js/rota.js?v=68"></script>
-<script src="./js/consumo.js?v=68"></script>
+<script src="./js/utils.js?v=69"></script>
+<script src="./js/search.js?v=69"></script>
+<script src="./js/sync.js?v=69"></script>
+<script src="./js/regras.js?v=69"></script>
+<script src="./js/rota.js?v=69"></script>
+<script src="./js/consumo.js?v=69"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v68';
+const APP_VERSION = 'v69';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1267,7 +1276,7 @@ function syncNow(){
       do{
         _syncAgain=false;
         if(!navigator.onLine || !scriptUrl){ updateNet(); break; }
-        btn.disabled=true; btn.textContent='Sincronizando…';
+        btn.disabled=true; btn.innerHTML='<span class="spin mini"></span>Sincronizando…';
         r=await syncOnce_();
       }while(_syncAgain && !r.netDown && !r.authProblem);
     }finally{
@@ -1494,6 +1503,7 @@ async function lerRequisicaoFoto(input){
   if(!navigator.onLine){ aviso('A leitura por foto precisa de internet.'); return; }
   const seq=++_reqFotoSeq;
   aviso('Lendo a requisição…');
+  busyIni('Lendo a requisição…', 'A IA está lendo a foto; pode levar até 1 minuto');
   const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(), 60000);
   try{
     const data=(await compress(file, 2000, 0.8)).split(',')[1];   // texto miúdo pede imagem maior
@@ -1513,12 +1523,13 @@ async function lerRequisicaoFoto(input){
     aviso(json.itens.length+' item(ns) lido(s)'+(json.ilegiveis?', '+json.ilegiveis+' linha(s) ilegível(is)':'')+'. Confira com o papel antes de adicionar.');
   }catch(e){
     if(seq===_reqFotoSeq) aviso('A leitura falhou (rede lenta?). Tente de novo.');
-  }finally{ clearTimeout(timer); }
+  }finally{ clearTimeout(timer); busyFim(); }
 }
 
 async function verHistorico(codigo){
   const titulo={ title:'Histórico do item '+codigo };
   if(!navigator.onLine){ alertDialog('O histórico precisa de internet.', titulo); return; }
+  busyIni('Carregando o histórico…');
   try{
     const res=await fetch(scriptUrl+'?action=historico&codigo='+encodeURIComponent(codigo)+'&token='+encodeURIComponent(authToken()), { method:'GET' });
     const json=await res.json();
@@ -1526,6 +1537,7 @@ async function verHistorico(codigo){
     // backend antigo ignora a ação e devolve o estoque inteiro, sem "historico"
     alertDialog(json.historico ? textoHistorico(json.historico) : 'O Apps Script ainda não foi atualizado para o histórico.', titulo);
   }catch(e){ alertDialog('Não consegui carregar o histórico. Tente de novo.', titulo); }
+  finally{ busyFim(); }
 }
 
 async function buscarPorFoto(input){
@@ -1545,6 +1557,7 @@ async function buscarPorFoto(input){
 
   const seq = ++_fotoBuscaSeq;
   _fotoOcupado(true);
+  busyIni('Analisando a foto…', 'Costuma levar alguns segundos');
   avisoFoto('Analisando a foto…', false);
   try{
     // 768 px: mesmo custo de 258 tokens que 384 px (a cobrança fatia em blocos de 768),
@@ -1609,6 +1622,7 @@ async function buscarPorFoto(input){
     // "Não foi possível analisar a foto" duas vezes na mesma frase não ajuda ninguém.
     avisoFoto('📷 ' + (e.message || e) + ' — a busca por nome e o leitor de código continuam funcionando.', true);
   }finally{
+    busyFim();
     if(seq === _fotoBuscaSeq) _fotoOcupado(false);
   }
 }
@@ -1664,6 +1678,38 @@ async function doImportConsumo(){
   closeModal('import');
   if(entries.length) await enqueueConsumo(entries);
 }
+/* ---------- Indicador de carga (CARGA-01..03) ----------
+   Mostra "algo está acontecendo" com um círculo girando, o que está sendo feito e há quanto tempo.
+   Só aparece depois de 0,3 s (operações rápidas não piscam) e bloqueia toques durante a espera,
+   para ninguém salvar duas vezes. Pode ser chamado em operações aninhadas. */
+let _busyN=0, _busyMostra=null, _busyTick=null, _busyIni=0, _busyDica='';
+function _busyDesenha(){
+  const seg=(Date.now()-_busyIni)/1000, r=rotuloEspera(seg);
+  // trava de segurança: nenhuma operação do app espera mais de 2 min; se passar, solta a tela
+  if(seg>120){ _busyN=1; busyFim(); return; }
+  document.getElementById('busy-s').textContent=[_busyDica, r?('Aguardando há '+r):''].filter(Boolean).join(' · ');
+}
+function busyIni(texto, dica){
+  _busyN++;
+  document.getElementById('busy-t').textContent=texto;
+  _busyDica=dica||'';
+  if(_busyN>1) return;
+  _busyIni=Date.now();
+  _busyMostra=setTimeout(()=>{ document.getElementById('busy').classList.add('on'); _busyDesenha(); }, 300);
+  _busyTick=setInterval(_busyDesenha, 1000);
+}
+function busyFim(){
+  if(_busyN===0) return;
+  _busyN--;
+  if(_busyN>0) return;
+  clearTimeout(_busyMostra); clearInterval(_busyTick);
+  document.getElementById('busy').classList.remove('on');
+}
+async function comCarga(texto, fn, dica){
+  busyIni(texto, dica);
+  try{ return await fn(); } finally{ busyFim(); }
+}
+
 /* ---------- Separação compartilhada (requisições na planilha — SEP-09) ---------- */
 // `seps` guarda o que veio do servidor; o que ainda está na fila deste aparelho (marcações,
 // conclusão) é aplicado por cima em sepsComFila_(), então tudo vale na hora, até sem internet.
@@ -1671,8 +1717,9 @@ let seps=[], sepAberta=null, _sepOcupado=false;
 function nomeSep_(email){ return String(email||'').split('@')[0]; }
 function euSep_(r){ return !!(session && session.email) && String(r.responsavel||'').toLowerCase()===session.email; }
 // Chamadas que precisam da resposta do servidor na hora (criar, assumir, excluir).
-async function sepChamar_(payload){
+async function sepChamar_(payload, texto){
   if(!navigator.onLine || !scriptUrl) return { ok:false, error:'Sem internet. Tente de novo quando tiver sinal.' };
+  busyIni(texto||'Falando com o servidor…');
   try{
     const res=await fetch(scriptUrl,{ method:'POST', body:JSON.stringify(Object.assign({ token:authToken() }, payload)) });
     const json=await res.json();
@@ -1680,15 +1727,19 @@ async function sepChamar_(payload){
     if(!json.ok && /desconhecida/i.test(json.error||'')) return { ok:false, error:'O Apps Script ainda não foi atualizado para a lista compartilhada.' };
     return json;
   }catch(e){ return { ok:false, error:'Não consegui falar com o servidor. Tente de novo.' }; }
+  finally{ busyFim(); }
 }
 async function loadSeps(){
+  const aviso=document.getElementById('sep-atualizando');
   if(navigator.onLine && scriptUrl){
+    if(aviso) aviso.style.display='block';
     try{
       const res=await fetch(scriptUrl+'?action=separacoes&token='+encodeURIComponent(authToken()));
       const json=await res.json();
       if(json.ok){ seps=json.requisicoes||[]; await idbPut('kv',{ k:'seps', seps }); }
       else if(isAuthError(json)) handleAuthError(json);
     }catch(e){}
+    if(aviso) aviso.style.display='none';
   }
   await renderSeps();
 }
@@ -1802,7 +1853,7 @@ async function sepAssumir_(){
   const r=(await sepsComFila_()).find(x=>x.req===sepAberta); if(!r) return;
   const forcar=!!(r.responsavel && !euSep_(r));
   if(forcar && !await confirmDialog('Esta requisição está com '+nomeSep_(r.responsavel)+'. Assumir mesmo assim?', {title:'Assumir requisição', okText:'Assumir'})) return;
-  const res=await sepChamar_({ action:'separacaoAssumir', req:r.req, forcar });
+  const res=await sepChamar_({ action:'separacaoAssumir', req:r.req, forcar }, 'Assumindo a requisição…');
   if(!res.ok) await alertDialog(res.error||'Não foi possível assumir.', {title:'Assumir requisição'});
   await loadSeps();
 }
@@ -1823,7 +1874,7 @@ async function sepConcluir_(){
 async function sepExcluir_(){
   const req=sepAberta; if(!req) return;
   if(!await confirmDialog('Excluir a requisição '+req+' da lista compartilhada? Isso não altera o estoque.', {title:'Excluir requisição', okText:'Excluir', danger:true})) return;
-  const res=await sepChamar_({ action:'separacaoExcluir', req });
+  const res=await sepChamar_({ action:'separacaoExcluir', req }, 'Excluindo a requisição…');
   if(!res.ok){ await alertDialog(res.error||'Não foi possível excluir.', {title:'Excluir requisição'}); return; }
   for(const op of await idbAll('queue')) if(op.req===req) await idbDel('queue', op.id);   // não sobra operação órfã
   await refreshPending();
@@ -1839,7 +1890,7 @@ async function doImportSep(){
   if(p.error){ alertDialog(p.error, {title:'Nova requisição'}); return; }
   if(!p.ok.length){ alertDialog('Nenhum item da lista foi reconhecido.'+(p.erros.length?'\n\n'+p.erros.join('\n'):''), {title:'Nova requisição'}); return; }
   _sepOcupado=true;
-  const res=await sepChamar_({ action:'separacaoCriar', req, solicitante:document.getElementById('import-quem').value, itens:p.ok.map(({it,qtd})=>({ codigo:it.codigo, quantidade:qtd })) });
+  const res=await sepChamar_({ action:'separacaoCriar', req, solicitante:document.getElementById('import-quem').value, itens:p.ok.map(({it,qtd})=>({ codigo:it.codigo, quantidade:qtd })) }, 'Salvando a requisição…');
   _sepOcupado=false;
   if(!res.ok){ alertDialog(res.error||'Não foi possível salvar a requisição.', {title:'Nova requisição'}); return; }
   let msg='Requisição '+req+' salva com '+res.itens+' item(ns). Ela já aparece nos outros aparelhos.';
