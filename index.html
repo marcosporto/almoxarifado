@@ -183,6 +183,17 @@
   #rel-marcar:disabled{ background:var(--cinza-300); cursor:default; }
   .sheet textarea{ width:100%; padding:12px; border:1.5px solid var(--cinza-300); border-radius:10px; font-size:16px; font-family:inherit; outline:none; margin-bottom:12px; resize:vertical; line-height:1.5; }
   .sheet textarea:focus{ border-color:var(--verde); }
+  .imp-resumo{ font-size:13px; font-weight:bold; color:var(--verde-escuro); margin:4px 0 6px; }
+  .imp-resumo .ruim{ color:#a93226; }
+  .il-cab, .il{ display:grid; grid-template-columns:124px 50px minmax(0,1fr) 24px; gap:5px; align-items:center; }
+  .il-cab{ font-size:12px; font-weight:bold; color:var(--cinza-500); padding:2px 0 4px; border-bottom:1px solid var(--cinza-300); }
+  .il{ border-bottom:1px solid var(--cinza-100); padding:7px 0; }
+  .il input{ margin:0; padding:9px 4px 9px 8px; font-size:16px; letter-spacing:-.2px; min-width:0; width:100%; }
+  .il .il-qtd{ text-align:center; padding-left:2px; padding-right:2px; }
+  .il .il-x{ background:none; border:none; color:var(--vermelho); font-size:20px; padding:4px 0; cursor:pointer; }
+  .il .il-desc{ font-size:12px; color:var(--cinza-500); line-height:1.25; word-break:break-word; }
+  .il.ruim .il-desc{ color:#a93226; font-weight:bold; }
+  .il.ruim .il-cod{ border-color:#c0392b; }
   .imp-lbl{ display:block; font-size:12px; font-weight:bold; color:var(--cinza-500); margin-bottom:4px; }
   .row-btns{ display:flex; gap:10px; }
   .row-btns .btn{ flex:1; padding:15px; }
@@ -421,7 +432,7 @@
 <div class="modal" id="modal-import">
   <div class="sheet">
     <h2 class="titulo" id="import-title">Importar requisição</h2>
-    <p class="hint">Cole a coluna de <b>códigos</b> e, abaixo, a de <b>quantidades</b> — na mesma ordem, uma por linha. As duas precisam ter o mesmo número de linhas.</p>
+    <p class="hint">Tire uma foto da requisição: os itens entram na tabela abaixo, com a descrição do estoque para você conferir.</p>
     <div id="import-req-wrap" style="display:none">
       <label class="imp-lbl">Número da requisição</label>
       <input type="text" id="import-req" placeholder="Ex.: 35365" autocomplete="off">
@@ -437,10 +448,9 @@
       <input type="file" accept="image/*" capture="environment" style="display:none" onchange="lerRequisicaoFoto(this)">
     </label>
     <p class="hint" id="import-foto-msg" role="status"></p>
-    <label class="imp-lbl">Códigos dos itens</label>
-    <textarea id="import-cods" rows="6" placeholder="001414002&#10;001449011&#10;005320004"></textarea>
-    <label class="imp-lbl">Quantidades</label>
-    <textarea id="import-qts" rows="6" placeholder="25&#10;73&#10;11"></textarea>
+    <div class="imp-resumo" id="import-resumo"></div>
+    <div id="import-tabela"></div>
+    <button class="btn btn-grey" style="width:100%;padding:11px;margin:6px 0 12px" onclick="addImportLinha()">+ Adicionar linha</button>
     <div class="row-btns">
       <button class="btn btn-grey" onclick="closeModal('import')">Cancelar</button>
       <button class="btn btn-green" onclick="doImport()">Adicionar à lista</button>
@@ -541,17 +551,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=69"></script>
-<script src="./js/search.js?v=69"></script>
-<script src="./js/sync.js?v=69"></script>
-<script src="./js/regras.js?v=69"></script>
-<script src="./js/rota.js?v=69"></script>
-<script src="./js/consumo.js?v=69"></script>
+<script src="./js/utils.js?v=70"></script>
+<script src="./js/search.js?v=70"></script>
+<script src="./js/sync.js?v=70"></script>
+<script src="./js/regras.js?v=70"></script>
+<script src="./js/rota.js?v=70"></script>
+<script src="./js/consumo.js?v=70"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v69';
+const APP_VERSION = 'v70';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1517,10 +1527,9 @@ async function lerRequisicaoFoto(input){
       return;
     }
     // Acrescenta ao que já houver: uma requisição longa pode vir em duas fotos.
-    const juntar=(id, linhas)=>{ const el=document.getElementById(id); el.value=[el.value.trim()].concat(linhas).filter(Boolean).join('\n'); };
-    juntar('import-cods', json.itens.map(i=>i.codigo));
-    juntar('import-qts', json.itens.map(i=>String(i.quantidade)));
-    aviso(json.itens.length+' item(ns) lido(s)'+(json.ilegiveis?', '+json.ilegiveis+' linha(s) ilegível(is)':'')+'. Confira com o papel antes de adicionar.');
+    const j=juntarLinhas(importLinhas, json.itens.map(i=>({ cod:i.codigo, qtd:String(i.quantidade) })));
+    importLinhas=j.linhas; renderImportTabela();
+    aviso(json.itens.length+' item(ns) lido(s)'+(json.ilegiveis?', '+json.ilegiveis+' linha(s) ilegível(is)':'')+(j.repetidos?', '+j.repetidos+' repetido(s) ignorado(s)':'')+'. Confira com o papel antes de adicionar.');
   }catch(e){
     if(seq===_reqFotoSeq) aviso('A leitura falhou (rede lenta?). Tente de novo.');
   }finally{ clearTimeout(timer); busyFim(); }
@@ -1640,11 +1649,42 @@ async function stopScan(){
 }
 
 /* ---------- Importar requisição (duas colunas: códigos e quantidades) ---------- */
+// Tabela única da requisição: código e quantidade editáveis; a descrição vem do estoque.
+let importLinhas=[];
+function descLinha_(cod){
+  const c=String(cod||'').trim(); if(!c) return { txt:'', ruim:false };
+  const it=findItemByCodigoEm(items, c);
+  return it ? { txt:it.descricao, ruim:false } : { txt:'Código não encontrado no estoque', ruim:true };
+}
+function renderImportResumo_(){
+  const s=resumoLinhas(importLinhas, items);
+  document.getElementById('import-resumo').innerHTML = s.total
+    ? s.total+' item(ns)'+(s.naoAchados?' · <span class="ruim">'+s.naoAchados+' não encontrado(s)</span>':'')
+    : '';
+}
+function renderImportTabela(){
+  const box=document.getElementById('import-tabela');
+  box.innerHTML = importLinhas.length
+    ? '<div class="il-cab"><span>Código</span><span>Qtd</span><span>Descrição</span><span></span></div>'
+      + importLinhas.map((l,i)=>{
+        const d=descLinha_(l.cod);
+        return '<div class="il'+(d.ruim?' ruim':'')+'" data-i="'+i+'">'
+          +'<input class="il-cod" type="text" inputmode="numeric" value="'+esc(l.cod)+'" placeholder="Código" data-f="cod" autocomplete="off" aria-label="Código do item">'
+          +'<input class="il-qtd" type="text" inputmode="decimal" value="'+esc(l.qtd)+'" placeholder="Qtd" data-f="qtd" autocomplete="off" aria-label="Quantidade">'
+          +'<div class="il-desc">'+esc(d.txt)+'</div>'
+          +'<button class="il-x" data-act="delImportLinha" data-i="'+i+'" title="Tirar linha" aria-label="Tirar linha">✕</button></div>';
+      }).join('')
+    : '<p class="hint">Nenhum item ainda. Leia a requisição por foto ou toque em "Adicionar linha".</p>';
+  renderImportResumo_();
+}
+function addImportLinha(){
+  importLinhas.push({ cod:'', qtd:'' }); renderImportTabela();
+  const ins=document.querySelectorAll('#import-tabela .il-cod'); if(ins.length) ins[ins.length-1].focus();
+}
 function openImport(target){
   _reqFotoSeq++; document.getElementById('import-foto-msg').textContent='';
   importTarget = target || 'sep';
-  document.getElementById('import-cods').value='';
-  document.getElementById('import-qts').value='';
+  importLinhas=[]; renderImportTabela();
   const wrap=document.getElementById('import-solic-wrap');
   const title=document.getElementById('import-title');
   document.getElementById('import-req-wrap').style.display = importTarget==='sep' ? '' : 'none';
@@ -1661,7 +1701,8 @@ function openImport(target){
 function findItemByCodigo(cod){ return findItemByCodigoEm(items, cod); }
 // Lê e valida as duas colunas. Retorna { error } OU { ok:[{it,qtd}], erros:[] }
 function parseImport(){
-  return parseRequisicao(document.getElementById('import-cods').value, document.getElementById('import-qts').value, items);
+  const t=linhasParaTextos(importLinhas);
+  return parseRequisicao(t.cods, t.qts, items);
 }
 function doImport(){
   return importTarget==='consumo' ? doImportConsumo() : doImportSep();
@@ -2241,6 +2282,14 @@ function setupDelegation(){
     const t=e.target.closest('[data-act="sepMarcar"]'); if(t) sepMarcar_(t.dataset.codigo, t.checked);
   });
   bindClick('saida-lote',          { delSaidaLote:d=>{ saidaLote.splice(Number(d.i),1); renderSaidaLote(); } });
+  bindClick('import-tabela',       { delImportLinha:d=>{ importLinhas.splice(Number(d.i),1); renderImportTabela(); } });
+  document.getElementById('import-tabela').addEventListener('input', e=>{
+    const li=e.target.closest('.il'); if(!li||!e.target.dataset.f) return;
+    const l=importLinhas[Number(li.dataset.i)]; if(!l) return;
+    l[e.target.dataset.f]=e.target.value;
+    if(e.target.dataset.f==='cod'){ const d=descLinha_(l.cod); li.classList.toggle('ruim', d.ruim); li.querySelector('.il-desc').textContent=d.txt; }
+    renderImportResumo_();
+  });
   bindClick('cfg-parados',         { retomarOp:d=>retomarOp_(Number(d.opid)), descartarOp:d=>descartarOp_(Number(d.opid)) });
   // MAIS-04: ao ABRIR "Mais campos" (toque da pessoa, não a reabertura de um rascunho), leva o
   // painel para a vista. O clique já alternou o <details> quando o setTimeout roda.

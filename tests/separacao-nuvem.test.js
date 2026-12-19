@@ -183,3 +183,32 @@ describe('separação compartilhada — leitura de código', () => {
     assert.equal(conferirLeitura('0000', ESTOQUE, REQ).tipo, 'desconhecido');
   });
 });
+
+describe('separação compartilhada — tabela única da requisição', () => {
+  require('../js/utils.js');
+  const { juntarLinhas, linhasParaTextos, resumoLinhas, parseRequisicao } = require('../js/regras.js');
+  const ESTOQUE = [{ codigo: '006092003', descricao: 'FITA' }, { codigo: '008311002', descricao: 'REFLETOR' }];
+
+  test('TAB-02: segunda foto não repete código já lido', () => {
+    const a = juntarLinhas([], [{ cod: '006092003', qtd: '2' }, { cod: '8311002', qtd: '1' }]);
+    assert.equal(a.linhas.length, 2); assert.equal(a.repetidos, 0);
+    const b = juntarLinhas(a.linhas, [{ cod: '008311002', qtd: '1' }, { cod: '999', qtd: '5' }]);
+    assert.deepEqual(b.linhas.map(l => l.cod), ['006092003', '8311002', '999']);
+    assert.equal(b.repetidos, 1);
+    assert.equal(a.linhas.length, 2);
+  });
+
+  test('TAB-03: linhas viram os textos validados, ignorando linha sem código', () => {
+    const t = linhasParaTextos([{ cod: ' 006092003 ', qtd: '2' }, { cod: '', qtd: '9' }, { cod: '008311002', qtd: '' }]);
+    assert.equal(t.cods, '006092003\n008311002');
+    assert.equal(t.qts, '2\n0');
+    const p = parseRequisicao(t.cods, t.qts, ESTOQUE);
+    assert.equal(p.ok.length, 1);
+    assert.equal(p.erros.length, 1);
+  });
+
+  test('TAB-01: resumo conta linhas e códigos sem item no estoque', () => {
+    assert.deepEqual(resumoLinhas([{ cod: '6092003', qtd: '1' }, { cod: '60920577', qtd: '1' }, { cod: '', qtd: '' }], ESTOQUE), { total: 2, naoAchados: 1 });
+    assert.deepEqual(resumoLinhas([], ESTOQUE), { total: 0, naoAchados: 0 });
+  });
+});

@@ -89,7 +89,40 @@
     return { tipo: linha.separado ? 'jaMarcado' : 'naLista', item, linha, lido };
   }
 
-  const api = { belowMin, nearExpiry, findItemByCodigoEm, parseRequisicao, aplicarFilaSeparacao, progressoSeparacao, conferirLeitura };
+  // Tabela única da requisição (TAB-01..03): cada linha é { cod, qtd }.
+  // Acrescenta linhas lidas (foto) às que já existem; código repetido não entra de novo, para uma
+  // segunda foto que repita a última linha da primeira não dobrar a quantidade.
+  function juntarLinhas(atuais, novas) {
+    const linhas = (atuais || []).map(l => Object.assign({}, l));
+    const vistos = new Set(linhas.map(l => normCod(l.cod)).filter(Boolean));
+    let repetidos = 0;
+    (novas || []).forEach(n => {
+      const k = normCod(n.cod);
+      if (k && vistos.has(k)) { repetidos++; return; }
+      if (k) vistos.add(k);
+      linhas.push({ cod: String(n.cod == null ? '' : n.cod).trim(), qtd: String(n.qtd == null ? '' : n.qtd).trim() });
+    });
+    return { linhas, repetidos };
+  }
+
+  // Linhas da tabela -> os dois textos que parseRequisicao já valida. Linha sem código é ignorada;
+  // quantidade em branco vira "0", para a validação acusar a linha em vez de deslocar as outras.
+  function linhasParaTextos(linhas) {
+    const uteis = (linhas || []).filter(l => String(l.cod == null ? '' : l.cod).trim() !== '');
+    return {
+      cods: uteis.map(l => String(l.cod).trim()).join('\n'),
+      qts: uteis.map(l => (String(l.qtd == null ? '' : l.qtd).trim() || '0')).join('\n')
+    };
+  }
+
+  // Resumo para a linha de cima da tabela: quantas linhas, quantas sem item no estoque.
+  function resumoLinhas(linhas, items) {
+    const uteis = (linhas || []).filter(l => String(l.cod == null ? '' : l.cod).trim() !== '');
+    const naoAchados = uteis.filter(l => !findItemByCodigoEm(items, String(l.cod).trim())).length;
+    return { total: uteis.length, naoAchados };
+  }
+
+  const api = { belowMin, nearExpiry, findItemByCodigoEm, parseRequisicao, aplicarFilaSeparacao, progressoSeparacao, conferirLeitura, juntarLinhas, linhasParaTextos, resumoLinhas };
 
   Object.assign(global, api);
   if (typeof module === 'object' && module.exports) module.exports = api;
