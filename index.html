@@ -223,19 +223,25 @@
   .sep-tag{ font-size:12px; font-weight:bold; padding:2px 8px; border-radius:10px; margin-left:8px; background:var(--cinza-100); color:var(--cinza-500); }
   .sep-tag.eu{ background:var(--verde); color:#fff; }
   .sep-tag.fim{ opacity:.7; }
-  .sep-lido{ border:2px solid var(--verde); border-radius:12px; padding:10px; background:#f3faf5; }
-  .sep-lido.ruim{ border-color:#c0392b; background:#fdf1ef; }
-  .sep-lido.aviso{ border-color:#c77700; background:#fff7e8; }
-  .sep-lido .topo{ display:flex; gap:12px; align-items:flex-start; margin-bottom:10px; }
-  .sep-lido img{ width:96px; height:96px; object-fit:contain; border-radius:8px; flex:0 0 auto; background:#fff; }
+  .sep-lido{ border:1px solid #cfe3d6; border-top:4px solid var(--verde); border-radius:12px; padding:12px; background:#fff; box-shadow:0 -2px 10px rgba(0,0,0,.12); }
+  .sep-lido.ruim{ border-color:#efc4be; border-top-color:#c0392b; background:#fffafa; }
+  .sep-lido.aviso{ border-color:#f1d9a8; border-top-color:#c77700; background:#fffdf8; }
+  .sep-lido .selo{ font-size:12px; font-weight:bold; letter-spacing:.04em; text-transform:uppercase; color:var(--verde-escuro); margin-bottom:8px; }
+  .sep-lido.ruim .selo{ color:#a93226; }
+  .sep-lido.aviso .selo{ color:#9a5b00; }
+  .sep-lido .topo{ display:flex; gap:12px; align-items:flex-start; }
+  .sep-lido .fotobox{ width:104px; height:104px; flex:0 0 auto; border:1px solid var(--cinza-300); border-radius:10px; background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .sep-lido .fotobox img{ width:100%; height:100%; object-fit:contain; }
+  .sep-lido .semfoto{ display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--cinza-500); font-size:12px; }
+  .sep-lido .semfoto svg{ width:30px; height:30px; fill:var(--cinza-300); }
   .sep-lido .corpo{ flex:1; min-width:0; }
-  .sep-lido .loc{ display:inline-block; font-size:13px; font-weight:bold; color:#fff; background:var(--verde); padding:2px 9px; border-radius:6px; margin-bottom:4px; }
-  .sep-lido .tit{ font-weight:bold; font-size:15px; line-height:1.25; margin-bottom:4px; }
+  .sep-lido .loc{ display:inline-block; font-size:13px; font-weight:bold; color:#fff; background:var(--verde); padding:2px 9px; border-radius:6px; margin-bottom:5px; }
   .sep-lido .nome{ font-weight:bold; font-size:15px; line-height:1.25; }
-  .sep-lido .det{ font-size:13px; color:var(--cinza-500); margin-top:3px; }
-  .sep-lido .qtd{ font-size:18px; margin-top:6px; color:var(--verde-escuro); }
-  .sep-lido .qtd b{ font-size:26px; }
+  .sep-lido .det{ font-size:13px; color:var(--cinza-500); margin-top:4px; }
+  .sep-lido .qtdlinha{ display:flex; align-items:center; justify-content:space-between; margin:12px 0 10px; padding:8px 12px; background:#eef6f1; border-radius:8px; font-size:15px; color:var(--verde-escuro); font-weight:bold; }
+  .sep-lido .qtdlinha b{ font-size:28px; line-height:1; }
   .sep-lido .btn{ display:block; width:100%; }
+  .sep-lido .topo + .btn{ margin-top:12px; }
   .sep-btn1{ padding:18px 12px; font-size:17px; }
   .sep-btn2{ margin-top:8px; padding:12px; font-size:14px; }
   #sep-acoes:empty{ display:none; }
@@ -526,17 +532,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=67"></script>
-<script src="./js/search.js?v=67"></script>
-<script src="./js/sync.js?v=67"></script>
-<script src="./js/regras.js?v=67"></script>
-<script src="./js/rota.js?v=67"></script>
-<script src="./js/consumo.js?v=67"></script>
+<script src="./js/utils.js?v=68"></script>
+<script src="./js/search.js?v=68"></script>
+<script src="./js/sync.js?v=68"></script>
+<script src="./js/regras.js?v=68"></script>
+<script src="./js/rota.js?v=68"></script>
+<script src="./js/consumo.js?v=68"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v67';
+const APP_VERSION = 'v68';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1748,29 +1754,44 @@ async function renderSepDetalhe(){
 function sepLer_(){
   startScan(text=>sepMostrarLeitura_(text), { title:'Ler código de barras do item', hint:'Aponte para o código de barras do item que você pegou na prateleira.' });
 }
+// Foto do item para o cartão: toque amplia; se não houver foto (ou ela não carregar, por exemplo
+// sem internet), mostra um quadro "Sem foto" em vez de imagem quebrada.
+const SEM_FOTO_HTML='<div class="semfoto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h4l1.5-2h7L17 5h4v14H3zm9 3a4.5 4.5 0 100 9 4.5 4.5 0 000-9zm0 2a2.5 2.5 0 110 5 2.5 2.5 0 010-5z"/></svg><span>Sem foto</span></div>';
+function fotoCartao_(it){
+  const foto=it && it.imagens && it.imagens[0];
+  if(!foto) return '<div class="fotobox">'+SEM_FOTO_HTML+'</div>';
+  return '<div class="fotobox"><img src="'+esc(driveThumb(foto))+'" data-fb="'+esc(driveLh3(foto))+'" data-act="openImg" data-url="'+esc(foto)+'" onerror="fotoFalhou_(this)" alt="Foto do item"></div>';
+}
+function fotoFalhou_(el){
+  const fb=el.getAttribute('data-fb');
+  if(fb && el.src!==fb){ el.removeAttribute('data-fb'); el.src=fb; return; }
+  const box=el.parentElement; if(box) box.innerHTML=SEM_FOTO_HTML;
+}
 async function sepMostrarLeitura_(texto){
   const r=(await sepsComFila_()).find(x=>x.req===sepAberta); if(!r) return;
   const c=conferirLeitura(texto, items, r.itens);
   const box=document.getElementById('sep-ler');   // o cartão ocupa o lugar do botão, junto do polegar
-  const it=c.item, foto=it && it.imagens && it.imagens[0];
-  const img=foto ? '<img src="'+esc(driveThumb(foto))+'" data-fb="'+esc(driveLh3(foto))+'" onerror="imgFallback(this)" alt="">' : '';
+  const it=c.item;
   const ler='<button class="btn btn-fields sep-btn2" data-act="sepLer">Ler outro</button>';
-  let cls='', topo='', acao='';
+  let cls='', selo='', corpo='', acao='';
+  const detalhe=it ? '<div class="nome">'+esc(it.descricao)+'</div><div class="det">Cód. '+esc(it.codigo)+'</div>' : '';
   if(c.tipo==='desconhecido'){
-    cls='ruim'; topo='<div class="corpo"><div class="tit">Código não encontrado no estoque</div><div class="det">Lido: '+esc(c.lido)+'</div></div>'; acao=ler;
+    cls='ruim'; selo='Código não encontrado';
+    corpo='<div class="topo"><div class="fotobox">'+SEM_FOTO_HTML+'</div><div class="corpo"><div class="nome">Nenhum item do estoque tem este código.</div><div class="det">Lido: '+esc(c.lido)+'</div></div></div>'; acao=ler;
+  }else if(c.tipo==='foraDaLista'){
+    cls='ruim'; selo='Fora da requisição '+esc(r.req);
+    corpo='<div class="topo">'+fotoCartao_(it)+'<div class="corpo">'+detalhe+'<div class="det">Não separe este item para esta requisição.</div></div></div>'; acao=ler;
+  }else if(c.tipo==='jaMarcado'){
+    cls='aviso'; selo='Já separado';
+    corpo='<div class="topo">'+fotoCartao_(it)+'<div class="corpo">'+detalhe+'</div></div>'; acao=ler;
   }else{
+    selo='Item desta requisição';
     const loc=it.localizacao?'<span class="loc">'+esc(it.localizacao)+'</span>':'';
-    const det='<div class="det">Cód. '+esc(it.codigo)+'</div>';
-    if(c.tipo==='foraDaLista'){
-      cls='ruim'; topo=img+'<div class="corpo"><div class="tit">Este item NÃO faz parte da requisição '+esc(r.req)+'</div><div class="nome">'+esc(it.descricao)+'</div>'+det+'</div>'; acao=ler;
-    }else if(c.tipo==='jaMarcado'){
-      cls='aviso'; topo=img+'<div class="corpo"><div class="tit">Já marcado como separado</div><div class="nome">'+esc(it.descricao)+'</div>'+det+'</div>'; acao=ler;
-    }else{
-      topo=img+'<div class="corpo">'+loc+'<div class="nome">'+esc(it.descricao)+'</div>'+det+'<div class="qtd">Pegar: <b>'+esc(c.linha.quantidade)+'</b></div></div>';
-      acao='<button class="btn btn-green sep-btn1" data-act="sepMarcarLido" data-codigo="'+esc(it.codigo)+'">Marcar como separado</button>'+ler;
-    }
+    corpo='<div class="topo">'+fotoCartao_(it)+'<div class="corpo">'+loc+detalhe+'</div></div>'
+      +'<div class="qtdlinha"><span>Quantidade a pegar</span><b>'+esc(c.linha.quantidade)+'</b></div>';
+    acao='<button class="btn btn-green sep-btn1" data-act="sepMarcarLido" data-codigo="'+esc(it.codigo)+'">Marcar como separado</button>'+ler;
   }
-  box.innerHTML='<div class="sep-lido '+cls+'"><div class="topo">'+topo+'</div>'+acao+'</div>';
+  box.innerHTML='<div class="sep-lido '+cls+'"><div class="selo">'+selo+'</div>'+corpo+acao+'</div>';
 }
 async function sepMarcarLido_(codigo){
   document.getElementById('sep-ler').innerHTML='';   // o cartão some; o botão volta ao renderizar
@@ -2164,7 +2185,7 @@ function setupDelegation(){
   bindClick('saida-res',           { selSaida:d=>selSaida(d.codigo) });
   bindClick('consumo-list',        { delConsumo:d=>delConsumo(d.id), desmarcarConsumo:d=>desmarcarConsumo(d.id) });
   bindClick('sep-lista',           { abrirSep:d=>abrirSep(d.req) });
-  bindClick('modal-sep',           { sepAssumir:()=>sepAssumir_(), sepConcluir:()=>sepConcluir_(), sepExcluir:()=>sepExcluir_(), sepLer:()=>sepLer_(), sepMarcarLido:d=>sepMarcarLido_(d.codigo) });
+  bindClick('modal-sep',           { openImg:d=>openImg(d.url), sepAssumir:()=>sepAssumir_(), sepConcluir:()=>sepConcluir_(), sepExcluir:()=>sepExcluir_(), sepLer:()=>sepLer_(), sepMarcarLido:d=>sepMarcarLido_(d.codigo) });
   document.getElementById('sep-itens').addEventListener('change', e=>{
     const t=e.target.closest('[data-act="sepMarcar"]'); if(t) sepMarcar_(t.dataset.codigo, t.checked);
   });
