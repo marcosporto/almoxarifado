@@ -265,7 +265,8 @@ function getSheet_() {
   if (!sheet) {
     // Compatibilidade: usa a primeira aba que não seja de sistema e a renomeia para "Estoque".
     // Nunca as abas de sistema: renomear a "Autorizados" trancaria todo mundo fora do app.
-    var sistema = [CONSUMO_SHEET, AUTORIZADOS_SHEET, IMPORTAR_SHEET, ERROS_SHEET, HISTORICO_SHEET, SEP_REQ_SHEET, SEP_ITENS_SHEET];
+    var sistema = [CONSUMO_SHEET, AUTORIZADOS_SHEET, IMPORTAR_SHEET, ERROS_SHEET, HISTORICO_SHEET, SEP_REQ_SHEET, SEP_ITENS_SHEET]
+      .concat(Object.keys(NOMES_ABAS).map(function (k) { return NOMES_ABAS[k]; }));
     var all = ss.getSheets();
     for (var i = 0; i < all.length; i++) {
       if (sistema.indexOf(all[i].getName()) < 0) { sheet = all[i]; break; }
@@ -571,7 +572,7 @@ function verificarSessao_(token) {
 
 // Confere se o e-mail está na aba "Autorizados" (coluna E-mail).
 function isAuthorized_(email) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(AUTORIZADOS_SHEET);
+  var sheet = aba_(SpreadsheetApp.getActiveSpreadsheet(), AUTORIZADOS_SHEET);
   if (!sheet) return false;
   var last = sheet.getLastRow();
   if (last < 2) return false;
@@ -665,7 +666,7 @@ function autorizarDrive() {
  */
 function autorizarLogin() {
   UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=teste', { muteHttpExceptions: true });
-  var temAba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(AUTORIZADOS_SHEET) ? 'SIM' : 'NÃO (crie a aba!)';
+  var temAba = aba_(SpreadsheetApp.getActiveSpreadsheet(), AUTORIZADOS_SHEET) ? 'SIM' : 'NÃO (crie a aba!)';
   Logger.log('Login autorizado. Aba "Autorizados" encontrada: ' + temAba);
 }
 
@@ -1555,7 +1556,7 @@ var CONSUMO_DOCS = {
 // Cria a aba "Consumo" (com formatos) se não existir e garante os cabeçalhos padronizados
 function getConsumoSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName(CONSUMO_SHEET);
+  var sheet = aba_(ss, CONSUMO_SHEET);
   if (!sheet) {
     sheet = ss.insertSheet(CONSUMO_SHEET);
     sheet.setFrozenRows(1);
@@ -1699,15 +1700,117 @@ function onOpen() {
     .addSeparator()
     .addItem('4) Fazer backup agora', 'backupAgoraMenu')
     .addItem('5) Ativar backup diário', 'ativarBackupDiarioMenu')
+    .addItem('6) Padronizar o visual e os nomes das abas', 'padronizarAbasMenu')
     .addSeparator()
     .addItem('Ambiente de teste: gerar dados fictícios', 'gerarDadosFicticiosMenu')
     .addToUi();
 }
 
+/* ---------- Visual e nomes das abas (ABAS-01..03) ---------- */
+// Nome antigo -> nome novo. O código procura primeiro o novo e depois o antigo (aba_), então a
+// planilha funciona antes e depois de rodar o menu 6.
+var NOMES_ABAS = {
+  'Separação': 'Itens das requisições',
+  'Histórico': 'Histórico de alterações',
+  'Erros': 'Erros do app',
+  'Consumo': 'Saídas avulsas',
+  'Autorizados': 'Usuários autorizados',
+  'Importar': 'Importar do SIPAC'
+};
+
+function aba_(ss, nome) {
+  return (NOMES_ABAS[nome] && ss.getSheetByName(NOMES_ABAS[nome])) || ss.getSheetByName(nome);
+}
+
+// Explicação de cada coluna, mostrada ao passar o mouse no cabeçalho.
+var ABAS_NOTAS = {
+  'Requisições': {
+    'Requisição': 'Número da requisição no SIPAC.',
+    'Situação': 'Aberta (ninguém assumiu), Em separação ou Concluída.',
+    'Responsável': 'Quem está separando.',
+    'Criada em': 'Quando a requisição foi lançada no app.',
+    'Criada por': 'Quem lançou.',
+    'Assumida em': 'Quando alguém assumiu a separação.',
+    'Concluída em': 'Quando a separação terminou.',
+    'Solicitante': 'Quem pediu o material (para quem entregar).'
+  },
+  'Separação': {
+    'Requisição': 'Número da requisição a que o item pertence.',
+    'Código Interno': 'Código do item (o mesmo da aba Estoque).',
+    'Quantidade': 'Quantidade pedida.',
+    'Separado': '"Sim" quando o item já foi pego. Não baixa o estoque: a baixa é no SIPAC.',
+    'Separado por': 'Quem pegou o item.',
+    'Separado em': 'Quando pegou.'
+  },
+  'Histórico': {
+    'Data/Hora': 'Quando a mudança foi feita.',
+    'Usuário': 'Quem mudou.',
+    'Código Interno': 'Item alterado.',
+    'Campo': 'Qual informação mudou.',
+    'Valor antigo': 'Como estava antes.',
+    'Valor novo': 'Como ficou.'
+  },
+  'Erros': {
+    'Data/Hora': 'Quando a falha aconteceu.',
+    'Origem': 'servidor (planilha) ou app (celular).',
+    'Ação': 'O que estava sendo feito.',
+    'Mensagem': 'Mensagem da falha.',
+    'Detalhe': 'Informação técnica para investigar.',
+    'Usuário': 'Quem estava usando.',
+    'Versão': 'Versão do app.'
+  },
+  'Autorizados': {
+    'E-mail': 'E-mail Google de quem pode usar o app. Apagar a linha tira o acesso.'
+  }
+};
+
+function notasDaAba_(nomeAntigo, cabecalho) {
+  if (nomeAntigo === 'Consumo') return consumoNotesByIndex_(cabecalho);
+  if (nomeAntigo === 'Importar') return importarNotesByIndex_(cabecalho);
+  var docs = ABAS_NOTAS[nomeAntigo] || {};
+  var notas = {};
+  cabecalho.forEach(function (h, i) { var t = docs[String(h).trim()]; if (t) notas[i] = t; });
+  return notas;
+}
+
+// Aplica nas outras abas o mesmo visual da aba Estoque (verde com linhas alternadas, cabeçalho
+// em negrito, texto cinza, filtro e cabeçalho fixo) e troca os nomes. Não mexe em nenhum dado.
+function padronizarAbas_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var estoque = getSheet_();
+  var modelo = estoque.getRange(2, 1);
+  var cor = modelo.getFontColor(), fonte = modelo.getFontFamily(), tamanho = modelo.getFontSize();
+  var feitas = [];
+  ['Requisições', 'Separação', 'Histórico', 'Erros', 'Consumo', 'Autorizados', 'Importar'].forEach(function (nome) {
+    var sh = aba_(ss, nome);
+    if (!sh) return;
+    var colunas = sh.getLastColumn();
+    if (colunas) {
+      var tudo = sh.getRange(1, 1, sh.getMaxRows(), colunas);
+      tudo.setFontColor(cor).setFontFamily(fonte).setFontSize(tamanho);
+      sh.getBandings().forEach(function (b) { b.remove(); });
+      tudo.applyRowBanding(SpreadsheetApp.BandingTheme.GREEN, true, false);
+      sh.getRange(1, 1, 1, colunas).setFontWeight('bold').setFontColor('#000000');
+      sh.setFrozenRows(1);
+      if (!sh.getFilter()) tudo.createFilter();
+      applyHeaderNotes_(sh, notasDaAba_(nome, sh.getRange(1, 1, 1, colunas).getValues()[0]));
+    }
+    var novo = NOMES_ABAS[nome];
+    if (novo && sh.getName() !== novo) sh.setName(novo);
+    feitas.push(sh.getName());
+  });
+  return feitas;
+}
+
+function padronizarAbasMenu() {
+  var feitas = comLock_(padronizarAbas_);
+  SpreadsheetApp.getUi().alert('Abas padronizadas', feitas.join('\n'), SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
 // Cria/limpa a aba "Importar" e formata o Código como texto (preserva zeros à esquerda).
 function prepararImportar() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(IMPORTAR_SHEET);
+  var sh = aba_(ss, IMPORTAR_SHEET);
   if (!sh) sh = ss.insertSheet(IMPORTAR_SHEET);
   sh.clearContents();
   sh.getRange(1, 1, sh.getMaxRows(), 1).setNumberFormat('@'); // coluna A (Código) como texto
@@ -1796,7 +1899,7 @@ function parseNumBR_(v) {
 // Mescla a aba "Importar" na aba "Estoque" por Código Interno, preservando o enriquecimento.
 function atualizarEstoque_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var imp = ss.getSheetByName(IMPORTAR_SHEET);
+  var imp = aba_(ss, IMPORTAR_SHEET);
   if (!imp) return { ok: false, error: 'Crie a aba "' + IMPORTAR_SHEET + '" (menu 1) e cole os dados do sistema.' };
   var impVals = imp.getDataRange().getValues();
   if (impVals.length < 2) return { ok: false, error: 'A aba "' + IMPORTAR_SHEET + '" está vazia. Cole os dados COM o cabeçalho e tente de novo.' };
@@ -2002,7 +2105,7 @@ function hashCurto_(s) {
 
 function getErrosSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(ERROS_SHEET);
+  var sh = aba_(ss, ERROS_SHEET);
   if (!sh) {
     sh = ss.insertSheet(ERROS_SHEET);
     sh.getRange(1, 1, 1, ERROS_HEADERS.length).setValues([ERROS_HEADERS]);
@@ -2213,7 +2316,7 @@ function registrarHistorico_(usuario, codigo, mudancas) {
   if (!mudancas.length) return;
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sh = ss.getSheetByName(HISTORICO_SHEET);
+    var sh = aba_(ss, HISTORICO_SHEET);
     if (!sh) {
       sh = ss.insertSheet(HISTORICO_SHEET);
       sh.getRange(1, 1, 1, HISTORICO_HEADERS.length).setValues([HISTORICO_HEADERS]);
@@ -2233,7 +2336,7 @@ function registrarHistorico_(usuario, codigo, mudancas) {
 
 // As 15 alterações mais recentes de um item.
 function getHistorico_(codigo) {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HISTORICO_SHEET);
+  var sh = aba_(SpreadsheetApp.getActiveSpreadsheet(), HISTORICO_SHEET);
   var lista = [];
   if (sh && sh.getLastRow() > 1) {
     var vals = sh.getRange(2, 1, sh.getLastRow() - 1, HISTORICO_HEADERS.length).getValues();
@@ -2265,7 +2368,7 @@ function sepReq_(v) {
 // Cria a aba (com cabeçalho e formato de texto) se ainda não existir. Só chamar ao gravar.
 function sepAba_(nome, headers) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(nome);
+  var sh = aba_(ss, nome);
   if (!sh) {
     sh = ss.insertSheet(nome);
     sh.getRange(1, 1, 1, headers.length).setValues([headers]);
@@ -2396,7 +2499,7 @@ function separacaoExcluir_(body) {
 // Requisições abertas ou em separação + as 10 concluídas mais recentes, com seus itens.
 function getSeparacoes_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var shReq = ss.getSheetByName(SEP_REQ_SHEET), shIt = ss.getSheetByName(SEP_ITENS_SHEET);
+  var shReq = aba_(ss, SEP_REQ_SHEET), shIt = aba_(ss, SEP_ITENS_SHEET);
   if (!shReq || shReq.getLastRow() < 2) return { ok: true, requisicoes: [] };
   var reqs = sepLinhas_(shReq, SEP_REQ_HEADERS.length);
   var itens = shIt ? sepLinhas_(shIt, SEP_ITENS_HEADERS.length) : [];

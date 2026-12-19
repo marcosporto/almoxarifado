@@ -30,6 +30,9 @@ class AbaFalsa {
   appendRow(valores) { this.dados.push(valores.slice()); return this; }
   deleteRow(r) { this.dados.splice(r - 1, 1); this.formatos.splice(r - 1, 1); return this; }
   deleteRows(r, n) { this.dados.splice(r - 1, n); this.formatos.splice(r - 1, n); return this; }
+  // visual (só o que padronizarAbas_ consulta)
+  getBandings() { return (this.bandas || []).map(() => ({ remove: () => { this.bandas = []; } })); }
+  getFilter() { return this.filtro || null; }
   formato(linha, coluna) { return (this.formatos[linha - 1] || [])[coluna - 1] || ''; }
   getDataRange() { return this.getRange(1, 1, Math.max(this.getLastRow(), 1), Math.max(this.getLastColumn(), 1)); }
   getRange(linha, coluna, nLinhas = 1, nColunas = 1) { return new IntervaloFalso(this, linha, coluna, nLinhas, nColunas); }
@@ -41,13 +44,14 @@ class IntervaloFalso {
   constructor(aba, linha, coluna, nLinhas, nColunas) {
     Object.assign(this, { aba, linha, coluna, nLinhas, nColunas });
     // Formatação: aceita qualquer método set*/clear* que não seja de valor e não faz nada.
-    return new Proxy(this, {
+    const proxy = new Proxy(this, {
       get(alvo, prop) {
         if (prop in alvo) return alvo[prop];
-        if (typeof prop === 'string' && /^(set|clear|apply|merge)/.test(prop)) return () => alvo;
+        if (typeof prop === 'string' && /^(set|clear|apply|merge)/.test(prop)) return () => proxy;
         return undefined;
       }
     });
+    return proxy;
   }
   getValues() {
     const out = [];
@@ -60,6 +64,13 @@ class IntervaloFalso {
     return out;
   }
   getValue() { return this.getValues()[0][0]; }
+  applyRowBanding(tema) { (this.aba.bandas = this.aba.bandas || []).push(tema); return this; }
+  createFilter() { this.aba.filtro = { colunas: this.nColunas }; return this.aba.filtro; }
+  getFontColor() { return '#777777'; }
+  getFontFamily() { return 'Arial'; }
+  getFontSize() { return 10; }
+  getNotes() { const n = this.aba.notas || {}; return [Array.from({ length: this.nColunas }, (_, j) => n[this.coluna + j] || '')]; }
+  setNote(t) { if (this.linha === 1) (this.aba.notas = this.aba.notas || {})[this.coluna] = t; return this; }
   // Como o Sheets de verdade: numa célula que NÃO está formatada como texto ('@'), um texto
   // que parece número vira número (perde zeros à esquerda; acima de 15 dígitos perde
   // precisão) e um texto começando com "=" vira fórmula. É isso que os testes precisam pegar.
@@ -175,7 +186,7 @@ function googleFalso({ abas = {}, propriedades = {}, dono = 'dono@udesc.br', tok
         }, info || {}))
       };
     } },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {} },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {}, BandingTheme: { GREEN: 'GREEN' } },
     CacheService: { getScriptCache: () => cache },
     PropertiesService: { getScriptProperties: () => ({
       getProperty: k => (k in props ? props[k] : null),

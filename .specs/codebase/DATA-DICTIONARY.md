@@ -124,3 +124,10 @@ enquanto alguém separa.
   vazio), Separado por, Separado em.
 
 Não alteram o estoque: a baixa continua vindo da reimportação do SIPAC.
+
+## Nomes das abas (2026-12-19)
+
+O menu "6) Padronizar o visual e os nomes das abas" renomeia: Separação → **Itens das requisições**,
+Histórico → **Histórico de alterações**, Erros → **Erros do app**, Consumo → **Saídas avulsas**,
+Autorizados → **Usuários autorizados**, Importar → **Importar do SIPAC**. Estoque e Requisições
+não mudam. O código (`aba_`) aceita o nome novo e o antigo.
