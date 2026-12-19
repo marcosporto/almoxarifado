@@ -255,13 +255,14 @@
   .sep-lido .fotobox.grande{ width:100%; height:clamp(110px,24vh,200px); }
   .sep-lido .fotobox.grande + .nome{ margin-top:8px; }
   .sep-lido .linha2{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-top:6px; font-size:13px; color:var(--cinza-500); }
+  .sep-lido .linha2 .codigo{ font-size:22px; color:var(--verde-escuro); letter-spacing:.02em; }
   .sep-lido .linha2 .qtd{ font-size:15px; color:var(--texto,#1a1a1a); }
   .sep-lido .linha2 .qtd b{ font-size:30px; line-height:1; }
   .sep-lido .acoes{ display:flex; gap:8px; margin-top:10px; }
   .sep-lido .acoes .btn{ width:auto; margin:0; }
-  .sep-lido .acoes .sep-btn2{ flex:0 0 84px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:12px; padding:6px 4px; background:#fff; color:var(--verde-escuro); border:1px solid var(--verde-escuro); }
+  .sep-lido .acoes .sep-btn2{ flex:1; display:flex; align-items:center; justify-content:center; gap:8px; font-size:15px; padding:12px 6px; background:#fff; color:var(--verde-escuro); border:1px solid var(--verde-escuro); }
   .sep-lido .acoes .sep-btn2 .ico{ width:24px; height:24px; fill:currentColor; }
-  .sep-lido .acoes .sep-btn1{ flex:1; }
+  .sep-lido .acoes .sep-btn1{ flex:1; font-size:15px; padding:12px 6px; }
   .sep-lido .acoes .sep-btn2:only-child{ flex:1; }
   #modal-sep .sheet:has(.sep-lido) #sep-fim, #modal-sep .sheet:has(.sep-lido) #sep-rodape{ display:none; }
   #sep-itens .pk-foto{ width:64px; height:64px; flex:0 0 auto; border:1px solid var(--cinza-300); border-radius:8px; background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; }
@@ -571,17 +572,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=72"></script>
-<script src="./js/search.js?v=72"></script>
-<script src="./js/sync.js?v=72"></script>
-<script src="./js/regras.js?v=72"></script>
-<script src="./js/rota.js?v=72"></script>
-<script src="./js/consumo.js?v=72"></script>
+<script src="./js/utils.js?v=73"></script>
+<script src="./js/search.js?v=73"></script>
+<script src="./js/sync.js?v=73"></script>
+<script src="./js/regras.js?v=73"></script>
+<script src="./js/rota.js?v=73"></script>
+<script src="./js/consumo.js?v=73"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v72';
+const APP_VERSION = 'v73';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1904,8 +1905,8 @@ async function sepMostrarLeitura_(texto){
     selo='Item desta requisição';
     onde='<span class="onde'+(it.localizacao?'':' vazio')+'">'+esc(it.localizacao||'Sem local')+'</span>';
     corpo=fotoCartao_(it,'fotobox grande')+'<div class="nome">'+esc(it.descricao)+'</div>'
-      +'<div class="linha2"><span>Cód. '+esc(it.codigo)+'</span><span class="qtd">Qtd. <b>'+esc(c.linha.quantidade)+'</b></span></div>';
-    acao='<button class="btn btn-green sep-btn1" data-act="sepMarcarLido" data-codigo="'+esc(it.codigo)+'">Marcar separado</button>';
+      +'<div class="linha2"><span>Cód. <b class="codigo">'+esc(it.codigo)+'</b></span><span class="qtd">Qtd. <b>'+esc(c.linha.quantidade)+'</b></span></div>';
+    acao='<button class="btn btn-green sep-btn1" data-act="sepMarcarLido" data-codigo="'+esc(it.codigo)+'">✓ Já peguei</button>';
   }
   // uma linha só de botões: "Ler outro" à esquerda e, no item da lista, "Marcar separado" à direita
   const botoes = c.tipo==='naLista' ? ler+acao : acao;
