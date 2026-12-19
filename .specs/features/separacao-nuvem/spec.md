@@ -27,3 +27,4 @@ SIPAC); quem pediu a requisição fica de fora.
 - **FOTO-01** WHEN a requisição é aberta THEN cada item da lista SHALL mostrar a miniatura da foto (toque amplia) ou "Sem foto".
 - **FOTO-02** WHEN um item da requisição é lido THEN o cartão SHALL mostrar o local no topo, a foto grande, a descrição, o código e a quantidade em texto (sem aparência de botão); item sem localização SHALL dizer "Sem local"; textos longos SHALL quebrar de linha.
 - **CART-01** WHEN o cartão está aberto THEN SHALL haver uma única linha de botões ("Ler outro" com o desenho do código de barras e "✓ Já peguei", com a mesma largura) e um ✕ para fechar; Concluir, Excluir e Fechar SHALL ficar escondidos até o cartão sair. (Variação B3, escolhida pelo usuário em 2026-12-19.)
+- **CART-02** WHEN a pessoa toca em "✓ Já peguei" THEN o item SHALL ser marcado e o cartão fechar, sem abrir a câmera sozinho (pedido do usuário, 2026-12-19).

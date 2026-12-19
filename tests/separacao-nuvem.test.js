@@ -234,3 +234,14 @@ describe('separação compartilhada — fotos e ficha do item', () => {
     assert.match(html, /sepFecharLido:\(\)=>sepFecharLido_\(\)/);
   });
 });
+
+describe('separação compartilhada — depois de "Já peguei"', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+
+  test('CART-02: marcar o item não abre a câmera sozinho', () => {
+    const i = html.indexOf('async function sepMarcarLido_');
+    const f = html.slice(i, html.indexOf('async function sepAssumir_', i));
+    assert.match(f, /await sepMarcar_\(codigo, true\);/);
+    assert.doesNotMatch(f, /sepLer_/);
+  });
+});
