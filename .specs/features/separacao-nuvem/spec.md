@@ -24,3 +24,5 @@ SIPAC); quem pediu a requisição fica de fora.
 - **TAB-01** WHEN a requisição é lida por foto THEN os itens SHALL entrar numa tabela única de uma linha por item, com código e quantidade editáveis e a descrição do estoque ao lado; WHEN o código não existe no estoque THEN a linha SHALL ficar vermelha; "Adicionar linha" SHALL permitir lançar um item à mão. (Substitui as duas caixas de texto, decisão do usuário, 2026-12-18.)
 - **TAB-02** WHEN uma segunda foto repete um código já na tabela THEN a linha repetida SHALL ser ignorada (a quantidade não dobra) e a mensagem SHALL dizer quantas foram ignoradas.
 - **TAB-03** WHEN há linhas sem código THEN SHALL ser ignoradas; quantidade em branco SHALL ser acusada pela validação, sem deslocar as outras linhas.
+- **FOTO-01** WHEN a requisição é aberta THEN cada item da lista SHALL mostrar a miniatura da foto (toque amplia) ou "Sem foto".
+- **FOTO-02** WHEN um item da requisição é lido THEN o cartão SHALL mostrar Local, Código e quantidade a pegar em três quadros; item sem localização SHALL dizer "Sem cadastro"; textos longos SHALL quebrar de linha sem sair da tela.

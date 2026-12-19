@@ -246,11 +246,22 @@
   .sep-lido .semfoto{ display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--cinza-500); font-size:12px; }
   .sep-lido .semfoto svg{ width:30px; height:30px; fill:var(--cinza-300); }
   .sep-lido .corpo{ flex:1; min-width:0; }
-  .sep-lido .loc{ display:inline-block; font-size:13px; font-weight:bold; color:#fff; background:var(--verde); padding:2px 9px; border-radius:6px; margin-bottom:5px; }
-  .sep-lido .nome{ font-weight:bold; font-size:15px; line-height:1.25; }
+  .sep-lido .nome{ font-weight:bold; font-size:15px; line-height:1.25; overflow-wrap:anywhere; }
+  .sep-lido .ficha{ display:grid; grid-template-columns:1fr 1.3fr .8fr; gap:6px; margin:12px 0 10px; }
+  .sep-lido .ficha div{ background:#eef6f1; border-radius:8px; padding:7px 4px; text-align:center; min-width:0; }
+  .sep-lido .ficha small{ display:block; font-size:12px; color:var(--cinza-500); margin-bottom:3px; }
+  .sep-lido .ficha b{ display:block; font-size:18px; line-height:1.2; color:var(--verde-escuro); overflow-wrap:anywhere; }
+  .sep-lido .ficha .qtd{ background:var(--verde); }
+  .sep-lido .ficha .qtd small, .sep-lido .ficha .qtd b{ color:#fff; }
+  .sep-lido .ficha .qtd b{ font-size:26px; }
+  .sep-lido .ficha .vazio b{ font-size:14px; color:#9a5b00; }
+  #sep-itens .pk-foto{ width:64px; height:64px; flex:0 0 auto; border:1px solid var(--cinza-300); border-radius:8px; background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  #sep-itens .pk-foto img{ width:100%; height:100%; object-fit:contain; }
+  #sep-itens .semfoto{ font-size:12px; color:var(--cinza-500); text-align:center; }
+  #sep-itens .semfoto svg{ display:block; margin:0 auto 2px; width:22px; height:22px; fill:var(--cinza-300); }
+  #sep-itens .pk-body{ min-width:0; }
+  #sep-itens .pk-desc{ overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
   .sep-lido .det{ font-size:13px; color:var(--cinza-500); margin-top:4px; }
-  .sep-lido .qtdlinha{ display:flex; align-items:center; justify-content:space-between; margin:12px 0 10px; padding:8px 12px; background:#eef6f1; border-radius:8px; font-size:15px; color:var(--verde-escuro); font-weight:bold; }
-  .sep-lido .qtdlinha b{ font-size:28px; line-height:1; }
   .sep-lido .btn{ display:block; width:100%; }
   .sep-lido .topo + .btn{ margin-top:12px; }
   .sep-btn1{ padding:18px 12px; font-size:17px; }
@@ -551,17 +562,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=70"></script>
-<script src="./js/search.js?v=70"></script>
-<script src="./js/sync.js?v=70"></script>
-<script src="./js/regras.js?v=70"></script>
-<script src="./js/rota.js?v=70"></script>
-<script src="./js/consumo.js?v=70"></script>
+<script src="./js/utils.js?v=71"></script>
+<script src="./js/search.js?v=71"></script>
+<script src="./js/sync.js?v=71"></script>
+<script src="./js/regras.js?v=71"></script>
+<script src="./js/rota.js?v=71"></script>
+<script src="./js/consumo.js?v=71"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v70';
+const APP_VERSION = 'v71';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1825,6 +1836,7 @@ async function renderSepDetalhe(){
   const linha=(e,temLocal)=>{
     const d=document.createElement('div'); d.className='pick-item'+(e.checked?' checked':'');
     d.innerHTML='<input type="checkbox" class="pk-check" data-act="sepMarcar" data-codigo="'+esc(e.codigo)+'" '+(e.checked?'checked':'')+' '+(habilita?'':'disabled')+'>'
+      +fotoCartao_(items.find(x=>x.codigo===e.codigo),'pk-foto')
       +'<div class="pk-body">'+(temLocal?'':'<span class="pk-loc" style="background:#c77700">sem local</span>')
       +'<div class="pk-desc">'+esc(e.descricao)+'</div><div class="pk-qty">Cód. '+esc(e.codigo)+' · Qtd: <b>'+esc(e.qtd)+'</b>'
       +(e.checked&&e.por?' · '+esc(nomeSep_(e.por)):'')+(e.pendente?' · enviando…':'')+'</div></div>';
@@ -1849,10 +1861,11 @@ function sepLer_(){
 // Foto do item para o cartão: toque amplia; se não houver foto (ou ela não carregar, por exemplo
 // sem internet), mostra um quadro "Sem foto" em vez de imagem quebrada.
 const SEM_FOTO_HTML='<div class="semfoto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h4l1.5-2h7L17 5h4v14H3zm9 3a4.5 4.5 0 100 9 4.5 4.5 0 000-9zm0 2a2.5 2.5 0 110 5 2.5 2.5 0 010-5z"/></svg><span>Sem foto</span></div>';
-function fotoCartao_(it){
+function fotoCartao_(it, classe){
+  const cx='<div class="'+(classe||'fotobox')+'">';
   const foto=it && it.imagens && it.imagens[0];
-  if(!foto) return '<div class="fotobox">'+SEM_FOTO_HTML+'</div>';
-  return '<div class="fotobox"><img src="'+esc(driveThumb(foto))+'" data-fb="'+esc(driveLh3(foto))+'" data-act="openImg" data-url="'+esc(foto)+'" onerror="fotoFalhou_(this)" alt="Foto do item"></div>';
+  if(!foto) return cx+SEM_FOTO_HTML+'</div>';
+  return cx+'<img loading="lazy" src="'+esc(driveThumb(foto))+'" data-fb="'+esc(driveLh3(foto))+'" data-act="openImg" data-url="'+esc(foto)+'" onerror="fotoFalhou_(this)" alt="Foto do item"></div>';
 }
 function fotoFalhou_(el){
   const fb=el.getAttribute('data-fb');
@@ -1878,9 +1891,10 @@ async function sepMostrarLeitura_(texto){
     corpo='<div class="topo">'+fotoCartao_(it)+'<div class="corpo">'+detalhe+'</div></div>'; acao=ler;
   }else{
     selo='Item desta requisição';
-    const loc=it.localizacao?'<span class="loc">'+esc(it.localizacao)+'</span>':'';
-    corpo='<div class="topo">'+fotoCartao_(it)+'<div class="corpo">'+loc+detalhe+'</div></div>'
-      +'<div class="qtdlinha"><span>Quantidade a pegar</span><b>'+esc(c.linha.quantidade)+'</b></div>';
+    corpo='<div class="topo">'+fotoCartao_(it)+'<div class="corpo"><div class="nome">'+esc(it.descricao)+'</div></div></div>'
+      +'<div class="ficha"><div'+(it.localizacao?'':' class="vazio"')+'><small>Local</small><b>'+esc(it.localizacao||'Sem cadastro')+'</b></div>'
+      +'<div><small>Código</small><b>'+esc(it.codigo)+'</b></div>'
+      +'<div class="qtd"><small>Pegar</small><b>'+esc(c.linha.quantidade)+'</b></div></div>';
     acao='<button class="btn btn-green sep-btn1" data-act="sepMarcarLido" data-codigo="'+esc(it.codigo)+'">Marcar como separado</button>'+ler;
   }
   box.innerHTML='<div class="sep-lido '+cls+'"><div class="selo">'+selo+'</div>'+corpo+acao+'</div>';

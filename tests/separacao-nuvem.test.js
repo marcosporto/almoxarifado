@@ -212,3 +212,19 @@ describe('separação compartilhada — tabela única da requisição', () => {
     assert.deepEqual(resumoLinhas([], ESTOQUE), { total: 0, naoAchados: 0 });
   });
 });
+
+describe('separação compartilhada — fotos e ficha do item', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+
+  test('FOTO-01: cada linha da requisição tem a miniatura do item', () => {
+    assert.match(html, /fotoCartao_\(items\.find\(x=>x\.codigo===e\.codigo\),'pk-foto'\)/);
+  });
+
+  test('FOTO-02: cartão mostra local, código e quantidade, e textos longos quebram', () => {
+    assert.match(html, /<small>Local<\/small>/);
+    assert.match(html, /'Sem cadastro'/);
+    assert.match(html, /<small>Código<\/small>/);
+    assert.match(html, /<small>Pegar<\/small>/);
+    assert.match(html, /\.sep-lido \.nome\{[^}]*overflow-wrap:anywhere/);
+  });
+});
