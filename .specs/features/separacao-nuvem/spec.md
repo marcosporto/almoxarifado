@@ -25,4 +25,5 @@ SIPAC); quem pediu a requisição fica de fora.
 - **TAB-02** WHEN uma segunda foto repete um código já na tabela THEN a linha repetida SHALL ser ignorada (a quantidade não dobra) e a mensagem SHALL dizer quantas foram ignoradas.
 - **TAB-03** WHEN há linhas sem código THEN SHALL ser ignoradas; quantidade em branco SHALL ser acusada pela validação, sem deslocar as outras linhas.
 - **FOTO-01** WHEN a requisição é aberta THEN cada item da lista SHALL mostrar a miniatura da foto (toque amplia) ou "Sem foto".
-- **FOTO-02** WHEN um item da requisição é lido THEN o cartão SHALL mostrar Local, Código e quantidade a pegar em três quadros; item sem localização SHALL dizer "Sem cadastro"; textos longos SHALL quebrar de linha sem sair da tela.
+- **FOTO-02** WHEN um item da requisição é lido THEN o cartão SHALL mostrar o local no topo, a foto grande, a descrição, o código e a quantidade em texto (sem aparência de botão); item sem localização SHALL dizer "Sem local"; textos longos SHALL quebrar de linha.
+- **CART-01** WHEN o cartão está aberto THEN SHALL haver uma única linha de botões ("Ler outro" com o desenho do código de barras e "Marcar separado") e um ✕ para fechar; Concluir, Excluir e Fechar SHALL ficar escondidos até o cartão sair. (Variação B3, escolhida pelo usuário em 2026-12-19.)

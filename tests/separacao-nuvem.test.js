@@ -220,11 +220,17 @@ describe('separação compartilhada — fotos e ficha do item', () => {
     assert.match(html, /fotoCartao_\(items\.find\(x=>x\.codigo===e\.codigo\),'pk-foto'\)/);
   });
 
-  test('FOTO-02: cartão mostra local, código e quantidade, e textos longos quebram', () => {
-    assert.match(html, /<small>Local<\/small>/);
-    assert.match(html, /'Sem cadastro'/);
-    assert.match(html, /<small>Código<\/small>/);
-    assert.match(html, /<small>Pegar<\/small>/);
+  test('FOTO-02: cartão mostra foto grande, local no topo, código e quantidade; textos longos quebram', () => {
+    assert.match(html, /fotoCartao_\(it,'fotobox grande'\)/);
+    assert.match(html, /it\.localizacao\|\|'Sem local'/);
+    assert.match(html, /<span class="qtd">Qtd\. <b>/);
     assert.match(html, /\.sep-lido \.nome\{[^}]*overflow-wrap:anywhere/);
+  });
+
+  test('CART-01: uma linha de botões, "Ler outro" com código de barras, e o rodapé some com o cartão', () => {
+    assert.match(html, /data-act="sepLer">'\+ICON_BARRAS\+'<span>Ler outro<\/span>/);
+    assert.match(html, /c\.tipo==='naLista' \? ler\+acao : acao/);
+    assert.match(html, /:has\(\.sep-lido\) #sep-rodape\{ display:none; \}/);
+    assert.match(html, /sepFecharLido:\(\)=>sepFecharLido_\(\)/);
   });
 });

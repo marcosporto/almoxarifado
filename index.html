@@ -247,14 +247,23 @@
   .sep-lido .semfoto svg{ width:30px; height:30px; fill:var(--cinza-300); }
   .sep-lido .corpo{ flex:1; min-width:0; }
   .sep-lido .nome{ font-weight:bold; font-size:15px; line-height:1.25; overflow-wrap:anywhere; }
-  .sep-lido .ficha{ display:grid; grid-template-columns:1fr 1.3fr .8fr; gap:6px; margin:12px 0 10px; }
-  .sep-lido .ficha div{ background:#eef6f1; border-radius:8px; padding:7px 4px; text-align:center; min-width:0; }
-  .sep-lido .ficha small{ display:block; font-size:12px; color:var(--cinza-500); margin-bottom:3px; }
-  .sep-lido .ficha b{ display:block; font-size:18px; line-height:1.2; color:var(--verde-escuro); overflow-wrap:anywhere; }
-  .sep-lido .ficha .qtd{ background:var(--verde); }
-  .sep-lido .ficha .qtd small, .sep-lido .ficha .qtd b{ color:#fff; }
-  .sep-lido .ficha .qtd b{ font-size:26px; }
-  .sep-lido .ficha .vazio b{ font-size:14px; color:#9a5b00; }
+  .sep-lido .cab{ display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+  .sep-lido .cab .selo{ margin:0; flex:1; }
+  .sep-lido .cab .onde{ font-size:20px; font-weight:bold; color:var(--verde-escuro); white-space:nowrap; }
+  .sep-lido .cab .onde.vazio{ font-size:13px; color:#9a5b00; }
+  .sep-lido .cab .x{ background:none; border:none; font-size:20px; color:var(--cinza-500); padding:2px 4px; cursor:pointer; }
+  .sep-lido .fotobox.grande{ width:100%; height:clamp(110px,24vh,200px); }
+  .sep-lido .fotobox.grande + .nome{ margin-top:8px; }
+  .sep-lido .linha2{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-top:6px; font-size:13px; color:var(--cinza-500); }
+  .sep-lido .linha2 .qtd{ font-size:15px; color:var(--texto,#1a1a1a); }
+  .sep-lido .linha2 .qtd b{ font-size:30px; line-height:1; }
+  .sep-lido .acoes{ display:flex; gap:8px; margin-top:10px; }
+  .sep-lido .acoes .btn{ width:auto; margin:0; }
+  .sep-lido .acoes .sep-btn2{ flex:0 0 84px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:12px; padding:6px 4px; background:#fff; color:var(--verde-escuro); border:1px solid var(--verde-escuro); }
+  .sep-lido .acoes .sep-btn2 .ico{ width:24px; height:24px; fill:currentColor; }
+  .sep-lido .acoes .sep-btn1{ flex:1; }
+  .sep-lido .acoes .sep-btn2:only-child{ flex:1; }
+  #modal-sep .sheet:has(.sep-lido) #sep-fim, #modal-sep .sheet:has(.sep-lido) #sep-rodape{ display:none; }
   #sep-itens .pk-foto{ width:64px; height:64px; flex:0 0 auto; border:1px solid var(--cinza-300); border-radius:8px; background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; }
   #sep-itens .pk-foto img{ width:100%; height:100%; object-fit:contain; }
   #sep-itens .semfoto{ font-size:12px; color:var(--cinza-500); text-align:center; }
@@ -413,7 +422,7 @@
     <div id="sep-itens"></div>
     <div id="sep-ler"></div>
     <div class="row-btns" id="sep-fim" style="margin-top:16px"></div>
-    <div class="row-btns" style="margin-top:16px">
+    <div class="row-btns" id="sep-rodape" style="margin-top:16px">
       <button class="btn btn-grey" data-act="sepExcluir">Excluir</button>
       <button class="btn btn-green" onclick="closeModal('sep')">Fechar</button>
     </div>
@@ -562,17 +571,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=71"></script>
-<script src="./js/search.js?v=71"></script>
-<script src="./js/sync.js?v=71"></script>
-<script src="./js/regras.js?v=71"></script>
-<script src="./js/rota.js?v=71"></script>
-<script src="./js/consumo.js?v=71"></script>
+<script src="./js/utils.js?v=72"></script>
+<script src="./js/search.js?v=72"></script>
+<script src="./js/sync.js?v=72"></script>
+<script src="./js/regras.js?v=72"></script>
+<script src="./js/rota.js?v=72"></script>
+<script src="./js/consumo.js?v=72"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v71';
+const APP_VERSION = 'v72';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1877,7 +1886,9 @@ async function sepMostrarLeitura_(texto){
   const c=conferirLeitura(texto, items, r.itens);
   const box=document.getElementById('sep-ler');   // o cartão ocupa o lugar do botão, junto do polegar
   const it=c.item;
-  const ler='<button class="btn btn-fields sep-btn2" data-act="sepLer">Ler outro</button>';
+  const ler='<button class="btn btn-fields sep-btn2" data-act="sepLer">'+ICON_BARRAS+'<span>Ler outro</span></button>';
+  const fechar='<button class="x" data-act="sepFecharLido" title="Fechar o cartão" aria-label="Fechar o cartão">✕</button>';
+  let onde='';
   let cls='', selo='', corpo='', acao='';
   const detalhe=it ? '<div class="nome">'+esc(it.descricao)+'</div><div class="det">Cód. '+esc(it.codigo)+'</div>' : '';
   if(c.tipo==='desconhecido'){
@@ -1891,13 +1902,18 @@ async function sepMostrarLeitura_(texto){
     corpo='<div class="topo">'+fotoCartao_(it)+'<div class="corpo">'+detalhe+'</div></div>'; acao=ler;
   }else{
     selo='Item desta requisição';
-    corpo='<div class="topo">'+fotoCartao_(it)+'<div class="corpo"><div class="nome">'+esc(it.descricao)+'</div></div></div>'
-      +'<div class="ficha"><div'+(it.localizacao?'':' class="vazio"')+'><small>Local</small><b>'+esc(it.localizacao||'Sem cadastro')+'</b></div>'
-      +'<div><small>Código</small><b>'+esc(it.codigo)+'</b></div>'
-      +'<div class="qtd"><small>Pegar</small><b>'+esc(c.linha.quantidade)+'</b></div></div>';
-    acao='<button class="btn btn-green sep-btn1" data-act="sepMarcarLido" data-codigo="'+esc(it.codigo)+'">Marcar como separado</button>'+ler;
+    onde='<span class="onde'+(it.localizacao?'':' vazio')+'">'+esc(it.localizacao||'Sem local')+'</span>';
+    corpo=fotoCartao_(it,'fotobox grande')+'<div class="nome">'+esc(it.descricao)+'</div>'
+      +'<div class="linha2"><span>Cód. '+esc(it.codigo)+'</span><span class="qtd">Qtd. <b>'+esc(c.linha.quantidade)+'</b></span></div>';
+    acao='<button class="btn btn-green sep-btn1" data-act="sepMarcarLido" data-codigo="'+esc(it.codigo)+'">Marcar separado</button>';
   }
-  box.innerHTML='<div class="sep-lido '+cls+'"><div class="selo">'+selo+'</div>'+corpo+acao+'</div>';
+  // uma linha só de botões: "Ler outro" à esquerda e, no item da lista, "Marcar separado" à direita
+  const botoes = c.tipo==='naLista' ? ler+acao : acao;
+  box.innerHTML='<div class="sep-lido '+cls+'"><div class="cab"><div class="selo">'+selo+'</div>'+onde+fechar+'</div>'+corpo+'<div class="acoes">'+botoes+'</div></div>';
+}
+function sepFecharLido_(){
+  document.getElementById('sep-ler').innerHTML='';
+  renderSepDetalhe();
 }
 async function sepMarcarLido_(codigo){
   document.getElementById('sep-ler').innerHTML='';   // o cartão some; o botão volta ao renderizar
@@ -2291,7 +2307,7 @@ function setupDelegation(){
   bindClick('saida-res',           { selSaida:d=>selSaida(d.codigo) });
   bindClick('consumo-list',        { delConsumo:d=>delConsumo(d.id), desmarcarConsumo:d=>desmarcarConsumo(d.id) });
   bindClick('sep-lista',           { abrirSep:d=>abrirSep(d.req) });
-  bindClick('modal-sep',           { openImg:d=>openImg(d.url), sepAssumir:()=>sepAssumir_(), sepConcluir:()=>sepConcluir_(), sepExcluir:()=>sepExcluir_(), sepLer:()=>sepLer_(), sepMarcarLido:d=>sepMarcarLido_(d.codigo) });
+  bindClick('modal-sep',           { openImg:d=>openImg(d.url), sepAssumir:()=>sepAssumir_(), sepConcluir:()=>sepConcluir_(), sepExcluir:()=>sepExcluir_(), sepLer:()=>sepLer_(), sepMarcarLido:d=>sepMarcarLido_(d.codigo), sepFecharLido:()=>sepFecharLido_() });
   document.getElementById('sep-itens').addEventListener('change', e=>{
     const t=e.target.closest('[data-act="sepMarcar"]'); if(t) sepMarcar_(t.dataset.codigo, t.checked);
   });
