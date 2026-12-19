@@ -190,7 +190,7 @@
   .btn-green{ background:var(--verde-acao); color:#fff; }
   #modal-sep .sheet{ padding-bottom:0; }
   #sep-fim-espaco{ height:calc(80px + env(safe-area-inset-bottom)); }
-  #sep-ler:not(:empty){ position:sticky; bottom:calc(66px + env(safe-area-inset-bottom)); background:#fff; padding:10px 0 4px; margin-top:6px; z-index:2; }
+  #sep-ler:not(:empty){ max-height:62vh; overflow-y:auto; position:sticky; bottom:calc(66px + env(safe-area-inset-bottom)); background:#fff; padding:10px 0 4px; margin-top:6px; z-index:2; }
   .btn-ler{ width:100%; display:flex; align-items:center; justify-content:center; gap:10px; font-size:17px; padding:18px 15px; }
   .btn-ler .ico{ width:26px; height:26px; fill:currentColor; }
   /* Resposta ao toque e foco visível (antes não havia nenhum dos dois) */
@@ -223,13 +223,22 @@
   .sep-tag{ font-size:12px; font-weight:bold; padding:2px 8px; border-radius:10px; margin-left:8px; background:var(--cinza-100); color:var(--cinza-500); }
   .sep-tag.eu{ background:var(--verde); color:#fff; }
   .sep-tag.fim{ opacity:.7; }
-  .sep-lido{ border:2px solid var(--verde); border-radius:10px; padding:10px; margin:10px 0; display:flex; gap:10px; align-items:flex-start; background:#f3faf5; }
+  .sep-lido{ border:2px solid var(--verde); border-radius:12px; padding:10px; background:#f3faf5; }
   .sep-lido.ruim{ border-color:#c0392b; background:#fdf1ef; }
   .sep-lido.aviso{ border-color:#c77700; background:#fff7e8; }
-  .sep-lido img{ width:84px; height:84px; object-fit:cover; border-radius:8px; flex:0 0 auto; background:var(--cinza-100); }
+  .sep-lido .topo{ display:flex; gap:12px; align-items:flex-start; margin-bottom:10px; }
+  .sep-lido img{ width:96px; height:96px; object-fit:contain; border-radius:8px; flex:0 0 auto; background:#fff; }
   .sep-lido .corpo{ flex:1; min-width:0; }
-  .sep-lido .tit{ font-weight:bold; font-size:14px; line-height:1.25; }
-  .sep-lido .det{ font-size:13px; color:var(--cinza-500); margin:3px 0 8px; }
+  .sep-lido .loc{ display:inline-block; font-size:13px; font-weight:bold; color:#fff; background:var(--verde); padding:2px 9px; border-radius:6px; margin-bottom:4px; }
+  .sep-lido .tit{ font-weight:bold; font-size:15px; line-height:1.25; margin-bottom:4px; }
+  .sep-lido .nome{ font-weight:bold; font-size:15px; line-height:1.25; }
+  .sep-lido .det{ font-size:13px; color:var(--cinza-500); margin-top:3px; }
+  .sep-lido .qtd{ font-size:18px; margin-top:6px; color:var(--verde-escuro); }
+  .sep-lido .qtd b{ font-size:26px; }
+  .sep-lido .btn{ display:block; width:100%; }
+  .sep-btn1{ padding:18px 12px; font-size:17px; }
+  .sep-btn2{ margin-top:8px; padding:12px; font-size:14px; }
+  #sep-acoes:empty{ display:none; }
   .pk-parada{ display:flex; align-items:center; gap:8px; margin-top:12px; padding:6px 8px; background:var(--cinza-100); border-radius:6px; font-size:13px; font-weight:bold; color:var(--verde-escuro); }
   .pk-parada .num{ background:var(--verde-escuro); color:#fff; border-radius:12px; min-width:24px; text-align:center; padding:1px 7px; font-size:12px; }
   .pk-parada.ok{ opacity:.55; }
@@ -364,7 +373,6 @@
     <h2 class="titulo" id="sep-titulo">Requisição</h2>
     <p class="hint" id="sep-info"></p>
     <div class="row-btns" id="sep-acoes"></div>
-    <div id="sep-leitura"></div>
     <div id="sep-itens"></div>
     <div id="sep-ler"></div>
     <div class="row-btns" id="sep-fim" style="margin-top:16px"></div>
@@ -518,17 +526,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=66"></script>
-<script src="./js/search.js?v=66"></script>
-<script src="./js/sync.js?v=66"></script>
-<script src="./js/regras.js?v=66"></script>
-<script src="./js/rota.js?v=66"></script>
-<script src="./js/consumo.js?v=66"></script>
+<script src="./js/utils.js?v=67"></script>
+<script src="./js/search.js?v=67"></script>
+<script src="./js/sync.js?v=67"></script>
+<script src="./js/regras.js?v=67"></script>
+<script src="./js/rota.js?v=67"></script>
+<script src="./js/consumo.js?v=67"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v66';
+const APP_VERSION = 'v67';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1694,7 +1702,7 @@ async function renderSeps(){
   }
   if(sepAberta && document.getElementById('modal-sep').classList.contains('open')) await renderSepDetalhe();
 }
-function abrirSep(req){ sepAberta=req; document.getElementById('sep-leitura').innerHTML=''; openModal('sep'); renderSepDetalhe(); }
+function abrirSep(req){ sepAberta=req; document.getElementById('sep-ler').innerHTML=''; openModal('sep'); renderSepDetalhe(); }
 async function renderSepDetalhe(){
   const r=(await sepsComFila_()).find(x=>x.req===sepAberta); if(!r) return;
   const meu=euSep_(r), fim=r.situacao==='Concluída', p=progressoSeparacao(r);
@@ -1706,7 +1714,8 @@ async function renderSepDetalhe(){
   document.getElementById('sep-acoes').innerHTML = fim ? ''
     : meu ? ''
     : '<button class="btn btn-green" data-act="sepAssumir">'+(r.responsavel?'Assumir mesmo assim':'Assumir e separar')+'</button>';
-  document.getElementById('sep-ler').innerHTML = meu && !fim ? '<button class="btn btn-green btn-ler" data-act="sepLer">'+ICON_BARRAS+'<span>Ler código de barras</span></button>' : '';
+  const dock=document.getElementById('sep-ler');
+  if(!dock.querySelector('.sep-lido') || !(meu && !fim)) dock.innerHTML = meu && !fim ? '<button class="btn btn-green btn-ler" data-act="sepLer">'+ICON_BARRAS+'<span>Ler código de barras</span></button>' : '';
   document.getElementById('sep-fim').innerHTML = meu && !fim ? '<button class="btn btn-fields" style="margin:0" data-act="sepConcluir">Concluir requisição</button>' : '';
   const habilita=meu && !fim;
   const el=document.getElementById('sep-itens'); el.innerHTML='';
@@ -1742,30 +1751,30 @@ function sepLer_(){
 async function sepMostrarLeitura_(texto){
   const r=(await sepsComFila_()).find(x=>x.req===sepAberta); if(!r) return;
   const c=conferirLeitura(texto, items, r.itens);
-  const box=document.getElementById('sep-leitura');
+  const box=document.getElementById('sep-ler');   // o cartão ocupa o lugar do botão, junto do polegar
   const it=c.item, foto=it && it.imagens && it.imagens[0];
   const img=foto ? '<img src="'+esc(driveThumb(foto))+'" data-fb="'+esc(driveLh3(foto))+'" onerror="imgFallback(this)" alt="">' : '';
-  const ler='<button class="btn btn-fields" data-act="sepLer">Ler outro</button>';
-  let cls='', html='';
+  const ler='<button class="btn btn-fields sep-btn2" data-act="sepLer">Ler outro</button>';
+  let cls='', topo='', acao='';
   if(c.tipo==='desconhecido'){
-    cls='ruim'; html='<div class="corpo"><div class="tit">Código não encontrado no estoque</div><div class="det">Lido: '+esc(c.lido)+'</div>'+ler+'</div>';
+    cls='ruim'; topo='<div class="corpo"><div class="tit">Código não encontrado no estoque</div><div class="det">Lido: '+esc(c.lido)+'</div></div>'; acao=ler;
   }else{
-    const det='Cód. '+esc(it.codigo)+(it.localizacao?' · '+esc(it.localizacao):'');
+    const loc=it.localizacao?'<span class="loc">'+esc(it.localizacao)+'</span>':'';
+    const det='<div class="det">Cód. '+esc(it.codigo)+'</div>';
     if(c.tipo==='foraDaLista'){
-      cls='ruim'; html=img+'<div class="corpo"><div class="tit">Este item NÃO faz parte da requisição '+esc(r.req)+'</div><div class="det">'+esc(it.descricao)+'<br>'+det+'</div>'+ler+'</div>';
+      cls='ruim'; topo=img+'<div class="corpo"><div class="tit">Este item NÃO faz parte da requisição '+esc(r.req)+'</div><div class="nome">'+esc(it.descricao)+'</div>'+det+'</div>'; acao=ler;
     }else if(c.tipo==='jaMarcado'){
-      cls='aviso'; html=img+'<div class="corpo"><div class="tit">Já marcado como separado</div><div class="det">'+esc(it.descricao)+'<br>'+det+'</div>'+ler+'</div>';
+      cls='aviso'; topo=img+'<div class="corpo"><div class="tit">Já marcado como separado</div><div class="nome">'+esc(it.descricao)+'</div>'+det+'</div>'; acao=ler;
     }else{
-      html=img+'<div class="corpo"><div class="tit">'+esc(it.descricao)+'</div><div class="det">'+det+'<br>Quantidade pedida: <b>'+esc(c.linha.quantidade)+'</b></div>'
-        +'<button class="btn btn-green" data-act="sepMarcarLido" data-codigo="'+esc(it.codigo)+'">Marcar como separado</button></div>';
+      topo=img+'<div class="corpo">'+loc+'<div class="nome">'+esc(it.descricao)+'</div>'+det+'<div class="qtd">Pegar: <b>'+esc(c.linha.quantidade)+'</b></div></div>';
+      acao='<button class="btn btn-green sep-btn1" data-act="sepMarcarLido" data-codigo="'+esc(it.codigo)+'">Marcar como separado</button>'+ler;
     }
   }
-  box.innerHTML='<div class="sep-lido '+cls+'">'+html+'</div>';
-  box.scrollIntoView({ block:'nearest', behavior:'smooth' });
+  box.innerHTML='<div class="sep-lido '+cls+'"><div class="topo">'+topo+'</div>'+acao+'</div>';
 }
 async function sepMarcarLido_(codigo){
+  document.getElementById('sep-ler').innerHTML='';   // o cartão some; o botão volta ao renderizar
   await sepMarcar_(codigo, true);
-  document.getElementById('sep-leitura').innerHTML='';
   setTimeout(sepLer_, 450);   // já deixa a câmera pronta para o próximo item
 }
 async function sepAssumir_(){
