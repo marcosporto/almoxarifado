@@ -592,14 +592,15 @@ function requireAuth_(token) {
   return user;
 }
 
-// Coluna "Perfil" da aba de autorizados: "Solicitante" só faz pedidos; vazio é almoxarifado.
+// Coluna "Perfil" da aba de autorizados: só a célula VAZIA dá acesso completo (USO-02). Qualquer
+// texto, mesmo escrito errado ("Solicitnte"), é solicitante: um erro de digitação não abre o app todo.
 function perfil_(email) {
   var sheet = aba_(SpreadsheetApp.getActiveSpreadsheet(), AUTORIZADOS_SHEET);
   if (!sheet || sheet.getLastRow() < 2 || sheet.getLastColumn() < 2) return '';
   var vals = sheet.getRange(2, 1, sheet.getLastRow() - 1, 2).getValues();
   var alvo = norm_(email);
   for (var i = 0; i < vals.length; i++) {
-    if (norm_(vals[i][0]) === alvo) return /^solicitante/i.test(String(vals[i][1]).trim()) ? 'solicitante' : '';
+    if (norm_(vals[i][0]) === alvo && String(vals[i][1]).trim()) return 'solicitante';
   }
   return '';
 }
@@ -1785,7 +1786,7 @@ var ABAS_NOTAS = {
   },
   'Autorizados': {
     'E-mail': 'E-mail Google de quem pode usar o app. Apagar a linha tira o acesso.',
-    'Perfil': '"Solicitante" para quem só faz pedidos. Vazio: almoxarifado, com acesso a tudo.'
+    'Perfil': '"Solicitante" para quem só faz pedidos (qualquer texto vale como Solicitante). Vazio: almoxarifado, com acesso a tudo.'
   }
 };
 
@@ -2383,6 +2384,7 @@ var SEP_REQ_HEADERS = ['Requisição', 'Situação', 'Responsável', 'Criada em'
 var SEP_ITENS_SHEET = 'Separação';
 var SEP_ITENS_HEADERS = ['Requisição', 'Código Interno', 'Quantidade', 'Separado', 'Separado por', 'Separado em', 'Entregue'];
 var SEP_ABERTA = 'Aberta', SEP_EM_SEPARACAO = 'Em separação', SEP_CONCLUIDA = 'Concluída';
+var SEP_CANCELADA = 'Cancelada';   // pedido do app que o almoxarifado recusou (USO-12): só quem pediu vê
 
 // Número da requisição: o que o SIPAC mostra (ex.: 35365). Sem espaços.
 function sepReq_(v) {
@@ -2458,6 +2460,7 @@ function separacaoAssumir_(body) {
   var linha = sh.getRange(r, 1, 1, SEP_REQ_HEADERS.length).getValues()[0];
   var eu = String(body._email || '');
   if (String(linha[1]) === SEP_CONCLUIDA) return { ok: false, error: 'A requisição ' + req + ' já foi concluída.' };
+  if (String(linha[1]) === SEP_CANCELADA) return { ok: false, error: 'O pedido ' + req + ' foi cancelado.' };
   var dono = String(linha[2]);
   if (dono && dono !== eu && !body.forcar) {
     return { ok: false, ocupada: true, responsavel: dono, error: 'A requisição ' + req + ' já está com ' + dono + '.' };
@@ -2477,6 +2480,7 @@ function separacaoMarcar_(body) {
   var linha = shReq.getRange(r, 1, 1, SEP_REQ_HEADERS.length).getValues()[0];
   var eu = String(body._email || '');
   if (String(linha[1]) === SEP_CONCLUIDA) return { ok: false, error: 'A requisição ' + req + ' já foi concluída.' };
+  if (String(linha[1]) === SEP_CANCELADA) return { ok: false, error: 'O pedido ' + req + ' foi cancelado.' };
   if (String(linha[2]) !== eu) {
     return { ok: false, error: 'A requisição ' + req + ' está com ' + (linha[2] || 'ninguém') + '. Assuma antes de marcar.' };
   }
@@ -2502,6 +2506,7 @@ function separacaoConcluir_(body) {
   if (r < 0) return { ok: false, error: 'Requisição não encontrada: ' + req };
   var linha = sh.getRange(r, 1, 1, SEP_REQ_HEADERS.length).getValues()[0];
   if (String(linha[1]) === SEP_CONCLUIDA) return { ok: true, igual: true };
+  if (String(linha[1]) === SEP_CANCELADA) return { ok: false, error: 'O pedido ' + req + ' foi cancelado.' };
   var eu = String(body._email || '');
   if (String(linha[2]) !== eu) {
     return { ok: false, error: 'A requisição ' + req + ' está com ' + (linha[2] || 'ninguém') + '. Só quem assumiu conclui.' };
@@ -2518,10 +2523,16 @@ function separacaoConcluir_(body) {
 }
 
 // Remove a requisição e seus itens (cadastro errado). Não mexe no estoque.
+// Pedido do app ainda não concluído não é apagado: fica "Cancelada", para quem pediu saber (USO-12).
 function separacaoExcluir_(body) {
   var req = sepReq_(body.req), sh = sepAba_(SEP_REQ_SHEET, SEP_REQ_HEADERS);
   var r = sepAcharReq_(sh, req);
   if (r < 0) return { ok: true, igual: true };
+  var linha = sh.getRange(r, 1, 1, SEP_REQ_HEADERS.length).getValues()[0];
+  if (String(linha[8]) === 'app' && String(linha[1]) !== SEP_CONCLUIDA) {
+    sh.getRange(r, 2).setValue(SEP_CANCELADA);
+    return { ok: true, cancelada: true };
+  }
   sh.deleteRow(r);
   var shIt = sepAba_(SEP_ITENS_SHEET, SEP_ITENS_HEADERS);
   var v = sepLinhas_(shIt, 1);
@@ -2548,7 +2559,8 @@ function getSeparacoes_(dono) {
   for (var i = reqs.length - 1; i >= 0; i--) {            // mais recentes primeiro
     var v = reqs[i], sit = String(v[1]);
     if (dono && (String(v[8]) !== 'app' || String(v[4]) !== dono)) continue;
-    if (sit === SEP_CONCLUIDA && ++concluidas > 10) continue;
+    if (sit === SEP_CANCELADA && !dono) continue;
+    if ((sit === SEP_CONCLUIDA || sit === SEP_CANCELADA) && ++concluidas > 10) continue;
     lista.push({ req: String(v[0]), situacao: sit, responsavel: String(v[2]), criadaEm: textoHistorico_(v[3]),
       criadaPor: String(v[4]), assumidaEm: textoHistorico_(v[5]), concluidaEm: textoHistorico_(v[6]), solicitante: String(v[7] || ''),
       origem: String(v[8] || ''),

@@ -73,7 +73,7 @@ npm run ci      # verifica sintaxe e formatação e roda todos os testes — o m
 - **Buscar:** o campo de busca procura em descrição, código, código de barras, palavras-chave e
   **localização**. Digite `B-003` (ou `b003`, `B 003`, `b-3`) para ver o que está guardado ali;
   junte com uma palavra (`B-003 caneta`) para afunilar.
-- **Ler QR:** filtra os itens de uma prateleira/gaveta.
+- **Ler código:** o código de barras de um item mostra o item; o QR de uma prateleira/gaveta mostra o que está nela.
 - **Separação:** monta a lista de requisição e a rota de coleta com paradas numeradas; vá "dando check" ao coletar (ver "Rota de separação" abaixo).
 - **Saídas e resumo para requisição:** registre cada retirada em **Consumo → + Registrar saída
   avulsa**, sempre com o nome de quem pediu (o app sugere os nomes já usados). No fim da semana:
@@ -265,8 +265,9 @@ linha na aba `Erros` e chega o e-mail.
 1. Publique primeiro a nova versão do Apps Script (Implantar → Gerenciar → lápis → Nova versão).
    **Com o backend antigo a pessoa cadastrada veria o app inteiro.**
 2. Na aba `Usuários autorizados`, escreva `Perfil` no cabeçalho da coluna B.
-3. Acrescente o e-mail Google da pessoa na coluna A e `Solicitante` na coluna B. Perfil vazio
-   continua sendo almoxarifado.
+3. Acrescente o e-mail Google da pessoa na coluna A e `Solicitante` na coluna B. Só o perfil
+   **vazio** dá acesso ao almoxarifado: qualquer texto na coluna B vale como Solicitante.
 
 O pedido dela aparece em **Separação** (com um número vermelho no botão). Ao concluir, os itens
-marcados entram no Consumo em nome dela. A aba `Favoritos` é criada sozinha.
+marcados entram no Consumo em nome dela. Pedido recusado em **Cancelar pedido** aparece para ela como "Cancelado
+pelo almoxarifado". A aba `Favoritos` é criada sozinha.

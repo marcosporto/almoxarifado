@@ -53,12 +53,10 @@
      fica FORA — se ficar dentro, o wrap cresce quando ela aparece e o "top:50%" dos botões
      passa a ser o meio do conjunto inteiro, jogando os botões por cima do aviso. */
   .search-wrap{ position:relative; margin-top:10px; }
-  #search-box{ width:100%; padding:16px 108px 16px 14px; border-radius:10px; border:none; font-size:16px; outline:none; font-family:inherit; }
+  #search-box{ width:100%; padding:16px 60px 16px 14px; border-radius:10px; border:none; font-size:16px; outline:none; font-family:inherit; }
   /* O "x" de limpar é do navegador e nasce pequeno demais para usar com a mão no almoxarifado. */
   #search-box::-webkit-search-cancel-button{ transform:scale(1.7); transform-origin:center; margin-left:12px; cursor:pointer; }
-  .search-scan{ position:absolute; right:4px; top:50%; transform:translateY(-50%); width:44px; height:44px; border:none; background:var(--verde); color:#fff; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
-  /* Buscar por foto: fica à esquerda do leitor de código, com o mesmo tamanho e cor. */
-  .search-foto{ position:absolute; right:52px; top:50%; transform:translateY(-50%); width:44px; height:44px; border:none; background:var(--verde); color:#fff; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .search-foto{ position:absolute; right:4px; top:50%; transform:translateY(-50%); width:44px; height:44px; border:none; background:var(--verde); color:#fff; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .search-foto.off{ opacity:.4; cursor:not-allowed; }      /* sem internet: a IA está na nuvem */
   .search-foto.busy{ opacity:.55; cursor:progress; }
   #foto-aviso{ margin-top:8px; font-size:13px; line-height:1.35; background:rgba(255,255,255,.16); color:#fff; padding:8px 10px; border-radius:8px; display:flex; gap:8px; align-items:flex-start; }
@@ -200,6 +198,7 @@
   .btn-grey{ background:var(--cinza-50); color:var(--cinza-500); border:1.5px solid var(--cinza-100); }
   .btn-green{ background:var(--verde-acao); color:#fff; }
   #modal-sep .sheet{ padding-bottom:0; }
+  .sep-grupo{ margin:16px 0 6px; font-size:13px; color:var(--cinza-500); }
   #abrindo{ display:none; position:fixed; inset:0; z-index:240; background:var(--verde-escuro); color:#fff; flex-direction:column; align-items:center; justify-content:center; gap:14px; }
   body.abrindo #abrindo{ display:flex; }
   /* Tela do solicitante: cobre o app do almoxarifado, abaixo dos diálogos */
@@ -373,7 +372,6 @@
     <label class="search-foto" id="btn-foto-busca" title="Buscar item pela foto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
       <input type="file" accept="image/*" capture="environment" style="display:none" id="foto-busca-input" onchange="buscarPorFoto(this)">
     </label>
-    <button class="search-scan" onclick="scanSearch()" title="Ler código para buscar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg></button>
   </div>
   <div id="foto-aviso" style="display:none"><span id="foto-aviso-txt"></span><button class="fa-x" onclick="limparBuscaFoto()" title="Limpar busca por foto">✕</button></div>
 </header>
@@ -398,6 +396,7 @@
 <div id="loading"><div class="spin"></div><p style="margin-top:12px">Carregando…</p></div>
 <div id="error" style="display:none"></div>
 <div id="item-list"></div>
+<div id="lista-fim" style="height:1px"></div>
 <div id="empty" style="display:none">Nenhum item encontrado.</div>
 
 <!-- Tela de login (cobre o app enquanto ninguém entrou) -->
@@ -415,7 +414,7 @@
 <!-- Bottom nav -->
 <div id="bottom">
   <button id="nav-itens" onclick="navTo('itens')"><span class="i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4l16-.02V7z"/></svg></span>Itens</button>
-  <button id="nav-scan" onclick="navTo('scan')"><span class="i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg></span>Ler QR</button>
+  <button id="nav-scan" onclick="navTo('scan')"><span class="i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg></span>Ler código</button>
   <button id="nav-pick" onclick="navTo('pick')"><span class="i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg></span>Separação</button>
   <button id="nav-consumo" onclick="navTo('consumo')"><span class="i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 3.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5zM19 19.09H5V4.91h14v14.18zM6 15h12v2H6zm0-4h12v2H6zm0-4h12v2H6z"/></svg></span>Consumo</button>
 </div>
@@ -496,9 +495,9 @@
     <p class="hint">Ficam na planilha e aparecem no celular de todos. Uma pessoa separa cada requisição.</p>
     <div id="sep-atualizando" class="hint" style="display:none"><span class="spin" style="width:14px;height:14px;border-width:2px;vertical-align:-2px;margin-right:6px"></span>Atualizando a lista…</div>
     <div id="sep-lista"></div>
-    <button class="btn btn-fields" style="margin-top:4px" onclick="openImport('sep')">Nova requisição compartilhada</button>
+    <button class="btn btn-fields" style="margin-top:4px" onclick="openImport()">Nova requisição compartilhada</button>
     <div class="row-btns" style="margin-top:16px">
-      <button class="btn btn-green" onclick="closeModal('pick')">Fechar</button>
+      <button class="btn btn-grey" onclick="closeModal('pick')">Fechar</button>
     </div>
   </div>
 </div>
@@ -513,8 +512,8 @@
     <div id="sep-ler"></div>
     <div class="row-btns" id="sep-fim" style="margin-top:16px"></div>
     <div class="row-btns" id="sep-rodape" style="margin-top:16px">
-      <button class="btn btn-grey" data-act="sepExcluir">Excluir</button>
-      <button class="btn btn-green" onclick="closeModal('sep')">Fechar</button>
+      <button class="btn btn-grey" id="sep-excluir" style="color:var(--vermelho)" data-act="sepExcluir">Excluir</button>
+      <button class="btn btn-grey" onclick="closeModal('sep')">Fechar</button>
     </div>
     <div id="sep-fim-espaco"></div>
   </div>
@@ -541,18 +540,13 @@
 <!-- Modal: Importar requisição (duas colunas: códigos e quantidades, casadas por linha) -->
 <div class="modal" id="modal-import">
   <div class="sheet">
-    <h2 class="titulo" id="import-title">Importar requisição</h2>
+    <h2 class="titulo" id="import-title">Nova requisição compartilhada</h2>
     <p class="hint">Tire uma foto da requisição: os itens entram na tabela abaixo, com a descrição do estoque para você conferir.</p>
-    <div id="import-req-wrap" style="display:none">
+    <div>
       <label class="imp-lbl">Número da requisição</label>
       <input type="text" id="import-req" placeholder="Ex.: 35365" autocomplete="off">
       <label class="imp-lbl">Quem pediu (para quem entregar)</label>
       <input type="text" id="import-quem" placeholder="Ex.: Maria, Secretaria" autocomplete="off">
-    </div>
-    <div id="import-solic-wrap" style="display:none">
-      <label class="imp-lbl">Solicitante</label>
-      <input type="text" id="import-solic" placeholder="Ex.: Chefe da limpeza" list="lista-solic" autocomplete="off">
-      <datalist id="lista-solic"></datalist>
     </div>
     <label class="btn btn-fields" style="display:block;text-align:center;margin:0 0 12px">📷 Ler requisição por foto
       <input type="file" accept="image/*" capture="environment" style="display:none" onchange="lerRequisicaoFoto(this)">
@@ -562,8 +556,8 @@
     <div id="import-tabela"></div>
     <button class="btn btn-grey" style="width:100%;padding:11px;margin:6px 0 12px" onclick="addImportLinha()">+ Adicionar linha</button>
     <div class="row-btns">
-      <button class="btn btn-grey" onclick="closeModal('import')">Cancelar</button>
-      <button class="btn btn-green" onclick="doImport()">Adicionar à lista</button>
+      <button class="btn btn-grey" onclick="cancelarImport()">Cancelar</button>
+      <button class="btn btn-green" onclick="doImportSep()">Salvar requisição</button>
     </div>
   </div>
 </div>
@@ -572,16 +566,13 @@
 <div class="modal" id="modal-consumo">
   <div class="sheet">
     <h2 class="titulo">Consumo</h2>
-    <p class="hint">Saídas de materiais. Registre retiradas avulsas, lance a requisição da limpeza e, no fim da semana, envie a cada solicitante o resumo do que ele retirou.</p>
+    <p class="hint">O que saiu do almoxarifado: pedidos concluídos na Separação e retiradas avulsas. No fim da semana, envie a cada solicitante o resumo do que ele retirou.</p>
     <button class="btn btn-green" style="width:100%;padding:13px;margin-bottom:10px" onclick="openSaida()">+ Registrar saída avulsa</button>
-    <div class="row-btns" style="margin-bottom:14px">
-      <button class="btn btn-grey" onclick="openImport('consumo')">Lançar requisição</button>
-      <button class="btn btn-fields" style="margin:0" onclick="openRelatorio()">Resumo p/ requisição</button>
-    </div>
+    <button class="btn btn-fields" style="margin:0 0 14px" onclick="openRelatorio()">Resumo para requisição</button>
     <h3 class="titulo" style="font-size:14px;color:var(--verde-escuro);margin-bottom:6px">Saídas recentes (<span id="consumo-count">0</span>)</h3>
     <div id="consumo-list"></div>
     <div class="row-btns" style="margin-top:16px">
-      <button class="btn btn-green" onclick="closeModal('consumo')">Fechar</button>
+      <button class="btn btn-grey" onclick="closeModal('consumo')">Fechar</button>
     </div>
   </div>
 </div>
@@ -594,6 +585,7 @@
       <section class="saida-bloco">
         <h3>1 · Quem e quando</h3>
         <input type="text" id="saida-solic" placeholder="Nome de quem solicitou" aria-label="Solicitante" list="lista-solic" autocomplete="off">
+        <datalist id="lista-solic"></datalist>
         <div class="saida-extra">
           <button type="button" class="btn-link" id="saida-data-btn" onclick="mostrarSaidaCampo('saida-data')"></button>
           <button type="button" class="btn-link" id="saida-obs-btn" onclick="mostrarSaidaCampo('saida-obs')">+ Observação</button>
@@ -633,6 +625,7 @@
     <p class="hint">Soma por código o que a pessoa retirou, para ela abrir a requisição no sistema e dar baixa no estoque. Depois de enviar, marque como enviadas para não entrarem de novo.</p>
     <label class="imp-lbl">Solicitante</label>
     <select id="rel-solic" onchange="renderResumo()"></select>
+    <div id="rel-juntar" class="rel-modo"></div>
     <div class="rel-modo">
       <label><input type="radio" name="rel-modo" value="pendentes" checked onchange="renderResumo()"> Só o que ainda não foi enviado</label>
       <label><input type="radio" name="rel-modo" value="periodo" onchange="renderResumo()"> Por período</label>
@@ -672,18 +665,18 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=80"></script>
-<script src="./js/search.js?v=80"></script>
-<script src="./js/sync.js?v=80"></script>
-<script src="./js/regras.js?v=80"></script>
-<script src="./js/rota.js?v=80"></script>
-<script src="./js/consumo.js?v=80"></script>
-<script src="./js/pedir.js?v=80"></script>
+<script src="./js/utils.js?v=81"></script>
+<script src="./js/search.js?v=81"></script>
+<script src="./js/sync.js?v=81"></script>
+<script src="./js/regras.js?v=81"></script>
+<script src="./js/rota.js?v=81"></script>
+<script src="./js/consumo.js?v=81"></script>
+<script src="./js/pedir.js?v=81"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v80';
+const APP_VERSION = 'v81';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -735,7 +728,6 @@ let filter = 'todos';
 let locFilter = null;           // localização selecionada via QR/filtro
 let pendingCount = 0;
 let consumo = [];               // lançamentos de saída (servidor + pendentes)
-let importTarget = 'sep';       // destino da importação: 'sep' (requisição compartilhada) ou 'consumo'
 let saidaSel = null;            // item selecionado no formulário de saída avulsa
 let fotoReview = null;          // fotos aguardando revisão/giro antes do envio
 
@@ -1117,6 +1109,22 @@ function onSearchInput(){
   clearTimeout(_searchT); _searchT=setTimeout(render, 120);
 }
 
+// USO-11: desenha 40 cards por vez; os seguintes entram quando a rolagem chega perto do fim.
+// Trocar a busca ou o filtro recomeça do início; redesenhar (salvar, sincronizar) mantém o que já estava à mostra.
+const CARDS_POR_VEZ=40;
+let _mostrar=CARDS_POR_VEZ, _listaAtual=[], _chaveLista='', _fimVisto=null;
+function maisCards_(){
+  const el=document.getElementById('item-list');
+  _listaAtual.slice(_mostrar, _mostrar+CARDS_POR_VEZ).forEach(it=> el.appendChild(card(it)));
+  _mostrar+=CARDS_POR_VEZ;
+  vigiarFim_();
+}
+function vigiarFim_(){
+  const fim=document.getElementById('lista-fim');
+  if(!_fimVisto) _fimVisto=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)) maisCards_(); }, { rootMargin:'1000px' });
+  _fimVisto.unobserve(fim);
+  if(_listaAtual.length>_mostrar) _fimVisto.observe(fim);   // observar de novo faz o aviso repetir se ainda couber mais
+}
 function render(){
   const q = norm(document.getElementById('search-box').value);
   const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
@@ -1157,9 +1165,14 @@ function render(){
   }
 
   const rasc=capturarRascunhos_();     // MAIS-02: o que estava aberto/digitado sobrevive ao redesenho
+  const chave=JSON.stringify([q, filter, locFilter, fotoModo && fotoModo.termos]);
+  if(chave!==_chaveLista){ _chaveLista=chave; _mostrar=CARDS_POR_VEZ; }
+  list.forEach((it,i)=>{ if(rasc[it.codigo] && i>=_mostrar) _mostrar=i+1; });   // card com algo digitado continua na tela
+  _listaAtual=list;
   const el=document.getElementById('item-list'); el.innerHTML='';
-  list.forEach(it=> el.appendChild(card(it)));
+  list.slice(0,_mostrar).forEach(it=> el.appendChild(card(it)));
   restaurarRascunhos_(rasc);
+  vigiarFim_();
   document.getElementById('empty').style.display = list.length? 'none':'block';
   updateProgress();
 }
@@ -1271,6 +1284,7 @@ function gatherFields(codigo){
   const vl=elVal('val-'+codigo);   if(vl!==undefined) f.validade=vl;   // yyyy-mm-dd
   return f;
 }
+function temNegativo_(f){ return f.estoqueFisico<0 || f.estoqueMinimo<0 || f.diasAviso<0; }   // USO-06
 // applyFields, changedFields, mergePending e buildPayload ficam em js/sync.js (testadas).
 
 // Confirmar inventário: grava a contagem e o que mudou no card, e marca como inventariado.
@@ -1281,6 +1295,7 @@ async function confirmInv(codigo){
   const qty=elVal('qty-'+codigo);
   if(qty==null || qty.trim()===''){ msg(codigo,'Digite o estoque conferido.'); return; }
   const f=gatherFields(codigo);
+  if(temNegativo_(f)){ msg(codigo,'Não use número negativo.'); return; }
   const mud=changedFields(it,f); mud.estoqueFisico=f.estoqueFisico;   // a contagem vai sempre
   applyFields(it,f); it.inventariado=true;
   await saveSnapshot();
@@ -1295,6 +1310,7 @@ async function confirmInv(codigo){
 async function salvarCampos(codigo){
   const it=items.find(i=>i.codigo===codigo); if(!it) return;
   const f=gatherFields(codigo);
+  if(temNegativo_(f)){ msg(codigo,'Não use número negativo.'); return; }
   const mud=changedFields(it,f);
   if(!Object.keys(mud).length){ msg(codigo,'Nada foi alterado.'); return; }
   applyFields(it,f);
@@ -1627,11 +1643,7 @@ function scanIntoSearch(inputId, render){
     if(el){ el.value=text.trim(); if(typeof render==='function') render(); }
   }, SCAN_TEXTS.busca);
 }
-// Lê um QR/código de barras e busca por ele (código do item ou código de barras)
-function scanSearch(){
-  startScan(lerNaTelaDeItens_, SCAN_TEXTS.busca);
-}
-// Os dois leitores da tela de Itens: código de item mostra o item; QR de prateleira mostra
+// Leitor da barra de baixo: código de item mostra o item; QR de prateleira mostra
 // tudo o que está naquele espaço.
 function lerNaTelaDeItens_(texto){
   const l=interpretarLeitura(texto, items);
@@ -1666,7 +1678,7 @@ function _fotoOcupado(on){
 }
 
 // Fluxo: tira a foto → comprime → manda ao backend → a IA devolve palavras → a busca procura.
-// Espelha o scanSearch() (ler código → preencher a busca), com a IA no meio.
+// Como o leitor (ler código → preencher a busca), com a IA no meio.
 // Foto da requisição → preenche Códigos e Quantidades. Nada entra na lista sem a pessoa conferir.
 let _reqFotoSeq=0;
 async function lerRequisicaoFoto(input){
@@ -1691,8 +1703,8 @@ async function lerRequisicaoFoto(input){
     }
     // Acrescenta ao que já houver: uma requisição longa pode vir em duas fotos.
     const j=juntarLinhas(importLinhas, json.itens.map(i=>({ cod:i.codigo, qtd:String(i.quantidade) })));
-    importLinhas=j.linhas; renderImportTabela();
-    aviso(json.itens.length+' item(ns) lido(s)'+(json.ilegiveis?', '+json.ilegiveis+' linha(s) ilegível(is)':'')+(j.repetidos?', '+j.repetidos+' repetido(s) ignorado(s)':'')+'. Confira com o papel antes de adicionar.');
+    importLinhas=j.linhas; renderImportTabela(); salvarRascunhoImport();
+    aviso(json.itens.length+' item(ns) lido(s)'+(json.ilegiveis?', '+json.ilegiveis+' linha(s) ilegível(is)':'')+(j.repetidos?', '+j.repetidos+' repetido(s) ignorado(s)':'')+'. Confira com o papel antes de salvar.');
   }catch(e){
     if(seq===_reqFotoSeq) aviso('A leitura falhou (rede lenta?). Tente de novo.');
   }finally{ clearTimeout(timer); busyFim(); }
@@ -1841,23 +1853,22 @@ function renderImportTabela(){
   renderImportResumo_();
 }
 function addImportLinha(){
-  importLinhas.push({ cod:'', qtd:'' }); renderImportTabela();
+  importLinhas.push({ cod:'', qtd:'' }); renderImportTabela(); salvarRascunhoImport();
   const ins=document.querySelectorAll('#import-tabela .il-cod'); if(ins.length) ins[ins.length-1].focus();
 }
-function openImport(target){
+// Requisição em andamento (USO-03): fica guardada no aparelho, por conta, até Salvar ou Cancelar.
+function chaveRascunhoImport(){ return 'importRascunho:'+((session && session.email) || ''); }
+function salvarRascunhoImport(){
+  return idbPut('kv', { k:chaveRascunhoImport(), req:document.getElementById('import-req').value,
+    quem:document.getElementById('import-quem').value, linhas:importLinhas });
+}
+function cancelarImport(){ idbDel('kv', chaveRascunhoImport()); closeModal('import'); }
+async function openImport(){
   _reqFotoSeq++; document.getElementById('import-foto-msg').textContent='';
-  importTarget = target || 'sep';
-  importLinhas=[]; renderImportTabela();
-  const wrap=document.getElementById('import-solic-wrap');
-  const title=document.getElementById('import-title');
-  document.getElementById('import-req-wrap').style.display = importTarget==='sep' ? '' : 'none';
-  if(importTarget==='sep'){ document.getElementById('import-req').value=''; document.getElementById('import-quem').value=''; }
-  if(importTarget==='consumo'){
-    wrap.style.display=''; document.getElementById('import-solic').value='Chefe da limpeza';
-    title.textContent='Lançar requisição da limpeza';
-  }else{
-    wrap.style.display='none'; title.textContent='Nova requisição compartilhada';
-  }
+  const r=(await idbGet('kv', chaveRascunhoImport())) || {};
+  importLinhas=r.linhas||[]; renderImportTabela();
+  document.getElementById('import-req').value=r.req||'';
+  document.getElementById('import-quem').value=r.quem||'';
   openModal('import');
 }
 // normCod(), natCmp(), fmtDate() e ymd() vivem em js/utils.js; as regras abaixo, em js/regras.js (testadas)
@@ -1866,21 +1877,6 @@ function findItemByCodigo(cod){ return findItemByCodigoEm(items, cod); }
 function parseImport(){
   const t=linhasParaTextos(importLinhas);
   return parseRequisicao(t.cods, t.qts, items);
-}
-function doImport(){
-  return importTarget==='consumo' ? doImportConsumo() : doImportSep();
-}
-async function doImportConsumo(){
-  const p=parseImport();
-  if(p.error){ alertDialog(p.error, {title:'Lançar requisição'}); return; }
-  const solic=document.getElementById('import-solic').value.trim()||'Chefe da limpeza';
-  const agora=new Date();
-  const entries=p.ok.map(({it,qtd})=> novaSaida(it, qtd, solic, '', agora));
-  let msg=entries.length+' item(ns) lançado(s) no consumo (solicitante: '+solic+').';
-  if(p.erros.length) msg+='\n\nNão lançados:\n'+p.erros.join('\n');
-  _pendingAlert={ msg, opts:{ title:'Consumo lançado' } };
-  closeModal('import');
-  if(entries.length) await enqueueConsumo(entries);
 }
 /* ---------- Indicador de carga (CARGA-01..03) ----------
    Mostra "algo está acontecendo" com um círculo girando, o que está sendo feito e há quanto tempo.
@@ -1933,32 +1929,48 @@ async function sepChamar_(payload, texto){
   }catch(e){ return { ok:false, error:'Não consegui falar com o servidor. Tente de novo.' }; }
   finally{ busyFim(); }
 }
-async function loadSeps(){
-  const aviso=document.getElementById('sep-atualizando');
+let _sepSeq=0;   // muda a cada carga ou marcação: a resposta de uma atualização silenciosa que ficou velha é descartada
+async function loadSeps(silencioso){
+  const seq=++_sepSeq;
+  const aviso=silencioso?null:document.getElementById('sep-atualizando');
   if(navigator.onLine && scriptUrl){
     if(aviso) aviso.style.display='block';
     try{
       const res=await fetch(scriptUrl+'?action=separacoes&token='+encodeURIComponent(authToken()));
       const json=await res.json();
+      if(silencioso && seq!==_sepSeq) return;
       if(json.ok){ seps=json.requisicoes||[]; await idbPut('kv',{ k:'seps', seps }); }
-      else if(isAuthError(json)) handleAuthError(json);
+      else if(isAuthError(json) && !silencioso) handleAuthError(json);
     }catch(e){}
     if(aviso) aviso.style.display='none';
   }
   await renderSeps();
 }
+// USO-01: com o app aberto, procura pedidos novos ao voltar para ele e a cada 2 minutos. Em silêncio:
+// sem aviso na tela, sem pedir login e sem redesenhar por cima de quem está digitando o entregue.
+let _ultimaAuto=0;
+async function atualizarSozinho_(){
+  if(document.visibilityState!=='visible' || !navigator.onLine || !session || !session.token || _syncing) return;
+  if(Date.now()-_ultimaAuto<20000) return;
+  _ultimaAuto=Date.now();
+  if(pedirDados){ if(pedirAba==='meus') await pedirAtualizar_(); return; }
+  const a=document.activeElement;
+  if(!items.length || (a && a.closest && a.closest('#sep-itens') && a.type==='number')) return;
+  await loadSeps(true);
+}
 async function sepsComFila_(){ return aplicarFilaSeparacao(seps, await idbAll('queue')); }
 async function renderSeps(){
-  const vis=await sepsComFila_();
+  const vis=ordenarSeparacoes(await sepsComFila_());
   const box=document.getElementById('sep-lista');
   if(box){
-    box.innerHTML = vis.length ? vis.map(r=>{
+    const iFim=vis.findIndex(r=>r.situacao==='Concluída');
+    box.innerHTML = vis.length ? vis.map((r,i)=>{
       const p=progressoSeparacao(r), meu=euSep_(r);
       const tag = r.situacao==='Concluída' ? '<span class="sep-tag fim">Concluída</span>'
         : r.situacao==='Aberta' ? '<span class="sep-tag">Livre</span>'
         : '<span class="sep-tag'+(meu?' eu':'')+'">'+(meu?'Com você':'Com '+esc(nomeSep_(r.responsavel)))+'</span>';
-      return '<div class="sep-card" data-act="abrirSep" data-req="'+esc(r.req)+'"><div class="t">'+esc(tituloSep_(r))+tag+'</div>'
-        +'<div class="m">'+(r.solicitante?'Para '+esc(r.solicitante)+' · ':'')+p.feitos+' de '+p.total+' itens separados'+(r.criadaEm?' · criada '+esc(r.criadaEm):'')+'</div></div>';
+      return (i===iFim?'<h3 class="sep-grupo">Concluídas</h3>':'')+'<div class="sep-card" data-act="abrirSep" data-req="'+esc(r.req)+'"><div class="t">'+esc(tituloSep_(r))+tag+'</div>'
+        +'<div class="m">'+(r.solicitante && r.origem!=='app'?'Para '+esc(r.solicitante)+' · ':'')+p.feitos+' de '+p.total+' itens separados'+(r.criadaEm?' · criada '+esc(r.criadaEm):'')+'</div></div>';
     }).join('') : '<p class="hint">Nenhuma requisição compartilhada ainda.</p>';
   }
   if(sepAberta && document.getElementById('modal-sep').classList.contains('open')) await renderSepDetalhe();
@@ -1979,13 +1991,14 @@ async function renderSepDetalhe(){
   const quem = fim ? 'Concluída'+(r.concluidaEm?' em '+r.concluidaEm:'')+(r.responsavel?' por '+nomeSep_(r.responsavel):'')
     : r.situacao==='Aberta' ? 'Livre: ninguém assumiu ainda'
     : 'Com '+(meu?'você':nomeSep_(r.responsavel));
-  document.getElementById('sep-info').textContent=(r.solicitante?'Para '+r.solicitante+' · ':'')+quem+' · '+p.feitos+' de '+p.total+' itens'+(r.pendente?' · aguardando sincronizar':'');
+  document.getElementById('sep-info').textContent=(r.solicitante && r.origem!=='app'?'Para '+r.solicitante+' · ':'')+quem+' · '+p.feitos+' de '+p.total+' itens'+(r.pendente?' · aguardando sincronizar':'');
   document.getElementById('sep-acoes').innerHTML = fim ? ''
     : meu ? ''
     : '<button class="btn btn-green" data-act="sepAssumir">'+(r.responsavel?'Assumir mesmo assim':'Assumir e separar')+'</button>';
   const dock=document.getElementById('sep-ler');
   if(!dock.querySelector('.sep-lido') || !(meu && !fim)) dock.innerHTML = meu && !fim ? '<button class="btn btn-green btn-ler" data-act="sepLer">'+ICON_BARRAS+'<span>Ler código de barras</span></button>' : '';
   document.getElementById('sep-fim').innerHTML = meu && !fim ? '<button class="btn btn-fields" style="margin:0" data-act="sepConcluir">Concluir requisição</button>' : '';
+  document.getElementById('sep-excluir').textContent = r.origem==='app' && !fim ? 'Cancelar pedido' : 'Excluir';
   const habilita=meu && !fim;
   const el=document.getElementById('sep-itens'); el.innerHTML='';
   const entradas=r.itens.map(i=>{
@@ -2085,23 +2098,39 @@ async function sepAssumir_(){
 }
 async function sepMarcar_(codigo, separado, entregue){
   // a marcação vai pela fila (funciona sem internet); 'trava' mantém a ordem das operações da requisição
+  _sepSeq++;
   await enqueue(Object.assign({ type:'sepMarcar', req:sepAberta, codigo, separado, trava:'sep:'+sepAberta }, entregue===undefined?{}:{ entregue }));
   await renderSeps(); syncNow();
+}
+// USO-06: entregar mais do que foi pedido pode ser certo (embalagem fechada), mas pergunta antes.
+async function sepEntregue_(codigo, qtd){
+  const r=(await sepsComFila_()).find(x=>x.req===sepAberta), i=r && r.itens.find(x=>x.codigo===codigo);
+  if(!i) return;
+  if(!(qtd>=0)){ await alertDialog('Informe uma quantidade válida.', {title:'Entregue'}); await renderSepDetalhe(); return; }
+  if(qtd>i.quantidade && !await confirmDialog('Foram pedidos '+i.quantidade+' e você informou '+qtd+'. Está certo?', {title:'Entregue', okText:'Está certo', cancelText:'Corrigir'})){
+    await renderSepDetalhe(); return;
+  }
+  await sepMarcar_(codigo, true, qtd);
 }
 async function sepConcluir_(){
   const r=(await sepsComFila_()).find(x=>x.req===sepAberta); if(!r) return;
   const falta=r.itens.length-r.itens.filter(i=>i.separado).length;
-  const m=(falta ? 'Faltam '+falta+' item(ns) sem marcar. Concluir mesmo assim?' : 'Concluir a requisição '+r.req+'?')
+  const m=(falta ? (falta===1?'Falta 1 item':'Faltam '+falta+' itens')+' sem marcar. Concluir mesmo assim?' : r.origem==='app' ? 'Concluir o pedido de '+r.solicitante+'?' : 'Concluir a requisição '+r.req+'?')
     +(r.origem==='app'
       ? '\n\nOs itens marcados entram no Consumo em nome de '+r.solicitante+'. O que não foi marcado conta como não entregue.'
       : '\n\nO estoque não muda: a baixa vem quando você reimportar do SIPAC.');
   if(!await confirmDialog(m, {title:'Concluir requisição', okText:'Concluir'})) return;
+  _sepSeq++;
   await enqueue({ type:'sepConcluir', req:r.req, trava:'sep:'+r.req });
   await renderSeps(); syncNow();
 }
 async function sepExcluir_(){
   const req=sepAberta; if(!req) return;
-  if(!await confirmDialog('Excluir a requisição '+req+' da lista compartilhada? Isso não altera o estoque.', {title:'Excluir requisição', okText:'Excluir', danger:true})) return;
+  const r=(await sepsComFila_()).find(x=>x.req===req), app=!!r && r.origem==='app';
+  const ok = app && r.situacao!=='Concluída'
+    ? await confirmDialog('Cancelar o pedido de '+r.solicitante+'? Ele sai desta lista, e quem pediu vê que foi cancelado pelo almoxarifado.', {title:'Cancelar pedido', okText:'Cancelar pedido', cancelText:'Voltar', danger:true})
+    : await confirmDialog('Excluir '+(app?'o pedido de '+r.solicitante:'a requisição '+req)+' da lista compartilhada? '+(app?'O que já entrou no Consumo continua lá.':'Isso não altera o estoque.'), {title:app?'Excluir pedido':'Excluir requisição', okText:'Excluir', danger:true});
+  if(!ok) return;
   const res=await sepChamar_({ action:'separacaoExcluir', req }, 'Excluindo a requisição…');
   if(!res.ok){ await alertDialog(res.error||'Não foi possível excluir.', {title:'Excluir requisição'}); return; }
   for(const op of await idbAll('queue')) if(op.req===req) await idbDel('queue', op.id);   // não sobra operação órfã
@@ -2124,6 +2153,7 @@ async function doImportSep(){
   let msg='Requisição '+req+' salva com '+res.itens+' item(ns). Ela já aparece nos outros aparelhos.';
   if(p.erros.length) msg+='\n\nNão importados:\n'+p.erros.join('\n');
   _pendingAlert={ msg, opts:{ title:'Requisição salva' } };
+  await idbDel('kv', chaveRascunhoImport());
   closeModal('import');
   await loadSeps();
 }
@@ -2165,7 +2195,8 @@ let consumoRecursos=[];          // o que o backend no ar sabe fazer no consumo 
 // REQ-11: sugere os nomes já usados, para a soma não se dividir entre grafias diferentes
 function preencherSugestoesSolicitante_(){
   const dl=document.getElementById('lista-solic'); if(!dl) return;
-  dl.innerHTML=solicitantes(consumo).map(p=>'<option value="'+esc(p.nome)+'">').join('');
+  const doApp=seps.filter(r=>r.origem==='app').map(r=>({ solicitante:r.solicitante }));
+  dl.innerHTML=solicitantes(consumo.concat(doApp)).map(p=>'<option value="'+esc(p.nome)+'">').join('');
 }
 async function refreshConsumo(){ await loadConsumo(); renderConsumo(); }
 function renderConsumo(){
@@ -2318,7 +2349,11 @@ async function salvarSaida(){
   // item escolhido e quantidade já digitada, mas ainda sem "Adicionar": entra junto
   if(saidaSel || document.getElementById('saida-qtd').value.trim()!==''){ if(!addSaidaLote()) return; }
   if(!saidaLote.length){ alertDialog('Escolha pelo menos um item e a quantidade.', {title:'Saída avulsa'}); return; }
-  const solic=document.getElementById('saida-solic').value.trim();
+  const campo=document.getElementById('saida-solic'), solic=campo.value.trim();
+  if(!solic){   // USO-04: sem nome a saída não entra no resumo de ninguém
+    await alertDialog('Informe o nome de quem retirou o material.', {title:'Saída avulsa'});
+    document.getElementById('saida-corpo').scrollTop=0; campo.focus(); return;
+  }
   const obs=document.getElementById('saida-obs').value.trim();
   const dataVal=document.getElementById('saida-data').value || nowLocal();
   const entries=saidaLote.map(l=>novaSaida(l.it, l.qtd, solic, obs, dataVal));
@@ -2350,28 +2385,45 @@ async function openRelatorio(){
   else { const d=new Date(); d.setDate(d.getDate()-7); de=ymd(d); }
   document.getElementById('rel-de').value=de;
   document.getElementById('rel-ate').value=ymd(new Date());
+  document.getElementById('rel-juntar').innerHTML='';
   renderResumo();
   openModal('relatorio');
 }
 
 // Lê os filtros da tela e devolve { resumo, solicitante } — ou { erro }.
+// USO-05: "Jo Silva" escolhida e há retiradas em nome de "Jo" → oferece somar junto.
+function renderJuntar_(){
+  const box=document.getElementById('rel-juntar'), nome=document.getElementById('rel-solic').value;
+  const marcados=nomesJuntos_(), base=filtroResumo_();
+  box.innerHTML=nomesParecidos(nome, solicitantes(consumo)).map(p=>{
+    const n=resumirSaidas(consumo, Object.assign({}, base, { solicitante:p.nome, tambem:[] })).saidas;
+    return n ? '<label><input type="checkbox" value="'+esc(p.nome)+'"'+(marcados.includes(p.nome)?' checked':'')+' onchange="renderResumo()"> Somar também "'+esc(p.nome)+'" ('+n+(n===1?' retirada':' retiradas')+')</label>' : '';
+  }).join('');
+}
+function nomesJuntos_(){ return [...document.querySelectorAll('#rel-juntar input:checked')].map(i=>i.value); }
 function resumoAtual_(){
+  const filtro=filtroResumo_();
+  if(filtro.erro) return filtro;
+  return { resumo:resumirSaidas(consumo, filtro), solicitante:filtro.solicitante, modo:filtro.modo };
+}
+function filtroResumo_(){
   const solicitante=document.getElementById('rel-solic').value;
   const modo=(document.querySelector('input[name="rel-modo"]:checked')||{}).value||'pendentes';
-  const filtro={ solicitante, modo };
+  const filtro={ solicitante, modo, tambem:nomesJuntos_() };
   if(modo==='periodo'){
     const de=document.getElementById('rel-de').value, ate=document.getElementById('rel-ate').value;
     if(!de||!ate) return { erro:'Escolha as duas datas (De e Até).' };
     filtro.ini=new Date(de+'T00:00:00').getTime(); filtro.fim=new Date(ate+'T23:59:59').getTime();
     if(filtro.ini>filtro.fim) return { erro:'A data inicial está depois da final.' };
   }
-  return { resumo:resumirSaidas(consumo, filtro), solicitante, modo };
+  return filtro;
 }
 
 function renderResumo(){
   const modo=(document.querySelector('input[name="rel-modo"]:checked')||{}).value;
   document.getElementById('rel-periodo').style.display = modo==='periodo' ? 'flex' : 'none';
   const el=document.getElementById('rel-previa');
+  renderJuntar_();
   const r=resumoAtual_();
   const podeMarcar=consumoRecursos.includes('marcarEnviado');
   document.getElementById('rel-aviso-backend').style.display = podeMarcar ? 'none' : 'block';
@@ -2509,10 +2561,10 @@ function setupDelegation(){
   bindClick('modal-sep',           { openImg:d=>openImg(d.url), sepAssumir:()=>sepAssumir_(), sepConcluir:()=>sepConcluir_(), sepExcluir:()=>sepExcluir_(), sepLer:()=>sepLer_(), sepMarcarLido:d=>sepMarcarLido_(d.codigo), sepFecharLido:()=>sepFecharLido_() });
   document.getElementById('sep-itens').addEventListener('change', e=>{
     const t=e.target.closest('[data-act="sepMarcar"]'); if(t) sepMarcar_(t.dataset.codigo, t.checked);
-    const q=e.target.closest('[data-act="sepEntregue"]'); if(q && q.value!=='') sepMarcar_(q.dataset.codigo, true, Math.max(0, Number(q.value)||0));
+    const q=e.target.closest('[data-act="sepEntregue"]'); if(q && q.value!=='') sepEntregue_(q.dataset.codigo, Number(q.value));
   });
   bindClick('saida-lote',          { openImg:d=>openImg(d.url), delSaidaLote:d=>{ saidaLote.splice(Number(d.i),1); renderSaidaLote(); salvarRascunhoSaida(); } });
-  bindClick('import-tabela',       { delImportLinha:d=>{ importLinhas.splice(Number(d.i),1); renderImportTabela(); } });
+  bindClick('import-tabela',       { delImportLinha:d=>{ importLinhas.splice(Number(d.i),1); renderImportTabela(); salvarRascunhoImport(); } });
   document.getElementById('import-tabela').addEventListener('input', e=>{
     const li=e.target.closest('.il'); if(!li||!e.target.dataset.f) return;
     const l=importLinhas[Number(li.dataset.i)]; if(!l) return;
@@ -2520,6 +2572,7 @@ function setupDelegation(){
     if(e.target.dataset.f==='cod'){ const d=descLinha_(l.cod); li.classList.toggle('ruim', d.ruim); li.querySelector('.il-desc').textContent=d.txt; }
     renderImportResumo_();
   });
+  document.getElementById('modal-import').addEventListener('input', salvarRascunhoImport);   // depois do ouvinte da tabela
   bindClick('cfg-parados',         { retomarOp:d=>retomarOp_(Number(d.opid)), descartarOp:d=>descartarOp_(Number(d.opid)) });
   // MAIS-04: ao ABRIR "Mais campos" (toque da pessoa, não a reabertura de um rascunho), leva o
   // painel para a vista. O clique já alternou o <details> quando o setTimeout roda.
@@ -2538,6 +2591,8 @@ function setupDelegation(){
 /* ---------- Init ---------- */
 window.addEventListener('online', ()=>{ updateNet(); syncNow(); });
 window.addEventListener('offline', updateNet);
+document.addEventListener('visibilitychange', atualizarSozinho_);
+setInterval(atualizarSozinho_, 120000);
 
 window.onload = async ()=>{
   document.getElementById('appver').textContent=APP_VERSION;

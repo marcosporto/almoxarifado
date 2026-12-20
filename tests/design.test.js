@@ -101,7 +101,7 @@ describe('Tamanhos, toque e contraste', () => {
   });
 
   test('DSG-03: botões e campos com 44px (ou área de toque equivalente)', () => {
-    for (const sel of ['.icon-btn', '.search-scan', '.search-foto']) {
+    for (const sel of ['.icon-btn', '.search-foto']) {
       const c = regra(sel);
       assert.ok(px(c, 'width') >= 44 && px(c, 'height') >= 44, sel + ' menor que 44px');
     }

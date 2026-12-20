@@ -128,14 +128,14 @@ async function pedirEncaminhar() {
 }
 
 /* ---------- Meus pedidos ---------- */
-const PEDIDO_SITUACAO = { 'Aberta': 'Aguardando o almoxarifado', 'Em separação': 'Em separação', 'Concluída': 'Pronto' };
+const PEDIDO_SITUACAO = { 'Aberta': 'Aguardando o almoxarifado', 'Em separação': 'Em separação', 'Concluída': 'Pronto', 'Cancelada': 'Cancelado pelo almoxarifado' };
 async function renderPedirMeus_() {
   const fila = (await idbAll('queue')).filter(o => o.type === 'pedido' && o.dono === pedirEmail());
   const enviados = pedirDados.pedidos;
   const pendentes = fila.filter(o => !enviados.some(r => r.req === o.req))
     .map(o => ({ req: o.req, situacao: 'Aguardando internet para enviar', itens: o.itens }));
   pedirEl('pedir-meus').innerHTML = pendentes.concat(enviados).map(r =>
-    '<section class="saida-bloco"><h3>' + esc(PEDIDO_SITUACAO[r.situacao] || r.situacao) + '</h3><div class="pk-qty" style="margin-bottom:6px">' + esc(r.req) + (r.criadaEm ? ' · ' + esc(r.criadaEm) : '') + '</div>'
+    '<section class="saida-bloco"><h3' + (r.situacao === 'Cancelada' ? ' style="color:var(--vermelho)"' : '') + '>' + esc(PEDIDO_SITUACAO[r.situacao] || r.situacao) + '</h3><div class="pk-qty" style="margin-bottom:6px">' + esc(r.req) + (r.criadaEm ? ' · ' + esc(r.criadaEm) : '') + '</div>'
     + r.itens.map(i => {
       const it = pedirItem(i.codigo), falta = i.entregue != null && i.entregue < i.quantidade;
       return '<div class="pick-item">' + fotoCartao_(it, 'saida-foto') + '<div class="pk-body"><div class="pk-desc">' + esc(it ? it.descricao : i.codigo) + '</div>'

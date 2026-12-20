@@ -137,7 +137,14 @@
     return { total: uteis.length, naoAchados };
   }
 
-  const api = { belowMin, nearExpiry, findItemByCodigoEm, parseRequisicao, aplicarFilaSeparacao, progressoSeparacao, conferirLeitura, juntarLinhas, linhasParaTextos, resumoLinhas, chaveLocal, interpretarLeitura };
+  // USO-10: o que falta fazer primeiro, do mais antigo para o mais novo; as concluídas no fim.
+  // A lista chega do servidor da mais nova para a mais antiga.
+  function ordenarSeparacoes(requisicoes) {
+    const fim = r => r.situacao === 'Concluída';
+    return requisicoes.filter(r => !fim(r)).reverse().concat(requisicoes.filter(fim));
+  }
+
+  const api = { ordenarSeparacoes, belowMin, nearExpiry, findItemByCodigoEm, parseRequisicao, aplicarFilaSeparacao, progressoSeparacao, conferirLeitura, juntarLinhas, linhasParaTextos, resumoLinhas, chaveLocal, interpretarLeitura };
 
   Object.assign(global, api);
   if (typeof module === 'object' && module.exports) module.exports = api;

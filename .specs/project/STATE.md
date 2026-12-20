@@ -309,3 +309,7 @@ um problema aparecer, ou uma ideia surgir, anote aqui (com data). É o que evita
     "Enviado para requisição", ação `marcarEnviado`; 21 testes `REQ-*` (256 no total). A planilha
     simulada passou a exigir matriz do tamanho do intervalo, como o Sheets.
     **Pendente com o usuário:** publicar o backend (nova versão) para liberar "Marcar como enviadas".
+- **2026-12-20:** feature **Facilidade de uso** (v81, `features/facilidade-uso/`): 12 pontos achados numa análise do
+  app inteiro pedida pelo usuário. A pessoa da limpeza passa a pedir pelo app, por isso saiu "Lançar requisição".
+  Perfil: só a célula vazia dá acesso completo. Exige nova versão do Apps Script.
+  **Pendente com o usuário:** se ele recomeça a contagem do inventário de tempos em tempos (hoje não há como).

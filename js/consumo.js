@@ -31,7 +31,21 @@
       .sort((a, b) => b.total - a.total || natCmp(a.nome, b.nome));
   }
 
+  // USO-05: outras grafias que podem ser a mesma pessoa ("Jo" e "Jo Silva"): mesmo primeiro nome e
+  // todas as palavras do nome mais curto presentes no mais longo. Só sugere; quem decide é a pessoa.
+  function nomesParecidos(nome, pessoas) {
+    const a = chaveSolicitante(nome).split(' ').filter(Boolean);
+    if (!a.length) return [];
+    return pessoas.filter(p => {
+      const b = p.chave.split(' ');
+      if (p.chave === a.join(' ') || a[0] !== b[0]) return false;
+      const curto = a.length <= b.length ? a : b, longo = curto === a ? b : a;
+      return curto.every(x => longo.includes(x));
+    });
+  }
+
   // Soma por código as saídas que entram no resumo.
+  //   filtro.tambem: outros nomes somados junto com o solicitante (USO-05)
   //   filtro.solicitante: nome (qualquer grafia) ou vazio = todos           (REQ-01/04)
   //   filtro.modo: 'pendentes' (padrão) = só as não enviadas                (REQ-02)
   //                'periodo' = entre filtro.ini e filtro.fim (ms), enviadas ou não  (REQ-03)
@@ -39,10 +53,11 @@
   function resumirSaidas(saidas, filtro) {
     const f = filtro || {};
     const quem = chaveSolicitante(f.solicitante);
+    const nomes = new Set([quem].concat((f.tambem || []).map(chaveSolicitante)));
     const porCodigo = new Map(), ids = [];
     let primeira = null, ultima = null;
     saidas.forEach(s => {
-      if (quem && chaveSolicitante(s.solicitante) !== quem) return;
+      if (quem && !nomes.has(chaveSolicitante(s.solicitante))) return;
       const ts = Date.parse(s.dataHora);
       if (f.modo === 'periodo') {
         if (isNaN(ts) || ts < f.ini || ts > f.fim) return;
@@ -90,7 +105,7 @@
     return novo;
   }
 
-  const api = { chaveSolicitante, solicitantes, resumirSaidas, textoResumo, somarLote };
+  const api = { chaveSolicitante, solicitantes, nomesParecidos, resumirSaidas, textoResumo, somarLote };
 
   Object.assign(global, api);
   if (typeof module === 'object' && module.exports) module.exports = api;

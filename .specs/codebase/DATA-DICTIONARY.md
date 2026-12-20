@@ -118,7 +118,7 @@ Criadas sozinhas na primeira requisição compartilhada (`features/separacao-nuv
 enquanto alguém separa.
 
 - `Requisições` (uma linha por requisição): Requisição (número do SIPAC, texto), Situação (Aberta,
-  Em separação, Concluída), Responsável (e-mail de quem assumiu), Criada em, Criada por, Assumida em,
+  Em separação, Concluída, Cancelada = pedido do app recusado), Responsável (e-mail de quem assumiu), Criada em, Criada por, Assumida em,
   Concluída em.
 - `Separação` (uma linha por item): Requisição, Código Interno (texto), Quantidade, Separado (Sim ou
   vazio), Separado por, Separado em.
