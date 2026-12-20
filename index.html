@@ -553,7 +553,7 @@
       </section>
     </div>
     <div class="row-btns saida-rodape">
-      <button class="btn btn-grey" onclick="closeModal('saida')">Cancelar</button>
+      <button class="btn btn-grey" onclick="cancelarSaida()">Cancelar</button>
       <button class="btn btn-green" id="saida-ok" onclick="salvarSaida()">Registrar saída</button>
     </div>
   </div>
@@ -605,17 +605,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=76"></script>
-<script src="./js/search.js?v=76"></script>
-<script src="./js/sync.js?v=76"></script>
-<script src="./js/regras.js?v=76"></script>
-<script src="./js/rota.js?v=76"></script>
-<script src="./js/consumo.js?v=76"></script>
+<script src="./js/utils.js?v=77"></script>
+<script src="./js/search.js?v=77"></script>
+<script src="./js/sync.js?v=77"></script>
+<script src="./js/regras.js?v=77"></script>
+<script src="./js/rota.js?v=77"></script>
+<script src="./js/consumo.js?v=77"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v76';
+const APP_VERSION = 'v77';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -754,6 +754,12 @@ function updateNavActive(){
 // Navega entre as "abas" da barra inferior (Itens / Ler QR / Separação / Consumo).
 // Só uma aba aberta por vez: tocar em outra TROCA (não empilha).
 function navTo(target){
+  // Saída avulsa aberta: fecha antes de trocar de aba (o que foi lançado fica guardado),
+  // senão ela fica escondida atrás da outra aba e parece que sumiu.
+  if(modalStack.includes('saida')){
+    addEventListener('popstate', ()=>setTimeout(()=>navTo(target)), { once:true });
+    closeModal(modalStack[modalStack.length-1]); return;
+  }
   const current = modalStack.filter(id=>navSet.includes(id)).pop() || null;
   const targetModal = (target==='itens') ? null : target;
   if(current===targetModal){ if(targetModal===null) setFilter('todos'); return; }
@@ -924,6 +930,7 @@ function renderGoogleButton(){
 
 // Sair: encerra a sessão e volta para a tela de login.
 async function logout(){
+  await apagarRascunhoSaida();
   await clearSession(); session=null;
   try{ google.accounts.id.disableAutoSelect(); }catch(e){}
   forceClose('config');
@@ -2108,18 +2115,31 @@ async function delConsumo(id){
 }
 
 /* ---------- Saída avulsa (formulário) ---------- */
-function openSaida(){
+// Saída em andamento: fica guardada no aparelho até Registrar ou Cancelar. Trocar de aba, usar o
+// Voltar ou o Android fechar o app não apaga o que já foi lançado.
+function salvarRascunhoSaida(){
+  const v=id=>document.getElementById(id).value;
+  const data=document.getElementById('saida-data');
+  return idbPut('kv', { k:'saidaRascunho', solic:v('saida-solic'), obs:v('saida-obs'), data:data.dataset.mexida?data.value:'',
+    sel:saidaSel, qtd:v('saida-qtd'), lote:saidaLote });
+}
+function apagarRascunhoSaida(){ return idbDel('kv','saidaRascunho'); }
+function cancelarSaida(){ saidaLote=[]; apagarRascunhoSaida(); closeModal('saida'); }
+async function openSaida(){
+  const r=(await idbGet('kv','saidaRascunho')) || {};
   limparSaidaSel();
   document.getElementById('saida-busca').value='';
   document.getElementById('saida-res').innerHTML='';
-  document.getElementById('saida-qtd').value='';
-  document.getElementById('saida-solic').value='';
-  document.getElementById('saida-obs').value='';
-  document.getElementById('saida-data').value=nowLocal();
-  saidaLote=[]; renderSaidaLote();
-  document.getElementById('saida-data').hidden=true;
-  document.getElementById('saida-obs').hidden=true;
-  document.getElementById('saida-obs-btn').hidden=false;
+  document.getElementById('saida-solic').value=r.solic||'';
+  document.getElementById('saida-obs').value=r.obs||'';
+  const data=document.getElementById('saida-data');
+  data.value=r.data||nowLocal(); data.dataset.mexida=r.data?'1':'';
+  saidaLote=r.lote||[]; renderSaidaLote();
+  document.getElementById('saida-qtd').value=r.qtd||'';
+  if(r.sel) selSaida(r.sel.codigo);
+  data.hidden=true;
+  document.getElementById('saida-obs').hidden=!r.obs;
+  document.getElementById('saida-obs-btn').hidden=!!r.obs;
   renderSaidaData();
   openModal('saida');
   document.getElementById('saida-corpo').scrollTop=0;
@@ -2153,6 +2173,7 @@ function selSaida(cod){
     +'<button type="button" class="pk-del" data-act="limparSaida" title="Trocar de item" aria-label="Trocar de item">✕</button></div>';
   document.getElementById('saida-res').innerHTML='';
   document.getElementById('saida-busca').value='';
+  salvarRascunhoSaida();
 }
 // Saída em lote: a lista fica em memória até o "Registrar"; cada linha vira uma saída com o mesmo
 // solicitante, data e observação. Vale também para um item só (um toque a menos que antes).
@@ -2172,6 +2193,7 @@ function addSaidaLote(){
   saidaLote=somarLote(saidaLote, saidaSel, qtd);
   limparSaidaSel(); document.getElementById('saida-qtd').value='';
   renderSaidaLote();
+  salvarRascunhoSaida();
   return true;
 }
 // Lê o código e, se for um item do estoque, já o seleciona e leva o cursor para a quantidade.
@@ -2195,6 +2217,7 @@ async function salvarSaida(){
   saidaLote=[];
   closeModal('saida');
   await enqueueConsumo(entries);
+  await apagarRascunhoSaida();
 }
 
 /* ---------- Gerar planilha (Excel) ---------- */
@@ -2364,14 +2387,19 @@ function setupDelegation(){
     const t=e.target.closest('[data-act="pickPhotos"]'); if(t) pickPhotos(t.dataset.codigo, e.target.files);
   });
   bindClick('saida-res',           { selSaida:d=>selSaida(d.codigo) });
-  bindClick('saida-sel',           { openImg:d=>openImg(d.url), limparSaida:()=>limparSaidaSel() });
+  bindClick('saida-sel',           { openImg:d=>openImg(d.url), limparSaida:()=>{ limparSaidaSel(); salvarRascunhoSaida(); } });
+  for(const ev of ['input','change']) document.getElementById('modal-saida').addEventListener(ev, e=>{
+    if(e.target.id==='saida-busca') return;
+    if(e.target.id==='saida-data') e.target.dataset.mexida='1';
+    salvarRascunhoSaida();
+  });
   bindClick('consumo-list',        { delConsumo:d=>delConsumo(d.id), desmarcarConsumo:d=>desmarcarConsumo(d.id) });
   bindClick('sep-lista',           { abrirSep:d=>abrirSep(d.req) });
   bindClick('modal-sep',           { openImg:d=>openImg(d.url), sepAssumir:()=>sepAssumir_(), sepConcluir:()=>sepConcluir_(), sepExcluir:()=>sepExcluir_(), sepLer:()=>sepLer_(), sepMarcarLido:d=>sepMarcarLido_(d.codigo), sepFecharLido:()=>sepFecharLido_() });
   document.getElementById('sep-itens').addEventListener('change', e=>{
     const t=e.target.closest('[data-act="sepMarcar"]'); if(t) sepMarcar_(t.dataset.codigo, t.checked);
   });
-  bindClick('saida-lote',          { openImg:d=>openImg(d.url), delSaidaLote:d=>{ saidaLote.splice(Number(d.i),1); renderSaidaLote(); } });
+  bindClick('saida-lote',          { openImg:d=>openImg(d.url), delSaidaLote:d=>{ saidaLote.splice(Number(d.i),1); renderSaidaLote(); salvarRascunhoSaida(); } });
   bindClick('import-tabela',       { delImportLinha:d=>{ importLinhas.splice(Number(d.i),1); renderImportTabela(); } });
   document.getElementById('import-tabela').addEventListener('input', e=>{
     const li=e.target.closest('.il'); if(!li||!e.target.dataset.f) return;
