@@ -200,6 +200,8 @@
   .btn-grey{ background:var(--cinza-50); color:var(--cinza-500); border:1.5px solid var(--cinza-100); }
   .btn-green{ background:var(--verde-acao); color:#fff; }
   #modal-sep .sheet{ padding-bottom:0; }
+  #abrindo{ display:none; position:fixed; inset:0; z-index:240; background:var(--verde-escuro); color:#fff; flex-direction:column; align-items:center; justify-content:center; gap:14px; }
+  body.abrindo #abrindo{ display:flex; }
   /* Tela do solicitante: cobre o app do almoxarifado, abaixo dos diálogos */
   #pedir{ display:none; position:fixed; inset:0; z-index:90; background:#fff; flex-direction:column; }
   body.pedindo #pedir{ display:flex; }
@@ -357,7 +359,8 @@
   .login-error{ color:#ffd5d5; font-size:13.5px; line-height:1.5; margin-top:18px; min-height:18px; }
 </style>
 </head>
-<body>
+<body class="abrindo">
+<div id="abrindo"><div class="spin"></div><div>Abrindo…</div></div>
 
 <header>
   <div class="bar-top">
@@ -431,8 +434,8 @@
         <div id="pedir-res"></div>
         <div id="pedir-sel"></div>
         <div class="saida-add">
-          <input type="number" id="pedir-qtd" inputmode="numeric" min="0" placeholder="Qtd" aria-label="Quantidade">
-          <button type="button" class="btn" onclick="pedirAdicionar()">Adicionar ao pedido</button>
+          <input type="number" id="pedir-qtd" inputmode="numeric" min="0" placeholder="Qtd" aria-label="Quantidade" enterkeyhint="done" onkeydown="if(event.key==='Enter') pedirAdicionar()">
+          <button type="button" class="btn" id="pedir-add" onclick="pedirAdicionar()">Adicionar ao pedido</button>
         </div>
       </section>
       <section class="saida-bloco">
@@ -669,18 +672,18 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=79"></script>
-<script src="./js/search.js?v=79"></script>
-<script src="./js/sync.js?v=79"></script>
-<script src="./js/regras.js?v=79"></script>
-<script src="./js/rota.js?v=79"></script>
-<script src="./js/consumo.js?v=79"></script>
-<script src="./js/pedir.js?v=79"></script>
+<script src="./js/utils.js?v=80"></script>
+<script src="./js/search.js?v=80"></script>
+<script src="./js/sync.js?v=80"></script>
+<script src="./js/regras.js?v=80"></script>
+<script src="./js/rota.js?v=80"></script>
+<script src="./js/consumo.js?v=80"></script>
+<script src="./js/pedir.js?v=80"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v79';
+const APP_VERSION = 'v80';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -956,7 +959,7 @@ async function handleCredentialResponse(resp){
 
 // No carregamento: se há sessão lembrada, abre o app (funciona offline); senão pede login.
 async function requireAuth(){
-  if(!scriptUrl){ document.getElementById('loading').style.display='none'; openModal('config'); return; }
+  if(!scriptUrl){ document.getElementById('loading').style.display='none'; abriu_(); openModal('config'); return; }
   const s = await getSessionDb();
   if(s && s.token){ session = s; hideLogin(); loadData(); }
   else { showLogin(); }
@@ -976,11 +979,13 @@ function handleAuthError(json){
 
 let _gisInited=false;
 function showLogin(message){
+  abriu_();
   document.getElementById('loading').style.display='none';
   document.getElementById('login-screen').style.display='flex';
   document.getElementById('login-msg').textContent = message || '';
   renderGoogleButton();
 }
+function abriu_(){ document.body.classList.remove('abrindo'); }
 function hideLogin(){ document.getElementById('login-screen').style.display='none'; }
 
 // Desenha o botão "Entrar com o Google" (espera a biblioteca do Google terminar de carregar).
@@ -1017,7 +1022,15 @@ function renderCfgUser(){
 /* ---------- Carregamento (rede -> fallback IndexedDB) ---------- */
 async function loadData(){
   document.getElementById('error').style.display='none';
-  if(!scriptUrl){ showError('Configure a URL do Apps Script no ⚙️.'); return; }
+  if(!scriptUrl){ abriu_(); showError('Configure a URL do Apps Script no ⚙️.'); return; }
+  // Perfil já conhecido neste aparelho: o solicitante abre direto na tela dele, com o que está guardado.
+  const email=(session && session.email) || '';
+  const conhecido=await idbGet('kv','perfil:'+email);
+  if(conhecido && conhecido.perfil==='solicitante'){
+    const p=!pedirDados && await idbGet('kv','pedirSnap:'+email);
+    if(p) await entrarPedir_(p);
+  }else if(conhecido) abriu_();
+  else document.body.classList.add('abrindo');
   document.getElementById('loading').style.display='block';
   try{
     // Se uma sincronização estiver no meio, espera: senão o GET pode trazer o valor antigo
@@ -1052,7 +1065,7 @@ async function loadData(){
       document.getElementById('loading').style.display='none';
       showError('<b>Sem conexão e sem dados salvos.</b><br>Conecte à internet uma vez para baixar o inventário.<br><br>'+esc(err.message));
     }
-  }
+  }finally{ abriu_(); }
 }
 function afterLoad(mode){
   document.getElementById('loading').style.display='none';

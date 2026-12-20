@@ -78,3 +78,10 @@ describe('requisição feita pelo solicitante', () => {
     assert.deepEqual(ler('jo').favoritos, []);
   });
 });
+
+test('REQ-08: o app abre numa tela neutra e o perfil guardado decide antes da rede', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /<body class="abrindo">/);
+  const carga = html.slice(html.indexOf('async function loadData'), html.indexOf('function afterLoad'));
+  assert.ok(carga.indexOf('pedirSnap:') < carga.indexOf('fetch('));
+});

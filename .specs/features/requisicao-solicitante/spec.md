@@ -27,3 +27,5 @@ encaminhar ao almoxarifado, que separa, finaliza e junta com as saídas avulsas.
 - **REQ-06** WHEN se entrega menos que o pedido THEN o solicitante SHALL ver o que faltou.
 - **REQ-07** WHEN ele marca a estrela de um item THEN o item SHALL aparecer no topo, em qualquer
   aparelho da mesma conta.
+- **REQ-08** WHEN o app abre THEN nada da tela do almoxarifado SHALL aparecer antes de o perfil ser
+  conhecido.

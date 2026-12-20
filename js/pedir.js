@@ -17,6 +17,7 @@ async function entrarPedir_(dados) {
   pedirDados = { rows: dados.rows || [], favoritos: dados.favoritos || [], pedidos: dados.pedidos || [] };
   await idbPut('kv', Object.assign({ k: 'pedirSnap:' + pedirEmail() }, pedirDados));
   document.body.classList.add('pedindo');
+  abriu_();
   pedirEl('loading').style.display = 'none';
   if (primeira) {
     const r = (await idbGet('kv', 'pedidoRascunho:' + pedirEmail())) || {};
@@ -25,7 +26,8 @@ async function entrarPedir_(dados) {
     pedirEl('pedir-busca').value = ''; pedirEl('pedir-res').innerHTML = ''; pedirEl('pedir-qtd').value = '';
   }
   await renderPedir_();
-  if ((await idbAll('queue')).some(o => o.dono === pedirEmail())) syncNow();
+  // só ao entrar: chamar a cada atualização repetiria sem parar se um envio ficasse preso
+  if (primeira && (await idbAll('queue')).some(o => o.dono === pedirEmail())) syncNow();
 }
 function sairPedir_() {
   pedirDados = null; pedirLote = []; pedirSel = null;
@@ -70,10 +72,24 @@ function pedirAdicionar() {
   if (!pedirSel) { alertDialog('Escolha o item na busca ou nos favoritos.', { title: 'Pedido' }); return false; }
   const qtd = Number(pedirEl('pedir-qtd').value);
   if (!isFinite(qtd) || qtd <= 0) { alertDialog('Informe uma quantidade válida.', { title: 'Pedido' }); return false; }
-  pedirLote = somarLote(pedirLote, pedirSel, qtd);
-  pedirSel = null; pedirEl('pedir-qtd').value = '';
-  pedirGuardar_(); renderPedirSel_(); renderPedirLote_();
+  try {
+    pedirLote = somarLote(pedirLote, pedirSel, qtd);
+    pedirSel = null; pedirEl('pedir-qtd').value = ''; pedirEl('pedir-qtd').blur();
+    renderPedirSel_(); renderPedirLote_(); pedirAvisar_();
+    pedirGuardar_();
+  } catch (e) {
+    reportarErro_('pedido', e.message, e.stack);
+    alertDialog('Não consegui adicionar: ' + e.message, { title: 'Pedido' });
+    return false;
+  }
   return true;
+}
+// O item entra na lista lá embaixo: o botão confirma que entrou.
+function pedirAvisar_() {
+  const b = pedirEl('pedir-add');
+  b.textContent = '✓ Adicionado';
+  clearTimeout(pedirAvisar_.t);
+  pedirAvisar_.t = setTimeout(() => { b.textContent = 'Adicionar ao pedido'; }, 1500);
 }
 function pedirTirar(i) { pedirLote.splice(Number(i), 1); pedirGuardar_(); renderPedirLote_(); }
 function renderPedirLote_() {
@@ -132,7 +148,7 @@ async function renderPedir_() {
   const meus = pedirAba === 'meus';
   pedirEl('pedir-montar').hidden = meus; pedirEl('pedir-meus').hidden = !meus; pedirEl('pedir-rodape').hidden = meus;
   pedirEl('pedir-aba-pedir').classList.toggle('on', !meus); pedirEl('pedir-aba-meus').classList.toggle('on', meus);
-  pedirEl('pedir-nome').textContent = (session && (session.name || session.email)) || '';
+  pedirEl('pedir-nome').textContent = ((session && (session.name || session.email)) || '') + ' · ' + APP_VERSION;
   renderPedirSel_(); renderPedirFavoritos_(); renderPedirLote_();
   await renderPedirMeus_();
 }
