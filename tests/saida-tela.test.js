@@ -19,7 +19,22 @@ describe('tela de saída avulsa', () => {
   test('SAIDA-03: data e observação começam recolhidas', () => {
     assert.match(tela, /id="saida-data"[^>]* hidden>/);
     assert.match(tela, /id="saida-obs"[^>]* hidden>/);
-    assert.match(html, /textContent='Retirada: '/);
+    assert.match(html, /getElementById\('saida-data-txt'\)\.textContent=rotuloRetirada\(/);
+  });
+
+  test('SAIDA-05: data e observação viram pílulas no estilo dos filtros, não links', () => {
+    const extra = tela.slice(tela.indexOf('class="saida-extra"'), tela.indexOf('id="saida-data"'));
+    assert.equal(extra.match(/class="saida-pilula"/g).length, 2);
+    assert.ok(!extra.includes('btn-link'), 'sem link sublinhado');
+    const css = html.match(/\.saida-pilula\{[^}]*\}/)[0];
+    assert.match(css, /min-height:36px/);
+    assert.match(css, /border-radius:18px/);
+    assert.match(html, /\.saida-pilula::after\{[^}]*inset:-4px 0/, 'área de toque de 44px');
+    assert.match(html, /\.saida-pilula\[hidden\]\{ display:none; \}/, '"Observação" some quando o campo abre');
+    const { rotuloRetirada } = require('../js/consumo.js');
+    assert.equal(rotuloRetirada('2026-12-20T17:03', '2026-12-20T17:05'), 'Hoje, 17:03');
+    assert.equal(rotuloRetirada('2026-12-18T09:30', '2026-12-20T17:05'), '18/12, 09:30');
+    assert.equal(rotuloRetirada('', '2026-12-20T17:05'), 'Hoje, 17:05');
   });
 
   test('SAIDA-04: rascunho é guardado, restaurado e só apagado ao registrar ou cancelar', () => {

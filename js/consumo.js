@@ -105,7 +105,15 @@
     return novo;
   }
 
-  const api = { chaveSolicitante, solicitantes, nomesParecidos, resumirSaidas, textoResumo, somarLote };
+  // SAIDA-05: texto da pílula da retirada. v e agora no formato aaaa-mm-ddThh:mm.
+  function rotuloRetirada(v, agora) {
+    const s = String(v || agora || '');
+    const hora = s.slice(11, 16);
+    if (agora && s.slice(0, 10) === String(agora).slice(0, 10)) return 'Hoje, ' + hora;
+    return s.slice(8, 10) + '/' + s.slice(5, 7) + ', ' + hora;
+  }
+
+  const api = { chaveSolicitante, solicitantes, nomesParecidos, resumirSaidas, textoResumo, somarLote, rotuloRetirada };
 
   Object.assign(global, api);
   if (typeof module === 'object' && module.exports) module.exports = api;

@@ -238,8 +238,14 @@
   .saida-bloco h3{ font-size:13px; color:var(--verde-escuro); margin-bottom:8px; }
   .sheet .saida-bloco input{ margin-bottom:0; }
   .sheet .saida-bloco > input + .saida-extra, .sheet .saida-extra + input, .sheet .saida-extra + input + input{ margin-top:8px; }
-  .saida-extra{ display:flex; justify-content:space-between; gap:8px; }
-  .saida-extra .btn-link{ font-size:13px; padding:6px 0; }
+  .saida-extra{ display:flex; flex-wrap:wrap; gap:8px; }
+  /* SAIDA-05: pílula como os filtros, mais estreita (36px), com área de toque de 44px pelo ::after */
+  .saida-pilula{ position:relative; display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 12px; background:var(--cinza-50); border:1.5px solid var(--cinza-100); border-radius:18px; color:var(--cinza-500); font-size:13px; font-weight:bold; font-family:inherit; white-space:nowrap; cursor:pointer; }
+  .saida-pilula::after{ content:''; position:absolute; inset:-4px 0; }
+  .saida-pilula[hidden]{ display:none; }
+  .saida-pilula .ico{ width:17px; height:17px; }
+  #saida-data-btn .ico{ fill:var(--verde); }
+  .saida-pilula:active{ filter:brightness(.9); }
   .saida-add{ display:flex; gap:8px; }
   .sheet .saida-add input{ width:90px; flex:0 0 auto; }
   .saida-add .btn{ flex:1; background:var(--verde-escuro); color:#fff; padding:12px; }
@@ -587,8 +593,8 @@
         <input type="text" id="saida-solic" placeholder="Nome de quem solicitou" aria-label="Solicitante" list="lista-solic" autocomplete="off">
         <datalist id="lista-solic"></datalist>
         <div class="saida-extra">
-          <button type="button" class="btn-link" id="saida-data-btn" onclick="mostrarSaidaCampo('saida-data')"></button>
-          <button type="button" class="btn-link" id="saida-obs-btn" onclick="mostrarSaidaCampo('saida-obs')">+ Observação</button>
+          <button type="button" class="saida-pilula" id="saida-data-btn" aria-label="Data e hora da retirada" onclick="mostrarSaidaCampo('saida-data')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg><span id="saida-data-txt"></span></button>
+          <button type="button" class="saida-pilula" id="saida-obs-btn" onclick="mostrarSaidaCampo('saida-obs')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Observação</button>
         </div>
         <input type="datetime-local" id="saida-data" aria-label="Data e hora da retirada" onchange="renderSaidaData()" hidden>
         <input type="text" id="saida-obs" placeholder="Observação (opcional)" aria-label="Observação" hidden>
@@ -2297,7 +2303,7 @@ async function openSaida(){
 // Data e observação ficam recolhidas: um toque abre o campo (a data já vem preenchida com "agora").
 function renderSaidaData(){
   const v=document.getElementById('saida-data').value || nowLocal();
-  document.getElementById('saida-data-btn').textContent='Retirada: '+v.slice(8,10)+'/'+v.slice(5,7)+', '+v.slice(11,16);
+  document.getElementById('saida-data-txt').textContent=rotuloRetirada(v, nowLocal());
 }
 function mostrarSaidaCampo(id){
   const el=document.getElementById(id); el.hidden=false; el.focus();
