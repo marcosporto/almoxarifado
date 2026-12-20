@@ -265,7 +265,7 @@ function getSheet_() {
   if (!sheet) {
     // Compatibilidade: usa a primeira aba que não seja de sistema e a renomeia para "Estoque".
     // Nunca as abas de sistema: renomear a "Autorizados" trancaria todo mundo fora do app.
-    var sistema = [CONSUMO_SHEET, AUTORIZADOS_SHEET, IMPORTAR_SHEET, ERROS_SHEET, HISTORICO_SHEET, SEP_REQ_SHEET, SEP_ITENS_SHEET]
+    var sistema = [CONSUMO_SHEET, AUTORIZADOS_SHEET, IMPORTAR_SHEET, ERROS_SHEET, HISTORICO_SHEET, SEP_REQ_SHEET, SEP_ITENS_SHEET, FAV_SHEET]
       .concat(Object.keys(NOMES_ABAS).map(function (k) { return NOMES_ABAS[k]; }));
     var all = ss.getSheets();
     for (var i = 0; i < all.length; i++) {
@@ -592,6 +592,18 @@ function requireAuth_(token) {
   return user;
 }
 
+// Coluna "Perfil" da aba de autorizados: "Solicitante" só faz pedidos; vazio é almoxarifado.
+function perfil_(email) {
+  var sheet = aba_(SpreadsheetApp.getActiveSpreadsheet(), AUTORIZADOS_SHEET);
+  if (!sheet || sheet.getLastRow() < 2 || sheet.getLastColumn() < 2) return '';
+  var vals = sheet.getRange(2, 1, sheet.getLastRow() - 1, 2).getValues();
+  var alvo = norm_(email);
+  for (var i = 0; i < vals.length; i++) {
+    if (norm_(vals[i][0]) === alvo) return /^solicitante/i.test(String(vals[i][1]).trim()) ? 'solicitante' : '';
+  }
+  return '';
+}
+
 /* ------------------------------------------------------------------ */
 /* doGet — devolve todas as linhas                                    */
 /* ------------------------------------------------------------------ */
@@ -599,7 +611,12 @@ function requireAuth_(token) {
 function doGet(e) {
   try {
     var p = (e && e.parameter) ? e.parameter : {};
-    requireAuth_(p.token);                       // bloqueia leitura sem crachá válido + autorizado
+    var quem = requireAuth_(p.token);            // bloqueia leitura sem crachá válido + autorizado
+    // REQ-02: o solicitante não lê estoque, consumo, histórico nem pedidos dos outros.
+    if (perfil_(quem.email) === 'solicitante') {
+      if (p.action) return jsonOut_({ ok: false, error: 'Ação não permitida para o seu perfil.' });
+      return jsonOut_(catalogoSolicitante_(quem.email));
+    }
     if (p.action === 'consumo') return jsonOut_(getConsumo_());
     if (p.action === 'historico') return jsonOut_(getHistorico_(p.codigo));
     if (p.action === 'separacoes') return jsonOut_(getSeparacoes_());
@@ -712,6 +729,11 @@ function doPost(e) {
 
     var auth = requireAuth_(body.token);   // bloqueia gravação sem crachá válido + autorizado
     body._email = auth.email;              // e-mail do autor, para registrar autoria
+    body._nome = auth.name;
+    // REQ-02: lista do que o solicitante pode fazer; o resto é recusado aqui, antes de qualquer gravação.
+    if (['sessao', 'pedidoCriar', 'favoritar', 'logErro'].indexOf(action) < 0 && perfil_(auth.email) === 'solicitante') {
+      return jsonOut_({ ok: false, error: 'Ação não permitida para o seu perfil.' });
+    }
 
     // Cria/renova o passe do app. Não toca na planilha, por isso fica fora do lock.
     if (action === 'sessao') return jsonOut_(criarSessao_(auth));
@@ -734,6 +756,8 @@ function doPost(e) {
     if (action === 'addConsumo')    return jsonOut_(addConsumo_(body));
     if (action === 'deleteConsumo') return jsonOut_(deleteConsumo_(body));
     if (action === 'marcarEnviado') return jsonOut_(marcarEnviado_(body));
+    if (action === 'pedidoCriar')       return jsonOut_(pedidoCriar_(body));
+    if (action === 'favoritar')         return jsonOut_(favoritar_(body));
     if (action === 'separacaoCriar')    return jsonOut_(separacaoCriar_(body));
     if (action === 'separacaoAssumir')  return jsonOut_(separacaoAssumir_(body));
     if (action === 'separacaoMarcar')   return jsonOut_(separacaoMarcar_(body));
@@ -1760,7 +1784,8 @@ var ABAS_NOTAS = {
     'Versão': 'Versão do app.'
   },
   'Autorizados': {
-    'E-mail': 'E-mail Google de quem pode usar o app. Apagar a linha tira o acesso.'
+    'E-mail': 'E-mail Google de quem pode usar o app. Apagar a linha tira o acesso.',
+    'Perfil': '"Solicitante" para quem só faz pedidos. Vazio: almoxarifado, com acesso a tudo.'
   }
 };
 
@@ -2354,9 +2379,9 @@ function getHistorico_(codigo) {
 /* ------------------------------------------------------------------ */
 
 var SEP_REQ_SHEET = 'Requisições';
-var SEP_REQ_HEADERS = ['Requisição', 'Situação', 'Responsável', 'Criada em', 'Criada por', 'Assumida em', 'Concluída em', 'Solicitante'];
+var SEP_REQ_HEADERS = ['Requisição', 'Situação', 'Responsável', 'Criada em', 'Criada por', 'Assumida em', 'Concluída em', 'Solicitante', 'Origem'];
 var SEP_ITENS_SHEET = 'Separação';
-var SEP_ITENS_HEADERS = ['Requisição', 'Código Interno', 'Quantidade', 'Separado', 'Separado por', 'Separado em'];
+var SEP_ITENS_HEADERS = ['Requisição', 'Código Interno', 'Quantidade', 'Separado', 'Separado por', 'Separado em', 'Entregue'];
 var SEP_ABERTA = 'Aberta', SEP_EM_SEPARACAO = 'Em separação', SEP_CONCLUIDA = 'Concluída';
 
 // Número da requisição: o que o SIPAC mostra (ex.: 35365). Sem espaços.
@@ -2416,9 +2441,9 @@ function separacaoCriar_(body) {
   var agora = dataBr_(new Date(), true);
   var linhaReq = shReq.getRange(shReq.getLastRow() + 1, 1, 1, SEP_REQ_HEADERS.length);
   linhaReq.setNumberFormat('@');
-  linhaReq.setValues([[req, SEP_ABERTA, '', agora, String(body._email || ''), '', '', String(body.solicitante || '').replace(/\s+/g, ' ').trim().slice(0, 80)]]);
+  linhaReq.setValues([[req, SEP_ABERTA, '', agora, String(body._email || ''), '', '', String(body.solicitante || '').replace(/\s+/g, ' ').trim().slice(0, 80), '']]);
 
-  var linhas = ordem.map(function (c) { return [req, c, soma[c], '', '', '']; });
+  var linhas = ordem.map(function (c) { return [req, c, soma[c], '', '', '', '']; });
   var alvo = shIt.getRange(shIt.getLastRow() + 1, 1, linhas.length, SEP_ITENS_HEADERS.length);
   alvo.setNumberFormat('@');
   alvo.setValues(linhas);
@@ -2461,9 +2486,11 @@ function separacaoMarcar_(body) {
   for (var i = 0; i < v.length; i++) {
     if (String(v[i][0]) !== req || norm_(v[i][1]) !== alvo) continue;
     var ja = String(v[i][3]) === 'Sim';
-    if (!!body.separado === ja) return { ok: true, igual: true };
-    var cel = shIt.getRange(i + 2, 4, 1, 3);
-    cel.setValues(body.separado ? [['Sim', eu, dataBr_(new Date(), true)]] : [['', '', '']]);
+    var temQtd = body.entregue !== undefined && body.entregue !== null && body.entregue !== '';
+    var entregue = temQtd ? Math.max(0, Math.min(Number(body.entregue) || 0, 100000)) : '';
+    if (!!body.separado === ja && (!temQtd || String(v[i][6]) === String(entregue))) return { ok: true, igual: true };
+    var cel = shIt.getRange(i + 2, 4, 1, 4);
+    cel.setValues(body.separado ? [['Sim', eu, dataBr_(new Date(), true), String(entregue)]] : [['', '', '', '']]);
     return { ok: true };
   }
   return { ok: false, error: 'Item ' + body.codigo + ' não está na requisição ' + req + '.' };
@@ -2478,6 +2505,12 @@ function separacaoConcluir_(body) {
   var eu = String(body._email || '');
   if (String(linha[2]) !== eu) {
     return { ok: false, error: 'A requisição ' + req + ' está com ' + (linha[2] || 'ninguém') + '. Só quem assumiu conclui.' };
+  }
+  // REQ-05: só o pedido feito no app vira saída (a requisição do SIPAC já é a baixa oficial).
+  // Antes de concluir: se falhar, continua aberta e a repetição não duplica (id fixo por item).
+  if (String(linha[8]) === 'app') {
+    var baixa = baixarPedido_(req, String(linha[7]), eu);
+    if (!baixa.ok) return baixa;
   }
   sh.getRange(r, 2).setValue(SEP_CONCLUIDA);
   sh.getRange(r, 7).setValue(dataBr_(new Date(), true));
@@ -2497,7 +2530,8 @@ function separacaoExcluir_(body) {
 }
 
 // Requisições abertas ou em separação + as 10 concluídas mais recentes, com seus itens.
-function getSeparacoes_() {
+// Com `dono`, só os pedidos que essa pessoa fez no app.
+function getSeparacoes_(dono) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var shReq = aba_(ss, SEP_REQ_SHEET), shIt = aba_(ss, SEP_ITENS_SHEET);
   if (!shReq || shReq.getLastRow() < 2) return { ok: true, requisicoes: [] };
@@ -2507,15 +2541,114 @@ function getSeparacoes_() {
   itens.forEach(function (v) {
     var k = String(v[0]);
     (porReq[k] = porReq[k] || []).push({ codigo: String(v[1]), quantidade: Number(v[2]) || 0,
-      separado: String(v[3]) === 'Sim', separadoPor: String(v[4]) });
+      separado: String(v[3]) === 'Sim', separadoPor: String(v[4]),
+      entregue: v[6] === '' || v[6] === undefined ? null : Number(v[6]) });
   });
   var lista = [], concluidas = 0;
   for (var i = reqs.length - 1; i >= 0; i--) {            // mais recentes primeiro
     var v = reqs[i], sit = String(v[1]);
+    if (dono && (String(v[8]) !== 'app' || String(v[4]) !== dono)) continue;
     if (sit === SEP_CONCLUIDA && ++concluidas > 10) continue;
     lista.push({ req: String(v[0]), situacao: sit, responsavel: String(v[2]), criadaEm: textoHistorico_(v[3]),
       criadaPor: String(v[4]), assumidaEm: textoHistorico_(v[5]), concluidaEm: textoHistorico_(v[6]), solicitante: String(v[7] || ''),
+      origem: String(v[8] || ''),
       itens: porReq[String(v[0])] || [] });
   }
   return { ok: true, requisicoes: lista };
+}
+
+/* ------------------------------------------------------------------ */
+/* Pedido feito pelo solicitante (feature requisicao-solicitante)      */
+/* ------------------------------------------------------------------ */
+
+var FAV_SHEET = 'Favoritos';
+var FAV_HEADERS = ['E-mail', 'Código Interno'];
+
+function itensDoEstoque_() {
+  var values = getSheet_().getDataRange().getValues();
+  var col = buildColMap_(values[0]);
+  var texto = function (row, k) { return col[k] === undefined ? '' : String(row[col[k]] || ''); };
+  return values.slice(1).filter(function (row) { return texto(row, 'codigo') !== ''; }).map(function (row) {
+    var imagens = texto(row, 'imagens');
+    return { codigo: texto(row, 'codigo'), codigoBarras: texto(row, 'codigoBarras'), descricao: texto(row, 'descricao'),
+      unidade: texto(row, 'unidade'), palavrasChave: texto(row, 'palavrasChave'),
+      imagens: imagens ? imagens.split(',').map(function (s) { return s.trim(); }).filter(String) : [] };
+  });
+}
+
+// Tudo o que o solicitante recebe: itens SEM quantidades nem localização, favoritos e os pedidos dele.
+function catalogoSolicitante_(email) {
+  var sh = aba_(SpreadsheetApp.getActiveSpreadsheet(), FAV_SHEET);
+  var favoritos = !sh ? [] : sepLinhas_(sh, 2)
+    .filter(function (v) { return String(v[0]) === email; }).map(function (v) { return String(v[1]); });
+  var pedidos = getSeparacoes_(email).requisicoes.map(function (r) {
+    var fim = r.situacao === SEP_CONCLUIDA;
+    return { req: r.req, situacao: r.situacao, criadaEm: r.criadaEm, concluidaEm: r.concluidaEm,
+      itens: r.itens.map(function (i) {                       // REQ-06: o entregue só aparece no fim
+        return { codigo: i.codigo, quantidade: i.quantidade,
+          entregue: !fim ? null : !i.separado ? 0 : i.entregue === null ? i.quantidade : i.entregue };
+      }) };
+  });
+  return { ok: true, perfil: 'solicitante', rows: itensDoEstoque_(), favoritos: favoritos, pedidos: pedidos, ambiente: ambiente_() };
+}
+
+// body: { req: 'P…' (gerado no app), itens: [{codigo, quantidade}] }. Reenvio não duplica (REQ-03).
+function pedidoCriar_(body) {
+  var req = sepReq_(body.req);
+  if (!/^P[0-9A-Z-]{6,29}$/.test(req)) return { ok: false, error: 'Número de pedido inválido.' };
+  var existe = {};
+  itensDoEstoque_().forEach(function (it) { existe[it.codigo] = true; });
+  var itens = (body.itens || []).filter(function (i) {
+    return i && existe[String(i.codigo)] && Number(i.quantidade) > 0 && Number(i.quantidade) <= 100000;
+  });
+  if (!itens.length || itens.length > 200) return { ok: false, error: 'Nenhum item válido no pedido.' };
+
+  var shReq = sepAba_(SEP_REQ_SHEET, SEP_REQ_HEADERS);
+  var r = sepAcharReq_(shReq, req);
+  if (r > 0) {
+    var dono = String(shReq.getRange(r, 5).getValues()[0][0]);
+    return dono === body._email ? { ok: true, igual: true, req: req } : { ok: false, error: 'Número de pedido já usado.' };
+  }
+  var nome = String(body._nome || body._email || '').replace(/^[=+\-@\s]+/, '');
+  var res = separacaoCriar_({ req: req, itens: itens, solicitante: nome, _email: body._email });
+  if (!res.ok) return res;
+  var cel = shReq.getRange(sepAcharReq_(shReq, req), 9);
+  cel.setNumberFormat('@');
+  cel.setValue('app');
+  return res;
+}
+
+// body: { codigo, favorito }. Repetir não muda nada (REQ-07).
+function favoritar_(body) {
+  var codigo = String(body.codigo || ''), email = String(body._email || '');
+  if (!codigo || codigo.length > 40 || /^[=+]/.test(codigo)) return { ok: false, error: 'Item inválido.' };
+  var sh = sepAba_(FAV_SHEET, FAV_HEADERS);
+  var v = sepLinhas_(sh, 2);
+  for (var i = v.length - 1; i >= 0; i--) {
+    if (String(v[i][0]) !== email || String(v[i][1]) !== codigo) continue;
+    if (!body.favorito) sh.deleteRow(i + 2);
+    return { ok: true };
+  }
+  if (body.favorito) {
+    var linha = sh.getRange(sh.getLastRow() + 1, 1, 1, 2);
+    linha.setNumberFormat('@');
+    linha.setValues([[email, codigo]]);
+  }
+  return { ok: true };
+}
+
+// Uma saída por item entregue, no nome do solicitante. O id fixo impede lançar duas vezes.
+function baixarPedido_(req, solicitante, autor) {
+  var descricao = {};
+  itensDoEstoque_().forEach(function (it) { descricao[it.codigo] = it.descricao; });
+  var agora = new Date().toISOString();
+  var entries = sepLinhas_(sepAba_(SEP_ITENS_SHEET, SEP_ITENS_HEADERS), SEP_ITENS_HEADERS.length)
+    .filter(function (v) { return String(v[0]) === req && String(v[3]) === 'Sim'; })
+    .map(function (v) {
+      var cod = String(v[1]);
+      return { id: 'ped-' + req + '-' + cod, dataHora: agora, codigo: cod, descricao: descricao[cod] || '',
+        quantidade: v[6] === '' ? Number(v[2]) || 0 : Number(v[6]) || 0, solicitante: solicitante, observacao: 'Pedido ' + req };
+    })
+    .filter(function (e) { return e.quantidade > 0; });
+  return entries.length ? addConsumo_({ entries: entries, _email: autor }) : { ok: true };
 }

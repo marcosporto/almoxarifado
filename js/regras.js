@@ -64,7 +64,7 @@
       if (!r) return;
       if (op.type === 'sepMarcar') {
         const i = r.itens.find(x => String(x.codigo) === String(op.codigo));
-        if (i) { i.separado = !!op.separado; i.pendente = true; }
+        if (i) { i.separado = !!op.separado; i.pendente = true; if (op.entregue !== undefined) i.entregue = op.entregue; }
       } else if (op.type === 'sepConcluir') { r.situacao = 'Concluída'; r.pendente = true; }
     });
     return copia;

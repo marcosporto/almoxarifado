@@ -82,7 +82,13 @@
     if (op.type === 'consumo')       return { action: 'addConsumo', entries: op.entries };
     if (op.type === 'deleteConsumo') return { action: 'deleteConsumo', id: op.cid };
     if (op.type === 'marcarEnviado') return { action: 'marcarEnviado', ids: op.ids, desmarcar: !!op.desmarcar };
-    if (op.type === 'sepMarcar')    return { action: 'separacaoMarcar', req: op.req, codigo: op.codigo, separado: !!op.separado };
+    if (op.type === 'sepMarcar') {
+      const p = { action: 'separacaoMarcar', req: op.req, codigo: op.codigo, separado: !!op.separado };
+      if (op.entregue !== undefined) p.entregue = op.entregue;
+      return p;
+    }
+    if (op.type === 'pedido')       return { action: 'pedidoCriar', req: op.req, itens: op.itens };
+    if (op.type === 'favorito')     return { action: 'favoritar', codigo: op.codigo, favorito: !!op.favorito };
     if (op.type === 'sepConcluir')  return { action: 'separacaoConcluir', req: op.req };
     return { action: 'uploadImages', codigo: op.codigo, images: op.images, opKey: op.opKey };
   }

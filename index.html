@@ -200,6 +200,34 @@
   .btn-grey{ background:var(--cinza-50); color:var(--cinza-500); border:1.5px solid var(--cinza-100); }
   .btn-green{ background:var(--verde-acao); color:#fff; }
   #modal-sep .sheet{ padding-bottom:0; }
+  /* Tela do solicitante: cobre o app do almoxarifado, abaixo dos diálogos */
+  #pedir{ display:none; position:fixed; inset:0; z-index:90; background:#fff; flex-direction:column; }
+  body.pedindo #pedir{ display:flex; }
+  body.pedindo #bottom{ display:none; }
+  .pedir-topo{ background:var(--verde-escuro); color:#fff; padding:12px 14px calc(12px); display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .pedir-topo div div{ font-size:12px; }
+  .pedir-topo button{ background:none; color:#fff; border:1px solid #fff; border-radius:8px; padding:6px 12px; font-family:inherit; cursor:pointer; }
+  #pedir-corpo{ max-width:560px; width:100%; margin:0 auto; }
+  .sheet-campos input{ width:100%; padding:12px; border:1.5px solid var(--cinza-300); border-radius:10px; font-size:16px; font-family:inherit; outline:none; }
+  .sheet-campos .saida-add input{ width:90px; flex:0 0 auto; }
+  #pedir-rodape{ padding:8px 14px; border-top:1px solid var(--cinza-100); }
+  #pedir-rodape .btn{ width:100%; padding:15px; }
+  .pedir-nav{ display:flex; border-top:1px solid var(--cinza-100); padding-bottom:env(safe-area-inset-bottom); }
+  .pedir-nav button{ flex:1; background:none; border:none; padding:14px; font-family:inherit; font-size:13px; color:var(--cinza-500); cursor:pointer; }
+  .pedir-nav button.on{ color:var(--verde-escuro); font-weight:bold; }
+  #pedir .pk-desc{ overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  #pedir .pk-n{ font-size:17px; font-weight:bold; flex:0 0 auto; }
+  #pedir .falta{ color:var(--vermelho); font-weight:bold; }
+  .estrela{ background:none; border:none; font-size:28px; color:var(--cinza-500); padding:4px 8px; cursor:pointer; flex:0 0 auto; }
+  .estrela.on{ color:var(--laranja); }
+  #pedir-favs{ display:flex; gap:8px; overflow-x:auto; }
+  #pedir-favs .fav{ flex:0 0 76px; background:none; border:none; padding:0; font-family:inherit; font-size:12px; cursor:pointer; text-align:center; }
+  #pedir-favs .fav .saida-foto{ width:64px; height:64px; margin:0 auto 4px; }
+  #pedir-favs .fav span{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .nav-num{ position:absolute; top:4px; left:56%; background:var(--vermelho); color:#fff; border-radius:10px; min-width:18px; padding:1px 5px; font-size:12px; font-weight:bold; }
+  #nav-pick{ position:relative; }
+  .sep-entregue{ display:flex; align-items:center; gap:6px; font-size:13px; margin-top:4px; }
+  #sep-itens .sep-entregue input{ width:80px; margin:0; padding:6px; border:1.5px solid var(--cinza-300); border-radius:8px; font-size:16px; }
   /* Saída avulsa: três blocos que rolam e rodapé sempre visível acima da barra inferior */
   #modal-saida .sheet{ display:flex; flex-direction:column; overflow:hidden; padding:0 0 calc(66px + env(safe-area-inset-bottom)); }
   .saida-corpo{ flex:1; min-height:0; overflow-y:auto; padding:18px 14px 2px; }
@@ -387,6 +415,42 @@
   <button id="nav-scan" onclick="navTo('scan')"><span class="i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg></span>Ler QR</button>
   <button id="nav-pick" onclick="navTo('pick')"><span class="i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg></span>Separação</button>
   <button id="nav-consumo" onclick="navTo('consumo')"><span class="i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 3.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5zM19 19.09H5V4.91h14v14.18zM6 15h12v2H6zm0-4h12v2H6zm0-4h12v2H6z"/></svg></span>Consumo</button>
+</div>
+
+<!-- Tela do solicitante (só com o perfil "Solicitante") -->
+<div id="pedir">
+  <div class="pedir-topo"><div><b>Meu pedido</b><div id="pedir-nome"></div></div><button type="button" onclick="logout()">Sair</button></div>
+  <div class="saida-corpo sheet-campos" id="pedir-corpo">
+    <div id="pedir-montar">
+      <section class="saida-bloco">
+        <h3>1 · Item e quantidade</h3>
+        <div class="field-scan" style="margin-bottom:8px">
+          <input type="text" id="pedir-busca" placeholder="Buscar material…" aria-label="Buscar material" oninput="pedirBuscar()" autocomplete="off">
+          <button class="scan-btn" type="button" onclick="pedirLer()" title="Ler QR / código de barras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg></button>
+        </div>
+        <div id="pedir-res"></div>
+        <div id="pedir-sel"></div>
+        <div class="saida-add">
+          <input type="number" id="pedir-qtd" inputmode="numeric" min="0" placeholder="Qtd" aria-label="Quantidade">
+          <button type="button" class="btn" onclick="pedirAdicionar()">Adicionar ao pedido</button>
+        </div>
+      </section>
+      <section class="saida-bloco">
+        <h3>★ Favoritos</h3>
+        <div id="pedir-favs"></div>
+      </section>
+      <section class="saida-bloco">
+        <h3 id="pedir-lote-titulo">2 · Itens do pedido</h3>
+        <div id="pedir-lote"></div>
+      </section>
+    </div>
+    <div id="pedir-meus" hidden></div>
+  </div>
+  <div id="pedir-rodape"><button type="button" class="btn btn-green" onclick="pedirEncaminhar()">Encaminhar pedido</button></div>
+  <nav class="pedir-nav">
+    <button type="button" id="pedir-aba-pedir" class="on" onclick="pedirTrocarAba('pedir')">Pedir</button>
+    <button type="button" id="pedir-aba-meus" onclick="pedirTrocarAba('meus')">Meus pedidos</button>
+  </nav>
 </div>
 
 <!-- Modal: Config -->
@@ -605,17 +669,18 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=78"></script>
-<script src="./js/search.js?v=78"></script>
-<script src="./js/sync.js?v=78"></script>
-<script src="./js/regras.js?v=78"></script>
-<script src="./js/rota.js?v=78"></script>
-<script src="./js/consumo.js?v=78"></script>
+<script src="./js/utils.js?v=79"></script>
+<script src="./js/search.js?v=79"></script>
+<script src="./js/sync.js?v=79"></script>
+<script src="./js/regras.js?v=79"></script>
+<script src="./js/rota.js?v=79"></script>
+<script src="./js/consumo.js?v=79"></script>
+<script src="./js/pedir.js?v=79"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v78';
+const APP_VERSION = 'v79';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -899,6 +964,7 @@ async function requireAuth(){
 
 // Trata recusa do backend: 'forbidden' = sem permissão; 'unauthorized' = crachá expirou.
 function handleAuthError(json){
+  sairPedir_();
   document.getElementById('loading').style.display='none';
   if(/forbidden/i.test(json.error||'')){
     clearSession(); session=null;
@@ -931,6 +997,7 @@ function renderGoogleButton(){
 // Sair: encerra a sessão e volta para a tela de login.
 async function logout(){
   await clearSession(); session=null;
+  sairPedir_();
   try{ google.accounts.id.disableAutoSelect(); }catch(e){}
   forceClose('config');
   showLogin('Você saiu. Entre novamente para usar o app.');
@@ -963,12 +1030,20 @@ async function loadData(){
       throw new Error(json.error || 'Resposta inválida');
     }
     renovarSessao_();
+    await idbPut('kv', { k:'perfil:'+((session && session.email) || ''), perfil:json.perfil||'' });
+    if(json.perfil==='solicitante'){ marcarAmbiente_(json.ambiente); await entrarPedir_(json); return; }
+    sairPedir_();
     // mescla com edições locais ainda não sincronizadas (preserva o que está na fila)
     marcarAmbiente_(json.ambiente);
     items = await mergeWithPending(json.rows);
     await saveSnapshot();
     afterLoad('online');
   }catch(err){
+    const perfil = await idbGet('kv','perfil:'+((session && session.email) || ''));
+    if(perfil && perfil.perfil==='solicitante'){
+      const p = await idbGet('kv','pedirSnap:'+session.email);
+      if(p){ await entrarPedir_(p); return; }
+    }
     const snap = await idbGet('kv','snapshot');
     if(snap && snap.items && snap.items.length){
       items = snap.items;
@@ -986,7 +1061,7 @@ function afterLoad(mode){
   document.getElementById('filters').style.display='flex';
   updateNet();
   render();
-  if(navigator.onLine) syncNow();
+  if(navigator.onLine){ syncNow(); loadSeps(); }   // loadSeps: número de pedidos novos (REQ-04)
 }
 function showError(html){
   const e=document.getElementById('error'); e.style.display='block'; e.innerHTML=html;
@@ -1368,6 +1443,7 @@ async function syncOnce_(){
   for(const op of queue){
     const chave=op.trava!=null ? op.trava : op.codigo;
     if(chave!=null && travados.has(chave)) continue;
+    if(op.dono ? op.dono!==(session && session.email) : !!pedirDados) continue;
     // Operação que falhou MAX_FALHAS vezes seguidas por erro do servidor (ex.: "Código não
     // encontrado" de um item que saiu da planilha) não é mais reenviada a cada sincronização,
     // nem gera alerta toda vez: espera a pessoa decidir no ⚙️ (Tentar de novo / Descartar).
@@ -1410,6 +1486,12 @@ async function syncOnce_(){
 
 async function afterSync_({ lastErr, failed, netDown, authProblem, novosParados }){
   await refreshPending();
+  if(pedirDados){
+    if(authProblem) showLogin('Sua sessão expirou. Entre novamente para enviar.');
+    else { renovarSessao_(); if(!netDown) await pedirAtualizar_(); else await renderPedir_(); }
+    if(failed && !netDown) alertDialog('Não foi possível enviar.\nMotivo: '+lastErr, {title:'Pedido'});
+    return;
+  }
   renderSeguro_();
   if(document.getElementById('modal-config').classList.contains('open')) renderParados_();
   if(document.getElementById('modal-consumo').classList.contains('open')) refreshConsumo();
@@ -1442,7 +1524,7 @@ function renderSeguro_(){
 
 // Operações que pararam de ser reenviadas (ver MAX_FALHAS em syncOnce_): lista no ⚙️.
 function descreverOp_(op){
-  const nomes={ item:'Dados do item', images:'Envio de foto', deleteImage:'Exclusão de foto', consumo:'Saída de consumo', deleteConsumo:'Remoção de saída', marcarEnviado:'Marcação de envio para requisição', sepMarcar:'Marcação de item na requisição compartilhada', sepConcluir:'Conclusão de requisição compartilhada' };
+  const nomes={ item:'Dados do item', images:'Envio de foto', deleteImage:'Exclusão de foto', consumo:'Saída de consumo', deleteConsumo:'Remoção de saída', marcarEnviado:'Marcação de envio para requisição', sepMarcar:'Marcação de item na requisição compartilhada', sepConcluir:'Conclusão de requisição compartilhada', pedido:'Envio de pedido', favorito:'Favorito' };
   const it=op.codigo!=null ? items.find(i=>i.codigo===op.codigo) : null;
   return (nomes[op.type]||op.type) + (op.req ? ' — requisição '+op.req+(op.codigo!=null?', item '+op.codigo:'') : '') + (op.codigo!=null && !op.req ? ' — '+op.codigo+(it?' '+it.descricao:'') : '');
 }
@@ -1862,17 +1944,25 @@ async function renderSeps(){
       const tag = r.situacao==='Concluída' ? '<span class="sep-tag fim">Concluída</span>'
         : r.situacao==='Aberta' ? '<span class="sep-tag">Livre</span>'
         : '<span class="sep-tag'+(meu?' eu':'')+'">'+(meu?'Com você':'Com '+esc(nomeSep_(r.responsavel)))+'</span>';
-      return '<div class="sep-card" data-act="abrirSep" data-req="'+esc(r.req)+'"><div class="t">Requisição '+esc(r.req)+tag+'</div>'
+      return '<div class="sep-card" data-act="abrirSep" data-req="'+esc(r.req)+'"><div class="t">'+esc(tituloSep_(r))+tag+'</div>'
         +'<div class="m">'+(r.solicitante?'Para '+esc(r.solicitante)+' · ':'')+p.feitos+' de '+p.total+' itens separados'+(r.criadaEm?' · criada '+esc(r.criadaEm):'')+'</div></div>';
     }).join('') : '<p class="hint">Nenhuma requisição compartilhada ainda.</p>';
   }
   if(sepAberta && document.getElementById('modal-sep').classList.contains('open')) await renderSepDetalhe();
+  marcarPedidosNovos_(vis.filter(r=>r.origem==='app' && r.situacao==='Aberta').length);
 }
+function marcarPedidosNovos_(n){
+  const b=document.getElementById('nav-pick'); let s=b.querySelector('.nav-num');
+  if(!n){ if(s) s.remove(); return; }
+  if(!s){ s=document.createElement('span'); s.className='nav-num'; b.appendChild(s); }
+  s.textContent=n; s.title=n+' pedido(s) novo(s)';
+}
+function tituloSep_(r){ return r.origem==='app' ? 'Pedido de '+r.solicitante : 'Requisição '+r.req; }
 function abrirSep(req){ sepAberta=req; document.getElementById('sep-ler').innerHTML=''; openModal('sep'); renderSepDetalhe(); }
 async function renderSepDetalhe(){
   const r=(await sepsComFila_()).find(x=>x.req===sepAberta); if(!r) return;
   const meu=euSep_(r), fim=r.situacao==='Concluída', p=progressoSeparacao(r);
-  document.getElementById('sep-titulo').textContent='Requisição '+r.req;
+  document.getElementById('sep-titulo').textContent=tituloSep_(r);
   const quem = fim ? 'Concluída'+(r.concluidaEm?' em '+r.concluidaEm:'')+(r.responsavel?' por '+nomeSep_(r.responsavel):'')
     : r.situacao==='Aberta' ? 'Livre: ninguém assumiu ainda'
     : 'Com '+(meu?'você':nomeSep_(r.responsavel));
@@ -1887,7 +1977,7 @@ async function renderSepDetalhe(){
   const el=document.getElementById('sep-itens'); el.innerHTML='';
   const entradas=r.itens.map(i=>{
     const it=items.find(x=>x.codigo===i.codigo);
-    return { codigo:i.codigo, descricao:it?it.descricao:'(item não está no estoque)', localizacao:it?it.localizacao:'', qtd:i.quantidade, checked:i.separado, pendente:i.pendente, por:i.separadoPor };
+    return { codigo:i.codigo, descricao:it?it.descricao:'(item não está no estoque)', localizacao:it?it.localizacao:'', qtd:i.quantidade, checked:i.separado, pendente:i.pendente, por:i.separadoPor, entregue:i.entregue };
   });
   const rota=montarRota(entradas, '', e=>{ const it=items.find(x=>x.codigo===e.codigo); return it?it.localizacao:undefined; });
   const linha=(e,temLocal)=>{
@@ -1896,7 +1986,11 @@ async function renderSepDetalhe(){
       +fotoCartao_(items.find(x=>x.codigo===e.codigo),'pk-foto')
       +'<div class="pk-body">'+(temLocal?'':'<span class="pk-loc" style="background:#c77700">sem local</span>')
       +'<div class="pk-desc">'+esc(e.descricao)+'</div><div class="pk-qty">Cód. '+esc(e.codigo)+' · Qtd: <b>'+esc(e.qtd)+'</b>'
-      +(e.checked&&e.por?' · '+esc(nomeSep_(e.por)):'')+(e.pendente?' · enviando…':'')+'</div></div>';
+      +(e.checked&&e.por?' · '+esc(nomeSep_(e.por)):'')+(e.pendente?' · enviando…':'')+'</div>'
+      +(r.origem==='app' && e.checked ? (habilita
+        ? '<label class="sep-entregue">Entregue <input type="number" inputmode="numeric" min="0" data-act="sepEntregue" data-codigo="'+esc(e.codigo)+'" value="'+esc(e.entregue==null?e.qtd:e.entregue)+'"></label>'
+        : '<div class="pk-qty">Entregue: <b>'+esc(e.entregue==null?e.qtd:e.entregue)+'</b></div>') : '')
+      +'</div>';
     el.appendChild(d);
   };
   rota.paradas.forEach(par=>{
@@ -1976,16 +2070,18 @@ async function sepAssumir_(){
   if(!res.ok) await alertDialog(res.error||'Não foi possível assumir.', {title:'Assumir requisição'});
   await loadSeps();
 }
-async function sepMarcar_(codigo, separado){
+async function sepMarcar_(codigo, separado, entregue){
   // a marcação vai pela fila (funciona sem internet); 'trava' mantém a ordem das operações da requisição
-  await enqueue({ type:'sepMarcar', req:sepAberta, codigo, separado, trava:'sep:'+sepAberta });
+  await enqueue(Object.assign({ type:'sepMarcar', req:sepAberta, codigo, separado, trava:'sep:'+sepAberta }, entregue===undefined?{}:{ entregue }));
   await renderSeps(); syncNow();
 }
 async function sepConcluir_(){
   const r=(await sepsComFila_()).find(x=>x.req===sepAberta); if(!r) return;
   const falta=r.itens.length-r.itens.filter(i=>i.separado).length;
   const m=(falta ? 'Faltam '+falta+' item(ns) sem marcar. Concluir mesmo assim?' : 'Concluir a requisição '+r.req+'?')
-    +'\n\nO estoque não muda: a baixa vem quando você reimportar do SIPAC.';
+    +(r.origem==='app'
+      ? '\n\nOs itens marcados entram no Consumo em nome de '+r.solicitante+'. O que não foi marcado conta como não entregue.'
+      : '\n\nO estoque não muda: a baixa vem quando você reimportar do SIPAC.');
   if(!await confirmDialog(m, {title:'Concluir requisição', okText:'Concluir'})) return;
   await enqueue({ type:'sepConcluir', req:r.req, trava:'sep:'+r.req });
   await renderSeps(); syncNow();
@@ -2373,6 +2469,7 @@ function bindClick(containerId, handlers){
   });
 }
 function setupDelegation(){
+  pedirLigar_();
   bindClick('item-list', {
     setLoc:            d=>setLoc(d.loc),
     openImg:           d=>openImg(d.url),
@@ -2399,6 +2496,7 @@ function setupDelegation(){
   bindClick('modal-sep',           { openImg:d=>openImg(d.url), sepAssumir:()=>sepAssumir_(), sepConcluir:()=>sepConcluir_(), sepExcluir:()=>sepExcluir_(), sepLer:()=>sepLer_(), sepMarcarLido:d=>sepMarcarLido_(d.codigo), sepFecharLido:()=>sepFecharLido_() });
   document.getElementById('sep-itens').addEventListener('change', e=>{
     const t=e.target.closest('[data-act="sepMarcar"]'); if(t) sepMarcar_(t.dataset.codigo, t.checked);
+    const q=e.target.closest('[data-act="sepEntregue"]'); if(q && q.value!=='') sepMarcar_(q.dataset.codigo, true, Math.max(0, Number(q.value)||0));
   });
   bindClick('saida-lote',          { openImg:d=>openImg(d.url), delSaidaLote:d=>{ saidaLote.splice(Number(d.i),1); renderSaidaLote(); salvarRascunhoSaida(); } });
   bindClick('import-tabela',       { delImportLinha:d=>{ importLinhas.splice(Number(d.i),1); renderImportTabela(); } });

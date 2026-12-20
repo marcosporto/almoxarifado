@@ -259,3 +259,14 @@ você**). Para receber os avisos em outro endereço, crie a Propriedade do scrip
 **Testar:** abra o app no computador, aperte **F12 → Console** e rode
 `setTimeout(()=>{throw new Error('teste monitoramento')})`. Em alguns segundos aparece uma
 linha na aba `Erros` e chega o e-mail.
+
+## Quem só faz pedidos (perfil "Solicitante")
+
+1. Publique primeiro a nova versão do Apps Script (Implantar → Gerenciar → lápis → Nova versão).
+   **Com o backend antigo a pessoa cadastrada veria o app inteiro.**
+2. Na aba `Usuários autorizados`, escreva `Perfil` no cabeçalho da coluna B.
+3. Acrescente o e-mail Google da pessoa na coluna A e `Solicitante` na coluna B. Perfil vazio
+   continua sendo almoxarifado.
+
+O pedido dela aparece em **Separação** (com um número vermelho no botão). Ao concluir, os itens
+marcados entram no Consumo em nome dela. A aba `Favoritos` é criada sozinha.
