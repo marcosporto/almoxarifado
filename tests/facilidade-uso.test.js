@@ -30,7 +30,7 @@ describe('facilidade de uso', () => {
     assert.match(html, /addEventListener\('visibilitychange', atualizarSozinho_\)/);
     assert.match(html, /setInterval\(atualizarSozinho_, 120000\)/);
     const carga = trecho('async function loadSeps(', 'let _ultimaAuto');
-    assert.match(carga, /silencioso && seq!==_sepSeq\) return/);
+    assert.match(carga, /if\(seq===_sepSeq\)\{[\s\S]*?\}else if\(silencioso\) return;/);
     assert.match(carga, /isAuthError\(json\) && !silencioso/);
   });
 

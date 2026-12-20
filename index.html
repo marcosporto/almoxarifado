@@ -665,18 +665,18 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=81"></script>
-<script src="./js/search.js?v=81"></script>
-<script src="./js/sync.js?v=81"></script>
-<script src="./js/regras.js?v=81"></script>
-<script src="./js/rota.js?v=81"></script>
-<script src="./js/consumo.js?v=81"></script>
-<script src="./js/pedir.js?v=81"></script>
+<script src="./js/utils.js?v=82"></script>
+<script src="./js/search.js?v=82"></script>
+<script src="./js/sync.js?v=82"></script>
+<script src="./js/regras.js?v=82"></script>
+<script src="./js/rota.js?v=82"></script>
+<script src="./js/consumo.js?v=82"></script>
+<script src="./js/pedir.js?v=82"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v81';
+const APP_VERSION = 'v82';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -1468,7 +1468,7 @@ async function syncOnce_(){
   // Itens com uma operação que falhou nesta passada: as seguintes do mesmo código esperam.
   // Senão a mais nova (qtd 7) chegava antes da antiga (qtd 5), e no reenvio a antiga vencia.
   const travados=new Set();
-  let parados=0, novosParados=0;
+  let parados=0, novosParados=0, sepConfirmadas=0;
   for(const op of queue){
     const chave=op.trava!=null ? op.trava : op.codigo;
     if(chave!=null && travados.has(chave)) continue;
@@ -1496,6 +1496,11 @@ async function syncOnce_(){
           await saveSnapshot();
         }
       }
+      if(op.type==='sepMarcar' || op.type==='sepConcluir'){
+        // SEP-14: a cópia local recebe a marcação antes de ela sair da fila (senão o item "desmarca" na tela)
+        seps=confirmarSeparacao(seps, op, session && session.email); _sepSeq++; sepConfirmadas++;
+        try{ await idbPut('kv',{ k:'seps', seps }); }catch(e2){}
+      }
       await idbDel('queue', op.id);            // só remove quando confirma OK
     }catch(e){
       failed++; lastErr=e.message||String(e);
@@ -1510,10 +1515,10 @@ async function syncOnce_(){
       try{ await idbPut('queue', op); }catch(e2){}
     }
   }
-  return { lastErr, failed, netDown, authProblem, parados, novosParados };
+  return { lastErr, failed, netDown, authProblem, parados, novosParados, sepConfirmadas };
 }
 
-async function afterSync_({ lastErr, failed, netDown, authProblem, novosParados }){
+async function afterSync_({ lastErr, failed, netDown, authProblem, novosParados, sepConfirmadas }){
   await refreshPending();
   if(pedirDados){
     if(authProblem) showLogin('Sua sessão expirou. Entre novamente para enviar.');
@@ -1525,6 +1530,7 @@ async function afterSync_({ lastErr, failed, netDown, authProblem, novosParados 
   if(document.getElementById('modal-config').classList.contains('open')) renderParados_();
   if(document.getElementById('modal-consumo').classList.contains('open')) refreshConsumo();
   if(document.getElementById('modal-pick').classList.contains('open')) loadSeps();
+  else if(sepConfirmadas) loadSeps(true);
   if(authProblem){ showLogin('Sua sessão expirou. Entre novamente para sincronizar.'); return; }
   renovarSessao_();
   if(failed){
@@ -1938,9 +1944,12 @@ async function loadSeps(silencioso){
     try{
       const res=await fetch(scriptUrl+'?action=separacoes&token='+encodeURIComponent(authToken()));
       const json=await res.json();
-      if(silencioso && seq!==_sepSeq) return;
-      if(json.ok){ seps=json.requisicoes||[]; await idbPut('kv',{ k:'seps', seps }); }
-      else if(isAuthError(json) && !silencioso) handleAuthError(json);
+      // SEP-14: uma marcação feita ou confirmada enquanto esta resposta vinha a torna velha:
+      // ela não substitui a lista (traria o item desmarcado de volta por um instante)
+      if(seq===_sepSeq){
+        if(json.ok){ seps=json.requisicoes||[]; await idbPut('kv',{ k:'seps', seps }); }
+        else if(isAuthError(json) && !silencioso) handleAuthError(json);
+      }else if(silencioso) return;
     }catch(e){}
     if(aviso) aviso.style.display='none';
   }

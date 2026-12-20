@@ -70,6 +70,22 @@
     return copia;
   }
 
+  // SEP-14: quando o servidor confirma uma marcação (ou conclusão), ela sai da fila. A cópia
+  // guardada no aparelho precisa receber a mesma mudança ANTES disso; senão, até a próxima
+  // carga do servidor, o item marcado aparece desmarcado e depois volta a aparecer marcado.
+  function confirmarSeparacao(requisicoes, op, quem) {
+    const copia = aplicarFilaSeparacao(requisicoes, [op]);
+    const r = copia.find(x => x.req === op.req);
+    if (r) {
+      delete r.pendente;
+      if (op.type === 'sepMarcar') {
+        const i = r.itens.find(x => String(x.codigo) === String(op.codigo));
+        if (i) { delete i.pendente; i.separadoPor = op.separado ? (quem || i.separadoPor || '') : ''; if (!op.separado) delete i.entregue; }
+      }
+    }
+    return copia;
+  }
+
   function progressoSeparacao(r) {
     const total = (r.itens || []).length, feitos = (r.itens || []).filter(i => i.separado).length;
     return { total, feitos, completa: total > 0 && feitos === total };
@@ -144,7 +160,7 @@
     return requisicoes.filter(r => !fim(r)).reverse().concat(requisicoes.filter(fim));
   }
 
-  const api = { ordenarSeparacoes, belowMin, nearExpiry, findItemByCodigoEm, parseRequisicao, aplicarFilaSeparacao, progressoSeparacao, conferirLeitura, juntarLinhas, linhasParaTextos, resumoLinhas, chaveLocal, interpretarLeitura };
+  const api = { ordenarSeparacoes, belowMin, nearExpiry, findItemByCodigoEm, parseRequisicao, aplicarFilaSeparacao, confirmarSeparacao, progressoSeparacao, conferirLeitura, juntarLinhas, linhasParaTextos, resumoLinhas, chaveLocal, interpretarLeitura };
 
   Object.assign(global, api);
   if (typeof module === 'object' && module.exports) module.exports = api;

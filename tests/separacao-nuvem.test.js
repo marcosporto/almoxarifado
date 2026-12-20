@@ -129,6 +129,33 @@ describe('separação compartilhada — o que o app mostra e envia', () => {
     assert.equal(aplicarFilaSeparacao(REQS, [{ type: 'sepMarcar', req: 'outra', codigo: '1', separado: true }])[0].itens[0].separado, false);
   });
 
+  test('SEP-14: marcação confirmada pelo servidor fica na cópia local, sem "enviando"', () => {
+    const { confirmarSeparacao } = require('../js/regras.js');
+    const op = { type: 'sepMarcar', req: '35365', codigo: '1', separado: true, entregue: 1 };
+    const r = confirmarSeparacao(REQS, op, 'a@x')[0];
+    assert.equal(r.itens[0].separado, true);
+    assert.equal(r.itens[0].pendente, undefined);
+    assert.equal(r.itens[0].separadoPor, 'a@x');
+    assert.equal(r.itens[0].entregue, 1);
+    assert.equal(REQS[0].itens[0].separado, false, 'não altera o original');
+    // fila vazia depois de confirmar: a tela continua mostrando o item marcado
+    assert.equal(aplicarFilaSeparacao(confirmarSeparacao(REQS, op, 'a@x'), [])[0].itens[0].separado, true);
+    const des = confirmarSeparacao(REQS, { type: 'sepMarcar', req: '35365', codigo: '2', separado: false }, 'a@x')[0].itens[1];
+    assert.deepEqual([des.separado, des.separadoPor], [false, '']);
+    const fim = confirmarSeparacao(REQS, { type: 'sepConcluir', req: '35365' }, 'a@x')[0];
+    assert.deepEqual([fim.situacao, fim.pendente], ['Concluída', undefined]);
+  });
+
+  test('SEP-14: o app aplica a confirmação antes de tirar da fila e descarta carga velha', () => {
+    const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+    const i = html.indexOf('async function syncOnce_');
+    const corpo = html.slice(i, html.indexOf('\nasync function afterSync_', i));
+    assert.ok(corpo.includes('confirmarSeparacao('), 'syncOnce_ aplica a confirmação');
+    assert.ok(corpo.indexOf('confirmarSeparacao(') < corpo.indexOf("idbDel('queue', op.id)"), 'antes de tirar da fila');
+    const ls = html.slice(html.indexOf('async function loadSeps'), html.indexOf('\nasync function atualizarSozinho_'));
+    assert.ok(ls.includes('seq===_sepSeq'), 'qualquer carga que ficou velha é descartada');
+  });
+
   test('SEP-09: progresso conta os itens separados', () => {
     assert.deepEqual(progressoSeparacao(REQS[0]), { total: 2, feitos: 1, completa: false });
     assert.equal(progressoSeparacao({ itens: [{ separado: true }] }).completa, true);
