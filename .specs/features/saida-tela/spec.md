@@ -9,4 +9,5 @@ Só a tela muda; o registro em lote (`consumo-lote`) continua igual.
   (ou "Sem foto"), que amplia ao toque.
 - **SAIDA-03** WHEN a tela abre THEN data e observação SHALL ficar recolhidas, com a data atual visível.
 - **SAIDA-04** WHEN o usuário sai da tela sem registrar (troca de aba, Voltar, app fechado) THEN a saída
-  em andamento SHALL voltar como estava; só Registrar, Cancelar ou sair da conta a apagam.
+  em andamento SHALL voltar como estava; só Registrar ou Cancelar a apagam. Sair da conta a mantém,
+  guardada por conta (outra conta no mesmo aparelho não a vê).

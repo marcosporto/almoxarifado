@@ -605,17 +605,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=77"></script>
-<script src="./js/search.js?v=77"></script>
-<script src="./js/sync.js?v=77"></script>
-<script src="./js/regras.js?v=77"></script>
-<script src="./js/rota.js?v=77"></script>
-<script src="./js/consumo.js?v=77"></script>
+<script src="./js/utils.js?v=78"></script>
+<script src="./js/search.js?v=78"></script>
+<script src="./js/sync.js?v=78"></script>
+<script src="./js/regras.js?v=78"></script>
+<script src="./js/rota.js?v=78"></script>
+<script src="./js/consumo.js?v=78"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v77';
+const APP_VERSION = 'v78';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -930,7 +930,6 @@ function renderGoogleButton(){
 
 // Sair: encerra a sessão e volta para a tela de login.
 async function logout(){
-  await apagarRascunhoSaida();
   await clearSession(); session=null;
   try{ google.accounts.id.disableAutoSelect(); }catch(e){}
   forceClose('config');
@@ -2117,16 +2116,18 @@ async function delConsumo(id){
 /* ---------- Saída avulsa (formulário) ---------- */
 // Saída em andamento: fica guardada no aparelho até Registrar ou Cancelar. Trocar de aba, usar o
 // Voltar ou o Android fechar o app não apaga o que já foi lançado.
+// Uma por conta: sair e entrar de novo não apaga, e outra pessoa no mesmo aparelho não a vê.
+function chaveRascunhoSaida(){ return 'saidaRascunho:'+((session && session.email) || ''); }
 function salvarRascunhoSaida(){
   const v=id=>document.getElementById(id).value;
   const data=document.getElementById('saida-data');
-  return idbPut('kv', { k:'saidaRascunho', solic:v('saida-solic'), obs:v('saida-obs'), data:data.dataset.mexida?data.value:'',
+  return idbPut('kv', { k:chaveRascunhoSaida(), solic:v('saida-solic'), obs:v('saida-obs'), data:data.dataset.mexida?data.value:'',
     sel:saidaSel, qtd:v('saida-qtd'), lote:saidaLote });
 }
-function apagarRascunhoSaida(){ return idbDel('kv','saidaRascunho'); }
+function apagarRascunhoSaida(){ return Promise.all([idbDel('kv',chaveRascunhoSaida()), idbDel('kv','saidaRascunho')]); }
 function cancelarSaida(){ saidaLote=[]; apagarRascunhoSaida(); closeModal('saida'); }
 async function openSaida(){
-  const r=(await idbGet('kv','saidaRascunho')) || {};
+  const r=(await idbGet('kv',chaveRascunhoSaida())) || (await idbGet('kv','saidaRascunho')) || {};
   limparSaidaSel();
   document.getElementById('saida-busca').value='';
   document.getElementById('saida-res').innerHTML='';

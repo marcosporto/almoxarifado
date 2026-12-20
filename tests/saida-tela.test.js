@@ -22,12 +22,15 @@ describe('tela de saída avulsa', () => {
     assert.match(html, /textContent='Retirada: '/);
   });
 
-  test('SAIDA-04: rascunho é guardado, restaurado e só apagado ao registrar, cancelar ou sair', () => {
+  test('SAIDA-04: rascunho é guardado, restaurado e só apagado ao registrar ou cancelar', () => {
     const abrir = html.slice(html.indexOf('async function openSaida'), html.indexOf('function renderSaidaData'));
-    assert.match(abrir, /idbGet\('kv','saidaRascunho'\)/);
+    assert.match(abrir, /idbGet\('kv',chaveRascunhoSaida\(\)\)/);
     assert.match(abrir, /saidaLote=r\.lote\|\|\[\]/);
     assert.match(tela, /onclick="cancelarSaida\(\)"/);
-    assert.equal(html.match(/apagarRascunhoSaida\(\);/g).length, 3);
+    assert.equal(html.match(/apagarRascunhoSaida\(\);/g).length, 2);
+    const sair = html.slice(html.indexOf('async function logout'), html.indexOf('function renderCfgUser'));
+    assert.doesNotMatch(sair, /RascunhoSaida/);
+    assert.match(html, /'saidaRascunho:'\+\(\(session && session\.email\)/);
   });
 
   test('SAIDA-04: trocar de aba fecha a saída antes, sem deixá-la escondida', () => {
