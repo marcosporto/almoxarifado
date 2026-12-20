@@ -200,6 +200,28 @@
   .btn-grey{ background:var(--cinza-50); color:var(--cinza-500); border:1.5px solid var(--cinza-100); }
   .btn-green{ background:var(--verde-acao); color:#fff; }
   #modal-sep .sheet{ padding-bottom:0; }
+  /* Saída avulsa: três blocos que rolam e rodapé sempre visível acima da barra inferior */
+  #modal-saida .sheet{ display:flex; flex-direction:column; overflow:hidden; padding:0 0 calc(66px + env(safe-area-inset-bottom)); }
+  .saida-corpo{ flex:1; min-height:0; overflow-y:auto; padding:18px 14px 2px; }
+  .saida-corpo h2{ margin-bottom:12px; }
+  .saida-rodape{ padding:8px 14px; border-top:1px solid var(--cinza-100); }
+  .saida-bloco{ border:1.5px solid var(--cinza-100); border-radius:12px; padding:10px; margin-bottom:10px; }
+  .saida-bloco h3{ font-size:13px; color:var(--verde-escuro); margin-bottom:8px; }
+  .sheet .saida-bloco input{ margin-bottom:0; }
+  .sheet .saida-bloco > input + .saida-extra, .sheet .saida-extra + input, .sheet .saida-extra + input + input{ margin-top:8px; }
+  .saida-extra{ display:flex; justify-content:space-between; gap:8px; }
+  .saida-extra .btn-link{ font-size:13px; padding:6px 0; }
+  .saida-add{ display:flex; gap:8px; }
+  .sheet .saida-add input{ width:90px; flex:0 0 auto; }
+  .saida-add .btn{ flex:1; background:var(--verde-escuro); color:#fff; padding:12px; }
+  .saida-escolhido{ display:flex; align-items:center; gap:10px; border:1.5px solid var(--verde); border-radius:10px; padding:6px; margin-bottom:8px; }
+  .saida-foto{ width:52px; height:52px; flex:0 0 auto; border:1px solid var(--cinza-300); border-radius:8px; background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .saida-foto img{ width:100%; height:100%; object-fit:contain; }
+  .saida-foto .semfoto{ font-size:12px; color:var(--cinza-500); text-align:center; }
+  .saida-foto .semfoto svg{ display:block; margin:0 auto; width:20px; height:20px; fill:var(--cinza-300); }
+  #saida-lote .pk-desc, .saida-escolhido .pk-desc{ overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  #saida-lote .pick-item:last-child{ border-bottom:none; }
+  #saida-lote .pk-n{ font-size:17px; font-weight:bold; flex:0 0 auto; }
   #sep-fim-espaco{ height:calc(80px + env(safe-area-inset-bottom)); }
   #sep-ler:not(:empty){ max-height:62vh; overflow-y:auto; position:sticky; bottom:calc(66px + env(safe-area-inset-bottom)); background:#fff; padding:10px 0 4px; margin-top:6px; z-index:2; }
   .btn-ler{ width:100%; display:flex; align-items:center; justify-content:center; gap:10px; font-size:17px; padding:18px 15px; }
@@ -500,26 +522,37 @@
 <!-- Modal: Saída avulsa -->
 <div class="modal" id="modal-saida">
   <div class="sheet">
-    <h2 class="titulo">Registrar saída avulsa</h2>
-    <p class="hint">Quem pediu fica uma vez só. Leia ou busque cada item, informe a quantidade e toque em "Adicionar à lista". No fim, registre tudo de uma vez.</p>
-    <label class="imp-lbl">Solicitante</label>
-    <input type="text" id="saida-solic" placeholder="Nome de quem solicitou" list="lista-solic" autocomplete="off">
-    <label class="imp-lbl">Item</label>
-    <div class="field-scan" style="margin-bottom:8px">
-      <input type="text" id="saida-busca" placeholder="Buscar por descrição, código, cód. de barras ou localização…" oninput="renderSaidaBusca()" autocomplete="off" style="margin-bottom:0">
-      <button class="scan-btn" type="button" onclick="scanSaida()" title="Ler QR / código de barras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg></button>
+    <div class="saida-corpo" id="saida-corpo">
+      <h2 class="titulo">Registrar saída avulsa</h2>
+      <section class="saida-bloco">
+        <h3>1 · Quem e quando</h3>
+        <input type="text" id="saida-solic" placeholder="Nome de quem solicitou" aria-label="Solicitante" list="lista-solic" autocomplete="off">
+        <div class="saida-extra">
+          <button type="button" class="btn-link" id="saida-data-btn" onclick="mostrarSaidaCampo('saida-data')"></button>
+          <button type="button" class="btn-link" id="saida-obs-btn" onclick="mostrarSaidaCampo('saida-obs')">+ Observação</button>
+        </div>
+        <input type="datetime-local" id="saida-data" aria-label="Data e hora da retirada" onchange="renderSaidaData()" hidden>
+        <input type="text" id="saida-obs" placeholder="Observação (opcional)" aria-label="Observação" hidden>
+      </section>
+      <section class="saida-bloco">
+        <h3>2 · Item e quantidade</h3>
+        <div class="field-scan" style="margin-bottom:8px">
+          <input type="text" id="saida-busca" placeholder="Buscar item ou código…" aria-label="Buscar item" oninput="renderSaidaBusca()" autocomplete="off" style="margin-bottom:0">
+          <button class="scan-btn" type="button" onclick="scanSaida()" title="Ler QR / código de barras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg></button>
+        </div>
+        <div id="saida-res"></div>
+        <div id="saida-sel"></div>
+        <div class="saida-add">
+          <input type="number" id="saida-qtd" inputmode="numeric" min="0" placeholder="Qtd" aria-label="Quantidade retirada">
+          <button type="button" class="btn" onclick="addSaidaLote()">Adicionar à lista</button>
+        </div>
+      </section>
+      <section class="saida-bloco">
+        <h3 id="saida-lote-titulo">3 · Itens desta saída</h3>
+        <div id="saida-lote"></div>
+      </section>
     </div>
-    <div id="saida-res" style="max-height:160px;overflow-y:auto;margin-bottom:8px"></div>
-    <div id="saida-sel" class="hint" style="margin-bottom:10px">Nenhum item selecionado.</div>
-    <label class="imp-lbl">Quantidade</label>
-    <input type="number" id="saida-qtd" inputmode="numeric" min="0" placeholder="Quantidade retirada">
-    <button class="btn btn-fields" style="margin-top:0;margin-bottom:10px" onclick="addSaidaLote()">Adicionar à lista</button>
-    <div id="saida-lote"></div>
-    <label class="imp-lbl">Data e hora da retirada</label>
-    <input type="datetime-local" id="saida-data">
-    <label class="imp-lbl">Observação (opcional)</label>
-    <input type="text" id="saida-obs" placeholder="Observação">
-    <div class="row-btns" style="margin-top:6px">
+    <div class="row-btns saida-rodape">
       <button class="btn btn-grey" onclick="closeModal('saida')">Cancelar</button>
       <button class="btn btn-green" id="saida-ok" onclick="salvarSaida()">Registrar saída</button>
     </div>
@@ -572,17 +605,17 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <!-- Funcoes puras do app, extraidas para poderem ser testadas pelo Vitest.
      Precisa ser carregado ANTES do bloco de codigo principal, logo abaixo. -->
-<script src="./js/utils.js?v=75"></script>
-<script src="./js/search.js?v=75"></script>
-<script src="./js/sync.js?v=75"></script>
-<script src="./js/regras.js?v=75"></script>
-<script src="./js/rota.js?v=75"></script>
-<script src="./js/consumo.js?v=75"></script>
+<script src="./js/utils.js?v=76"></script>
+<script src="./js/search.js?v=76"></script>
+<script src="./js/sync.js?v=76"></script>
+<script src="./js/regras.js?v=76"></script>
+<script src="./js/rota.js?v=76"></script>
+<script src="./js/consumo.js?v=76"></script>
 <script>
 /* =========================================================================
    Almoxarifado UDESC — app offline-first
    ========================================================================= */
-const APP_VERSION = 'v75';
+const APP_VERSION = 'v76';
 // Login com Google: mesmo Client ID do backend (não é secreto, fica visível de propósito).
 const CLIENT_ID = '768100742493-h1v8i5u47aip75rbcv52uvuej4o7v2mr.apps.googleusercontent.com';
 
@@ -2076,17 +2109,31 @@ async function delConsumo(id){
 
 /* ---------- Saída avulsa (formulário) ---------- */
 function openSaida(){
-  saidaSel=null;
+  limparSaidaSel();
   document.getElementById('saida-busca').value='';
   document.getElementById('saida-res').innerHTML='';
-  document.getElementById('saida-sel').textContent='Nenhum item selecionado.';
   document.getElementById('saida-qtd').value='';
   document.getElementById('saida-solic').value='';
   document.getElementById('saida-obs').value='';
   document.getElementById('saida-data').value=nowLocal();
   saidaLote=[]; renderSaidaLote();
+  document.getElementById('saida-data').hidden=true;
+  document.getElementById('saida-obs').hidden=true;
+  document.getElementById('saida-obs-btn').hidden=false;
+  renderSaidaData();
   openModal('saida');
+  document.getElementById('saida-corpo').scrollTop=0;
 }
+// Data e observação ficam recolhidas: um toque abre o campo (a data já vem preenchida com "agora").
+function renderSaidaData(){
+  const v=document.getElementById('saida-data').value || nowLocal();
+  document.getElementById('saida-data-btn').textContent='Retirada: '+v.slice(8,10)+'/'+v.slice(5,7)+', '+v.slice(11,16);
+}
+function mostrarSaidaCampo(id){
+  const el=document.getElementById(id); el.hidden=false; el.focus();
+  if(id==='saida-obs') document.getElementById('saida-obs-btn').hidden=true;
+}
+function limparSaidaSel(){ saidaSel=null; document.getElementById('saida-sel').innerHTML=''; }
 function renderSaidaBusca(){
   const q=norm(document.getElementById('saida-busca').value);
   const box=document.getElementById('saida-res'); box.innerHTML='';
@@ -2101,7 +2148,9 @@ function renderSaidaBusca(){
 function selSaida(cod){
   const it=items.find(i=>i.codigo===cod); if(!it) return;
   saidaSel=it;
-  document.getElementById('saida-sel').innerHTML='<b>'+esc(it.descricao)+'</b> (Cód: '+esc(it.codigo)+')';
+  document.getElementById('saida-sel').innerHTML='<div class="saida-escolhido">'+fotoCartao_(it,'saida-foto')
+    +'<div class="pk-body"><div class="pk-desc">'+esc(it.descricao)+'</div><div class="pk-qty">Cód. '+esc(it.codigo)+(it.localizacao?' · '+esc(it.localizacao):'')+'</div></div>'
+    +'<button type="button" class="pk-del" data-act="limparSaida" title="Trocar de item" aria-label="Trocar de item">✕</button></div>';
   document.getElementById('saida-res').innerHTML='';
   document.getElementById('saida-busca').value='';
 }
@@ -2110,8 +2159,9 @@ function selSaida(cod){
 let saidaLote=[];
 function renderSaidaLote(){
   const box=document.getElementById('saida-lote');
-  box.innerHTML=saidaLote.map((l,i)=>'<div class="pick-item"><div class="pk-body"><div class="pk-desc">'+esc(l.it.descricao)+'</div><div class="pk-qty">Cód. '+esc(l.it.codigo)+' · Qtd: <b>'+esc(l.qtd)+'</b></div></div>'
-    +'<button class="pk-del" data-act="delSaidaLote" data-i="'+i+'" title="Tirar da lista">'+ICON_TRASH+'</button></div>').join('');
+  box.innerHTML=saidaLote.map((l,i)=>'<div class="pick-item">'+fotoCartao_(l.it,'saida-foto')+'<div class="pk-body"><div class="pk-desc">'+esc(l.it.descricao)+'</div><div class="pk-qty">Cód. '+esc(l.it.codigo)+'</div></div>'
+    +'<span class="pk-n">'+esc(l.qtd)+'</span><button class="pk-del" data-act="delSaidaLote" data-i="'+i+'" title="Tirar da lista">'+ICON_TRASH+'</button></div>').join('') || '<div class="pk-qty">Nenhum item ainda.</div>';
+  document.getElementById('saida-lote-titulo').textContent='3 · Itens desta saída'+(saidaLote.length?' ('+saidaLote.length+')':'');
   const n=saidaLote.length;
   document.getElementById('saida-ok').textContent = n>1 ? 'Registrar '+n+' saídas' : 'Registrar saída';
 }
@@ -2120,7 +2170,7 @@ function addSaidaLote(){
   const qtd=Number(document.getElementById('saida-qtd').value);
   if(!isFinite(qtd) || qtd<=0){ alertDialog('Informe uma quantidade válida.', {title:'Saída avulsa'}); return false; }
   saidaLote=somarLote(saidaLote, saidaSel, qtd);
-  saidaSel=null; document.getElementById('saida-sel').textContent='Nenhum item selecionado.'; document.getElementById('saida-qtd').value='';
+  limparSaidaSel(); document.getElementById('saida-qtd').value='';
   renderSaidaLote();
   return true;
 }
@@ -2314,13 +2364,14 @@ function setupDelegation(){
     const t=e.target.closest('[data-act="pickPhotos"]'); if(t) pickPhotos(t.dataset.codigo, e.target.files);
   });
   bindClick('saida-res',           { selSaida:d=>selSaida(d.codigo) });
+  bindClick('saida-sel',           { openImg:d=>openImg(d.url), limparSaida:()=>limparSaidaSel() });
   bindClick('consumo-list',        { delConsumo:d=>delConsumo(d.id), desmarcarConsumo:d=>desmarcarConsumo(d.id) });
   bindClick('sep-lista',           { abrirSep:d=>abrirSep(d.req) });
   bindClick('modal-sep',           { openImg:d=>openImg(d.url), sepAssumir:()=>sepAssumir_(), sepConcluir:()=>sepConcluir_(), sepExcluir:()=>sepExcluir_(), sepLer:()=>sepLer_(), sepMarcarLido:d=>sepMarcarLido_(d.codigo), sepFecharLido:()=>sepFecharLido_() });
   document.getElementById('sep-itens').addEventListener('change', e=>{
     const t=e.target.closest('[data-act="sepMarcar"]'); if(t) sepMarcar_(t.dataset.codigo, t.checked);
   });
-  bindClick('saida-lote',          { delSaidaLote:d=>{ saidaLote.splice(Number(d.i),1); renderSaidaLote(); } });
+  bindClick('saida-lote',          { openImg:d=>openImg(d.url), delSaidaLote:d=>{ saidaLote.splice(Number(d.i),1); renderSaidaLote(); } });
   bindClick('import-tabela',       { delImportLinha:d=>{ importLinhas.splice(Number(d.i),1); renderImportTabela(); } });
   document.getElementById('import-tabela').addEventListener('input', e=>{
     const li=e.target.closest('.il'); if(!li||!e.target.dataset.f) return;
